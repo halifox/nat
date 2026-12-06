@@ -92,7 +92,10 @@ class NatDetector {
       throw const FormatException('本地绑定 IP 与所选地址族不一致。');
     }
     final family = explicit?.type ?? addressType ?? InternetAddressType.any;
-    final addresses = await InternetAddress.lookup(uri.host, type: family);
+    final addresses = await InternetAddress.lookup(
+      uri.host,
+      type: family,
+    ).timeout(const Duration(seconds: 5));
     NatBehaviorReport? failure;
     SocketException? socketError;
     for (final address in addresses) {
@@ -253,17 +256,13 @@ class _NatProbe {
       final mapped = baseline?.mapped;
       if (baseline == null || !baseline.success || mapped == null) {
         return NatBehaviorReport(
-          reachability: baseline == null
-              ? NatReachability.udpBlocked
-              : NatReachability.undetermined,
+          reachability: NatReachability.undetermined,
           serverEndpoint: _endpointLabel(target),
           localAddress: _endpointLabel(boundEndpoint),
-          legacyNatType: baseline == null
-              ? NatLegacyType.udpBlocked
-              : NatLegacyType.unknown,
+          legacyNatType: NatLegacyType.unknown,
           warnings: [
             if (baseline == null)
-              '未收到 STUN 响应。'
+              '该目标未返回 STUN 响应，无法单凭本次超时判定 UDP 被阻断。'
             else
               'STUN Binding 失败，错误码 ${baseline.errorCode ?? "未知"}。',
           ],
@@ -289,7 +288,17 @@ class _NatProbe {
       final filtering = usableAlternate
           ? await _optional(
               '过滤行为',
-              () => _filtering(primary, target, alternate),
+              () async {
+                if (settings.localPort != 0) {
+                  return _filtering(primary, target, alternate);
+                }
+                final filterSocket = await _bind();
+                try {
+                  return await _filtering(filterSocket, target, alternate);
+                } finally {
+                  await filterSocket.close();
+                }
+              },
               (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown),
             )
           : (
@@ -470,29 +479,61 @@ class _NatProbe {
       attributes: {_changeRequest: _unsignedAttribute(0x02)},
       alternateSource: changedPort,
     ))?.reply;
-    if (port?.source == changedPort && port?.success == true) {
-      return (
-        NatFilteringBehavior.addressDependent,
-        NatCapabilitySupport.supported,
-      );
-    }
-    if (port?.rejects(_changeRequest) == true || port?.success == true) {
+    final portAllowed = port?.source == changedPort && port?.success == true;
+    if (!portAllowed &&
+        (port?.rejects(_changeRequest) == true || port?.success == true)) {
       return (
         NatFilteringBehavior.unsupported,
         NatCapabilitySupport.unsupported,
       );
     }
-    if (both != null || port != null) {
+    if (both != null || (port != null && !portAllowed)) {
       return (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown);
     }
-    final control = (await _exchange(channel, primary))?.reply;
-    if (control?.success != true) {
-      return (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown);
+    final control = await _bind();
+    try {
+      // A separate socket may authorize the two alternate sources without
+      // changing the filtering state observed above.
+      for (final test in [
+        (alternate, 0x06),
+        if (!portAllowed) (changedPort, 0x02),
+      ]) {
+        final direct = (await _exchange(control, test.$1))?.reply;
+        if (direct?.success != true) {
+          return (
+            NatFilteringBehavior.undetermined,
+            NatCapabilitySupport.unknown,
+          );
+        }
+        final redirected = (await _exchange(
+          control,
+          primary,
+          attributes: {_changeRequest: _unsignedAttribute(test.$2)},
+          alternateSource: test.$1,
+        ))?.reply;
+        if (redirected?.source != test.$1 || redirected?.success != true) {
+          return (
+            NatFilteringBehavior.undetermined,
+            NatCapabilitySupport.unknown,
+          );
+        }
+      }
+      final baseline = (await _exchange(channel, primary))?.reply;
+      if (baseline?.success != true) {
+        return (
+          NatFilteringBehavior.undetermined,
+          NatCapabilitySupport.supported,
+        );
+      }
+      return (
+        portAllowed
+            ? NatFilteringBehavior.addressDependent
+            : NatFilteringBehavior.addressAndPortDependent,
+        NatCapabilitySupport.supported,
+      );
+    } finally {
+      await control.close();
     }
-    return (
-      NatFilteringBehavior.addressAndPortDependent,
-      NatCapabilitySupport.unknown,
-    );
   }
 
   Future<(Duration?, NatCapabilitySupport)> _bindingLifetime(
@@ -599,7 +640,8 @@ class _NatProbe {
       log('收到回环 Binding 请求。');
       return NatProbeStatus.yes;
     } on TimeoutException {
-      return NatProbeStatus.no;
+      warnings.add('未收到回环测试数据；回环、过滤或链路丢包均可能影响此次结果。');
+      return NatProbeStatus.undetermined;
     } on SocketException {
       return NatProbeStatus.undetermined;
     } finally {

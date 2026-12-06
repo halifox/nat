@@ -79,11 +79,26 @@ class StunSamplingSession {
   static Future<StunSamplingSession> open(
     String server, {
     InternetAddressType type = InternetAddressType.any,
+    InternetAddress? source,
+    int localPort = 0,
   }) async {
-    final endpoints = await _resolveUdp(server, 'stun', type: type);
+    RangeError.checkValueInInterval(localPort, 0, 65535, 'localPort');
+    if (source != null &&
+        type != InternetAddressType.any &&
+        source.type != type) {
+      throw const FormatException('本地源地址与选择的地址族不一致。');
+    }
+    final endpoints = await _resolveUdp(
+      server,
+      'stun',
+      type: source?.type ?? type,
+    );
     final target = endpoints.first;
     final channel = _UdpChannel(
-      await RawDatagramSocket.bind(_wildcard(target.address.type), 0),
+      await RawDatagramSocket.bind(
+        source ?? _wildcard(target.address.type),
+        localPort,
+      ),
     );
     return StunSamplingSession._(channel, target);
   }
@@ -91,14 +106,38 @@ class StunSamplingSession {
   final _UdpChannel _channel;
   final StunEndpoint _target;
   bool _busy = false;
+  int get localPort => _channel.port;
 
-  Future<BindingSample> probe({int? padding, int attempts = 2}) async {
+  Future<BindingSample> probe({
+    int? padding,
+    int attempts = 2,
+    String? alternateServer,
+  }) async {
     if (_busy) throw StateError('当前 socket 已有执行中的探测。');
     RangeError.checkValueInInterval(attempts, 1, 4, 'attempts');
     if (padding != null) {
       RangeError.checkValueInInterval(padding, 0, 65472, 'padding');
     }
     _busy = true;
+    try {
+      final target = alternateServer == null
+          ? _target
+          : (await _resolveUdp(
+              alternateServer,
+              'stun',
+              type: _target.address.type,
+            )).first;
+      return await _probe(target, padding, attempts);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<BindingSample> _probe(
+    StunEndpoint target,
+    int? padding,
+    int attempts,
+  ) async {
     final packet = _StunRequest({
       if (padding != null && padding > 0) _padding: Uint8List(padding),
     }, fingerprint: true);
@@ -109,7 +148,7 @@ class StunSamplingSession {
       time: time,
       attempts: sent,
       sentBytes: packet.bytes.length,
-      server: _endpointLabel(_target),
+      server: _endpointLabel(target),
       receivedBytes: reply?._bytes.length,
       elapsed: reply == null ? null : clock.elapsed,
       mapping: reply?.success == true && reply?.mapped != null
@@ -122,7 +161,7 @@ class StunSamplingSession {
         sent++;
         final reply = await _awaitReply(
           _channel,
-          _target,
+          target,
           packet,
           timeout: Duration(milliseconds: 500 * (i + 1)),
         );
@@ -138,8 +177,6 @@ class StunSamplingSession {
       return sample(error: '超时');
     } on SocketException catch (error) {
       return sample(error: error.message);
-    } finally {
-      _busy = false;
     }
   }
 

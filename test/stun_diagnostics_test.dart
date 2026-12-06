@@ -160,7 +160,7 @@ void main() {
       includeFingerprint: false,
     ).detect();
 
-    expect(report.reachability, NatReachability.udpBlocked);
+    expect(report.reachability, NatReachability.undetermined);
     expect(requests, hasLength(2));
     expect(requests.first, hasLength(20));
     expect(requests.last, requests.first);
