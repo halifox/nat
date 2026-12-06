@@ -36,7 +36,7 @@ dependencies:
   intl: any
 
   crypto: ^3.0.8
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   duo_kit: ^0.2.0
   flutter_riverpod: ^3.5.0
   hooks_riverpod: ^3.3.1
