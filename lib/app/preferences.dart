@@ -14,22 +14,25 @@ enum QuickFamily {
 }
 
 class QuickPreset {
-  const QuickPreset(this.name, this.server, this.family);
+  const QuickPreset(this.name, this.server, this.family, {this.behaviorServer});
 
   factory QuickPreset.fromJson(Map<String, dynamic> value) => QuickPreset(
     value['name'] as String,
     value['server'] as String,
     QuickFamily.values.byName(value['family'] as String),
+    behaviorServer: value['behaviorServer'] as String?,
   );
 
   final String name;
   final String server;
   final QuickFamily family;
+  final String? behaviorServer;
 
   Map<String, String> toJson() => {
     'name': name,
     'server': server,
     'family': family.name,
+    'behaviorServer': ?behaviorServer,
   };
 }
 

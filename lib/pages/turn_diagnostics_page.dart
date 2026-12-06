@@ -1,3 +1,5 @@
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
@@ -111,6 +113,11 @@ class TurnDiagnosticsPage extends HookWidget {
               enabled: !busy.value,
               decoration: InputDecoration(
                 labelText: 'TURN 服务地址',
+                suffixIcon: ServerPicker(
+                  kinds: {NodeKind.turn},
+                  controller: server,
+                  enabled: !busy.value,
+                ),
                 hintText: matrix ? 'example.net' : 'turn:example.net:3478',
               ),
             ),

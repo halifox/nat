@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -155,6 +157,11 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
             labelText: _join ? '信令服务地址（短码方式填写）' : '信令服务 HTTPS 地址',
+            suffixIcon: ServerPicker(
+              kinds: const {NodeKind.signaling},
+              controller: _server,
+              enabled: !busy,
+            ),
           ),
         ),
         if (_join)

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +61,7 @@ class StunToolsPage extends HookWidget {
     final captureEnabled = useState(false);
     final captureResult = useState<String?>(null);
     final exporting = useState(false);
+    final captureFile = useState<String?>(null);
 
     Future<void> exportCapture() async {
       exporting.value = true;
@@ -74,6 +77,7 @@ class StunToolsPage extends HookWidget {
                 'bytes': bytes,
               });
           if (context.mounted && saved == true) {
+            captureFile.value = filename;
             captureResult.value = '已导出 $filename';
           }
         } else {
@@ -84,7 +88,10 @@ class StunToolsPage extends HookWidget {
           await directory.create(recursive: true);
           final file = File.fromUri(directory.uri.resolve(filename));
           await file.writeAsBytes(bytes, flush: true);
-          if (context.mounted) captureResult.value = file.path;
+          if (context.mounted) {
+            captureFile.value = file.path;
+            captureResult.value = file.path;
+          }
         }
       } catch (error) {
         if (context.mounted) captureResult.value = _errorText(error);
@@ -134,6 +141,7 @@ class StunToolsPage extends HookWidget {
       final input = uri.text;
       executedTarget.value = input;
       captures.value = [];
+      captureFile.value = null;
       captureResult.value = null;
       final capture = captureEnabled.value;
       void observe(StunPacketObservation packet) {
@@ -250,8 +258,13 @@ class StunToolsPage extends HookWidget {
             TextField(
               controller: uri,
               enabled: !busy.value,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: '服务器主机、IP 或 STUN URI',
+                suffixIcon: ServerPicker(
+                  kinds: {NodeKind.stun, NodeKind.behavior},
+                  controller: uri,
+                  enabled: !busy.value,
+                ),
               ),
             ),
             DropdownButtonFormField<StunFamily>(
@@ -368,6 +381,9 @@ class StunToolsPage extends HookWidget {
                           '服务器': executedTarget.value,
                           '结果': results.value,
                           '事件': events.value,
+                          if (captures.value.isNotEmpty)
+                            '已记录报文数': captures.value.length,
+                          'PCAP 文件': ?captureFile.value,
                         },
                       ),
                 icon: const Icon(Icons.save_outlined),

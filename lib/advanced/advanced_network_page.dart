@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
 import 'package:nat_tester/value_formatters.dart';
@@ -207,7 +209,11 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
       ];
     }
     return [
-      _field(_server, 'UDP STUN 服务器'),
+      _field(
+        _server,
+        'UDP STUN 服务器',
+        nodes: {NodeKind.stun, NodeKind.behavior},
+      ),
       if (_mode == AdvancedNetworkMode.dualStack)
         _field(_alternate, '仅发布 A 记录的受控 STUN 主机（可选）'),
       if (_mode == AdvancedNetworkMode.portAllocation)
@@ -248,7 +254,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         const Text('需要支持 RESPONSE-PORT 的节点。一个任务包含多个空闲样本，运行总时间可能超过单次空闲上限。'),
       ],
       if (_mode == AdvancedNetworkMode.hairpin)
-        const Text('从同机的第二个 UDP socket 向本机外部映射发送匹配报文。回环成功可直接观察，超时保留为未判定。'),
+        const Text('尝试通过公网映射在两个本机 UDP 套接字间传递匹配报文。单向无响应时再验证双向回环。'),
     ];
   }
 
@@ -256,12 +262,22 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
     TextEditingController controller,
     String label, {
     bool number = false,
+    Set<NodeKind> nodes = const {},
   }) => TextField(
     controller: controller,
     enabled: !_running,
     keyboardType: number ? TextInputType.number : TextInputType.url,
     autocorrect: false,
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      suffixIcon: nodes.isEmpty
+          ? null
+          : ServerPicker(
+              kinds: nodes,
+              controller: controller,
+              enabled: !_running,
+            ),
+    ),
   );
 
   Completer<void>? _activeStop;

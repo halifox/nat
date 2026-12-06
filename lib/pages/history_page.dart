@@ -38,6 +38,20 @@ class HistoryPage extends HookWidget {
                 spacing: 10,
                 runSpacing: 8,
                 children: [
+                  if (compare.length == 2)
+                    FilledButton.icon(
+                      icon: const Icon(Icons.compare_arrows),
+                      label: const Text('对比所选报告'),
+                      onPressed: () => context.push(
+                        Uri(
+                          path: '/reports/compare',
+                          queryParameters: {
+                            'first': compare.first.id,
+                            'second': compare.last.id,
+                          },
+                        ).toString(),
+                      ),
+                    ),
                   FilledButton.tonalIcon(
                     icon: const Icon(Icons.copy),
                     label: const Text('复制 JSON'),
@@ -103,24 +117,6 @@ class HistoryPage extends HookWidget {
               ),
             ],
           ),
-        if (compare.isNotEmpty)
-          DiagnosticColumns(
-            children: [
-              for (final record in compare)
-                DiagnosticPanel(
-                  title: '${record.network} · ${record.title}',
-                  children: [
-                    DiagnosticValues(_comparisonValues(record.values)),
-                    ExpansionTile(
-                      title: const Text('完整记录'),
-                      children: [
-                        SelectableOutput(history.encode([record])),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          ),
         DiagnosticPanel(
           title: '诊断记录',
           children: [
@@ -162,6 +158,79 @@ class HistoryPage extends HookWidget {
                 subtitle: Text(
                   '${MaterialLocalizations.of(context).formatMediumDate(record.time.toLocal())} · ${TimeOfDay.fromDateTime(record.time.toLocal()).format(context)}',
                 ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class ReportComparisonPage extends HookWidget {
+  const ReportComparisonPage({
+    required this.first,
+    required this.second,
+    super.key,
+  });
+
+  final String? first;
+  final String? second;
+
+  @override
+  Widget build(BuildContext context) {
+    final history = DiagnosticHistory.instance;
+    final loaded = useFuture(useMemoized(history.load));
+    if (loaded.connectionState != ConnectionState.done) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final a = history.records.where((item) => item.id == first).firstOrNull;
+    final b = history.records.where((item) => item.id == second).firstOrNull;
+    if (a == null || b == null || a.id == b.id) {
+      return DiagnosticLayout(
+        children: [
+          const DiagnosticError('请选择两份有效报告。'),
+          TextButton(
+            onPressed: () => context.go('/reports'),
+            child: const Text('返回报告列表'),
+          ),
+        ],
+      );
+    }
+    final left = _comparisonValues(a.values);
+    final right = _comparisonValues(b.values);
+    final changes = {
+      for (final name in {...left.keys, ...right.keys})
+        if (left[name] != right[name])
+          name: '${left[name] ?? '未记录'} → ${right[name] ?? '未记录'}',
+    };
+    return DiagnosticLayout(
+      children: [
+        DiagnosticPanel(
+          title: '对比结果',
+          children: [
+            if (a.title != b.title ||
+                a.network != b.network ||
+                a.values['服务器'] != b.values['服务器'] ||
+                a.values['行为节点'] != b.values['行为节点'])
+              const Text('两份报告的工具、网络或节点配置有差异，请结合各自证据解释。'),
+            if (changes.isEmpty)
+              const Text('已记录的对照字段一致。')
+            else
+              DiagnosticValues(changes),
+          ],
+        ),
+        DiagnosticColumns(
+          children: [
+            for (final record in [a, b])
+              DiagnosticPanel(
+                title: record.title,
+                children: [
+                  Text('${record.network} · ${record.time.toLocal()}'),
+                  OutlinedButton(
+                    onPressed: () => context.push('/reports/${record.id}'),
+                    child: const Text('查看完整报告'),
+                  ),
+                ],
               ),
           ],
         ),

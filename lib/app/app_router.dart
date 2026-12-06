@@ -35,8 +35,7 @@ _ToolPage _natTool(String name, AdvancedNetworkMode mode) => _topic(
 );
 
 final _toolGroups = <String, List<_ToolPage>>{
-  'STUN 与网络': [
-    _tool(quick, const QuickScanPage()),
+  '查询 STUN 节点': [
     _topic('STUN 查询', 'stun', Icons.public, const StunToolsPage()),
     _topic(
       'STUN 节点能力',
@@ -44,12 +43,16 @@ final _toolGroups = <String, List<_ToolPage>>{
       Icons.dns_outlined,
       const StunToolsPage(capabilities: true),
     ),
+  ],
+  '检查本机网络': [
     _topic(
       'IPv4／IPv6 双栈',
       'paths/dual-stack',
       Icons.alt_route,
       const AdvancedNetworkPage(mode: AdvancedNetworkMode.dualStack),
     ),
+  ],
+  '采样与大包': [
     _tool(sampling, const SamplingPage()),
     _tool(udpSize, const SamplingPage(padding: true)),
   ],
@@ -179,9 +182,13 @@ GoRouter createAppRouter() => GoRouter(
             GoRoute(
               path: '/tools',
               builder: (_, _) => CatalogPage(
+                adaptive: true,
                 groups: {
                   for (final group in _toolGroups.entries)
-                    group.key: group.value.map((item) => item.link).toList(),
+                    group.key: [
+                      ...group.value.map((item) => item.link),
+                      if (group.key == '检查本机网络') _network,
+                    ],
                 },
               ),
               routes: [
@@ -203,17 +210,26 @@ GoRouter createAppRouter() => GoRouter(
                     },
                   ),
                 ),
+                _page(
+                  'network',
+                  CatalogPage(
+                    groups: {
+                      '本机网络': [
+                        _network,
+                        ..._toolGroups['检查本机网络']!.map((item) => item.link),
+                      ],
+                    },
+                  ),
+                ),
+                GoRoute(
+                  path: 'quick',
+                  builder: (_, state) => QuickScanPage(
+                    key: ValueKey(state.uri.queryParameters['preset']),
+                    preset: state.uri.queryParameters['preset'],
+                  ),
+                ),
                 for (final item in _toolGroups.values.expand((group) => group))
-                  if (item.link == quick)
-                    GoRoute(
-                      path: 'quick',
-                      builder: (_, state) => QuickScanPage(
-                        key: ValueKey(state.uri.queryParameters['preset']),
-                        preset: state.uri.queryParameters['preset'],
-                      ),
-                    )
-                  else
-                    _toolRoute(item),
+                  _toolRoute(item),
               ],
             ),
           ],
@@ -263,6 +279,13 @@ GoRouter createAppRouter() => GoRouter(
               builder: (_, _) => const HistoryPage(),
               routes: [
                 _page('import', const ReportImportPage()),
+                GoRoute(
+                  path: 'compare',
+                  builder: (_, state) => ReportComparisonPage(
+                    first: state.uri.queryParameters['first'],
+                    second: state.uri.queryParameters['second'],
+                  ),
+                ),
                 GoRoute(
                   path: ':reportId',
                   builder: (_, state) =>

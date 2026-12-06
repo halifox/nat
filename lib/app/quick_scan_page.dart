@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/preferences.dart';
 import 'package:nat_tester/app/quick_scan.dart';
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:nat_tester/reports/diagnostic_summary.dart';
+import 'package:nat_tester/reports/diagnostic_history.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 class QuickScanPage extends StatefulWidget {
@@ -24,6 +27,8 @@ class _QuickScanPageState extends State<QuickScanPage> {
   final _behavior = TextEditingController(text: defaultBehaviorNode);
   final _label = TextEditingController();
   final _scan = QuickScan.instance;
+  final _history = DiagnosticHistory.instance;
+  late final _historyLoad = _history.load();
   QuickFamily _family = QuickFamily.both;
 
   @override
@@ -36,6 +41,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
         .firstOrNull;
     if (preset != null) {
       _server.text = preset.server;
+      _behavior.text = preset.behaviorServer ?? defaultBehaviorNode;
       _family = preset.family;
     }
   }
@@ -44,11 +50,19 @@ class _QuickScanPageState extends State<QuickScanPage> {
     final source = _server.text.trim();
     final name = _label.text.trim();
     try {
-      if (name.isEmpty || source.isEmpty || source.contains('@')) {
+      if (name.isEmpty ||
+          source.isEmpty ||
+          source.contains('@') ||
+          _behavior.text.contains('@')) {
         throw const FormatException('请填写服务器和网络备注，服务器地址不能包含凭据。');
       }
       await AppPreferences.instance.savePreset(
-        QuickPreset(name, source, _family),
+        QuickPreset(
+          name,
+          source,
+          _family,
+          behaviorServer: _behavior.text.trim(),
+        ),
       );
       if (mounted) {
         ScaffoldMessenger.of(
@@ -128,6 +142,8 @@ class _QuickScanPageState extends State<QuickScanPage> {
                     enabled: !_scan.active,
                     onSelected: (preset) => setState(() {
                       _server.text = preset.server;
+                      _behavior.text =
+                          preset.behaviorServer ?? defaultBehaviorNode;
                       _family = preset.family;
                     }),
                     itemBuilder: (_) => [
@@ -142,14 +158,26 @@ class _QuickScanPageState extends State<QuickScanPage> {
                 TextField(
                   controller: _server,
                   enabled: !_scan.active,
-                  decoration: const InputDecoration(labelText: '基础 STUN 节点'),
+                  decoration: InputDecoration(
+                    labelText: '基础 STUN 节点',
+                    suffixIcon: ServerPicker(
+                      kinds: {NodeKind.stun, NodeKind.behavior},
+                      controller: _server,
+                      enabled: !_scan.active,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _behavior,
                   enabled: !_scan.active,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'NAT 行为节点（留空仅查基础映射）',
+                    suffixIcon: ServerPicker(
+                      kinds: {NodeKind.behavior},
+                      controller: _behavior,
+                      enabled: !_scan.active,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -184,6 +212,30 @@ class _QuickScanPageState extends State<QuickScanPage> {
             ),
           ],
         ),
+        if (widget.home)
+          FutureBuilder<void>(
+            future: _historyLoad,
+            builder: (context, _) => ListenableBuilder(
+              listenable: _history,
+              builder: (context, _) {
+                final recent = _history.records.firstOrNull;
+                if (recent == null || recent.id == _scan.record?.id) {
+                  return const SizedBox.shrink();
+                }
+                return DiagnosticPanel(
+                  title: '最近报告',
+                  children: [
+                    ListTile(
+                      title: Text(recent.title),
+                      subtitle: Text(recent.network),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/reports/${recent.id}'),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
         if (widget.home)
           DiagnosticPanel(
             title: '继续排查',

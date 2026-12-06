@@ -39,16 +39,10 @@ class AppShell extends StatelessWidget {
               : null,
           actions: [
             if (!wide)
-              PopupMenuButton<String>(
-                tooltip: '更多',
-                onSelected: context.go,
-                itemBuilder: (_) => [
-                  for (final destination in destinations.skip(4))
-                    PopupMenuItem(
-                      value: destination.path,
-                      child: Text(destination.title),
-                    ),
-                ],
+              IconButton(
+                tooltip: '设置',
+                onPressed: () => context.go(settings.path),
+                icon: Icon(settings.icon),
               ),
           ],
         ),
@@ -79,13 +73,22 @@ class AppShell extends StatelessWidget {
                       ? null
                       : NavigationRailLabelType.all,
                   scrollable: true,
-                  selectedIndex: index,
+                  selectedIndex: index < 4 ? index : null,
+                  trailing: Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: IconButton(
+                      tooltip: '设置',
+                      isSelected: index == 4,
+                      onPressed: () => navigation.goBranch(4),
+                      icon: Icon(settings.icon),
+                    ),
+                  ),
                   onDestinationSelected: (selected) => navigation.goBranch(
                     selected,
                     initialLocation: selected == index,
                   ),
                   destinations: [
-                    for (final destination in destinations)
+                    for (final destination in destinations.take(4))
                       NavigationRailDestination(
                         icon: Icon(destination.icon),
                         label: Text(destination.title),

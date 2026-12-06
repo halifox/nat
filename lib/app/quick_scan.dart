@@ -66,8 +66,12 @@ class QuickScan extends ChangeNotifier {
         _log('$name · 查询基础映射');
         StunBindingResult? binding;
         try {
+          final target = StunTarget.parse(server, null);
+          if (target.transport != StunTransport.udp) {
+            throw const FormatException('一键检测需要 UDP STUN 节点。');
+          }
           final response = await const StunBindingClient().query(
-            StunTarget.parse(server, null),
+            target,
             family: stunFamily,
             timeout: const Duration(seconds: 2),
           );

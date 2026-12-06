@@ -1,75 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
-enum NodeKind {
-  stun('STUN'),
-  behavior('NAT 行为发现'),
-  turn('TURN'),
-  signaling('配对与主动探测');
-
-  const NodeKind(this.label);
-  final String label;
-}
-
-class ServerNode {
-  const ServerNode({
-    required this.name,
-    required this.address,
-    required this.kind,
-    this.favorite = false,
-    this.tags = const [],
-  });
-
-  factory ServerNode.fromJson(Map<String, dynamic> json) {
-    final node = ServerNode(
-      name: (json['name'] as String).trim(),
-      address: (json['address'] as String).trim(),
-      kind: NodeKind.values.byName(json['kind'] as String),
-      favorite: json['favorite'] == true,
-      tags: (json['tags'] as List? ?? const [])
-          .map((tag) => (tag as String).trim())
-          .where((tag) => tag.isNotEmpty)
-          .toSet()
-          .take(12)
-          .toList(),
-    );
-    final uri = Uri.tryParse(node.address);
-    final schemes = switch (node.kind) {
-      NodeKind.stun || NodeKind.behavior => {'stun', 'stuns'},
-      NodeKind.turn => {'turn', 'turns'},
-      NodeKind.signaling => {'https'},
-    };
-    if (node.name.isEmpty ||
-        uri == null ||
-        !schemes.contains(uri.scheme) ||
-        node.address.substring(uri.scheme.length + 1).trim().isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        node.address.contains('@')) {
-      throw const FormatException('请填写有效的名称和地址，地址中不能包含凭据。');
-    }
-    return node;
-  }
-
-  final String name;
-  final String address;
-  final NodeKind kind;
-  final bool favorite;
-  final List<String> tags;
-
-  Map<String, Object> toJson() => {
-    'name': name,
-    'address': address,
-    'kind': kind.name,
-    'favorite': favorite,
-    'tags': tags,
-  };
-}
+export 'server_catalog.dart' show NodeKind, ServerNode;
 
 class ServerCatalogPage extends StatefulWidget {
   const ServerCatalogPage({super.key});
@@ -84,33 +21,15 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
   bool _writing = false;
   String _filter = '';
 
-  Future<File> _file() async {
-    final directory = await getApplicationSupportDirectory();
-    await directory.create(recursive: true);
-    return File('${directory.path}/nodes.json');
-  }
+  final _catalog = const ServerCatalog();
 
-  Future<void> _load() async {
-    final file = await _file();
-    if (await file.exists()) _nodes = _decode(await file.readAsString());
-  }
-
-  List<ServerNode> _decode(String text) => [
-    for (final item in jsonDecode(text) as List)
-      ServerNode.fromJson(Map<String, dynamic>.from(item as Map)),
-  ];
+  Future<void> _load() async => _nodes = await _catalog.load();
 
   Future<void> _save(List<ServerNode> nodes) async {
     if (_writing) return;
     setState(() => _writing = true);
     try {
-      final file = await _file();
-      final temporary = File('${file.path}.tmp');
-      await temporary.writeAsString(
-        jsonEncode(nodes.map((node) => node.toJson()).toList()),
-        flush: true,
-      );
-      await temporary.rename(file.path);
+      await _catalog.save(nodes);
       if (mounted) setState(() => _nodes = nodes);
     } catch (error) {
       if (mounted) _notice('无法保存节点：$error');
@@ -142,7 +61,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
     try {
       final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
       if (text == null || !mounted) return;
-      final records = _decode(text);
+      final records = _catalog.decode(text);
       final nodes = {
         for (final node in [..._nodes, ...records])
           (node.kind, node.address): node,
