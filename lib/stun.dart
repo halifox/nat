@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'protocol/dtls_socket.dart';
+
 part 'stun/nat_detector.dart';
 part 'stun/stun_packet.dart';
 part 'stun/udp_channel.dart';
