@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/app_router.dart';
 import 'package:nat_tester/app/quick_scan_page.dart';
 import 'package:nat_tester/pages/turn_diagnostics_page.dart';

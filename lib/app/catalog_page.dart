@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/tool_catalog.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 import 'controlled_probe.dart';

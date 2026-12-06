@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 

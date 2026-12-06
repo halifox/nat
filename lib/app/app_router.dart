@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/advanced/advanced_network_page.dart';
 import 'package:nat_tester/app/app_shell.dart';
 import 'package:nat_tester/app/catalog_page.dart';

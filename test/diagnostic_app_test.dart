@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/main.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 
@@ -43,9 +43,10 @@ void main() {
           await tester.tap(rail);
           await tester.pumpAndSettle();
         }
-        await tester.ensureVisible(tool);
-        await tester.pump();
-        await tester.tap(tool);
+        await Scrollable.ensureVisible(tester.element(tool), alignment: 0.5);
+        await tester.pumpAndSettle();
+        expect(tool.hitTestable(), findsOneWidget);
+        await tester.tap(tool.hitTestable());
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

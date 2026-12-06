@@ -1,9 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/app_router.dart';
 import 'package:nat_tester/app/preferences.dart';
 import 'package:nat_tester/protocol/dtls_socket.dart';

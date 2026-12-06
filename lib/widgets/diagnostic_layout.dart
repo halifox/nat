@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 
 class DiagnosticLayout extends StatelessWidget {
