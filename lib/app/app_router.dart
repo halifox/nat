@@ -150,6 +150,8 @@ GoRouter createAppRouter() => GoRouter(
         navigation: navigation,
         destinations: _destinations,
         title: _title(state.uri.path, navigation.currentIndex),
+        canReturnToBranch:
+            state.uri.path != _destinations[navigation.currentIndex].path,
       ),
       branches: [
         StatefulShellBranch(

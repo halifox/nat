@@ -8,11 +8,13 @@ class AppShell extends StatelessWidget {
     required this.navigation,
     required this.destinations,
     required this.title,
+    required this.canReturnToBranch,
   });
 
   final StatefulNavigationShell navigation;
   final List<ToolLink> destinations;
   final String title;
+  final bool canReturnToBranch;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -23,6 +25,18 @@ class AppShell extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(
           title: Text(title),
+          leading: canReturnToBranch
+              ? BackButton(
+                  onPressed: () {
+                    final router = GoRouter.of(context);
+                    if (router.canPop()) {
+                      router.pop();
+                    } else {
+                      navigation.goBranch(index, initialLocation: true);
+                    }
+                  },
+                )
+              : null,
           actions: [
             if (!wide)
               PopupMenuButton<String>(

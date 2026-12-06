@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nat_tester/app/app_router.dart';
+import 'package:nat_tester/app/quick_scan_page.dart';
+import 'package:nat_tester/pages/turn_diagnostics_page.dart';
+import 'package:nat_tester/peer/inbound_pair_page.dart';
+import 'package:nat_tester/peer/peer_session_page.dart';
+import 'package:nat_tester/protocol/protocol_pages.dart';
+
+void main() {
+  testWidgets('tool links carry their mode and configured server', (
+    tester,
+  ) async {
+    final router = createAppRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    router.go('/tools/stun?server=stuns%3Adiagnostic.example%3A5349');
+    await tester.pumpAndSettle();
+    expect(find.text('stuns:diagnostic.example:5349'), findsOneWidget);
+
+    router.go('/tools/turn/transports');
+    await tester.pumpAndSettle();
+    final turn = tester.widget<TurnDiagnosticsPage>(
+      find.byType(TurnDiagnosticsPage),
+    );
+    expect(turn.mode, TurnDiagnosticsMode.transports);
+
+    router.go('/tools/protocol/self-test');
+    await tester.pumpAndSettle();
+    final protocol = tester.widget<ProtocolToolsPage>(
+      find.byType(ProtocolToolsPage),
+    );
+    expect(protocol.tool, ProtocolTool.selfTest);
+
+    router.go('/tools/quick');
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickScanPage), findsOneWidget);
+
+    router.go('/tools/nat/inbound');
+    await tester.pumpAndSettle();
+    expect(find.byType(InboundPairPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an invitation opens a join form before connecting', (
+    tester,
+  ) async {
+    final router = createAppRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    const invite =
+        'purenat://join?server=https%3A%2F%2Fdiagnostic.example&code=DEMO1234';
+    router.go(invite);
+    await tester.pumpAndSettle();
+    final form = tester.widget<PeerSessionPage>(find.byType(PeerSessionPage));
+    expect(form.mode, 'join');
+    expect(
+      Uri.parse(form.initialInvite!).queryParameters,
+      Uri.parse(invite).queryParameters,
+    );
+    expect(find.text(form.initialInvite!), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a retired route lands on the current tool', (tester) async {
+    final router = createAppRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    router.go('/turn');
+    await tester.pumpAndSettle();
+    expect(find.byType(TurnDiagnosticsPage), findsOneWidget);
+  });
+}
