@@ -1,3 +1,6 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/reports/report_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'dart:io';
 
 import 'package:duo_kit/duo_kit.dart';
@@ -18,6 +21,7 @@ class HistoryPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final history = DiagnosticHistory.instance;
     final load = useMemoized(history.load);
     final loaded = useFuture(load);
@@ -27,7 +31,9 @@ class HistoryPage extends HookWidget {
     final filter = useState('');
     final records = history.records.where((record) {
       final query = filter.value.trim().toLowerCase();
-      return '${record.network} ${record.title}'.toLowerCase().contains(query);
+      return '${reportNetwork(l10n, record.network)} ${reportTitle(l10n, record.title)}'
+          .toLowerCase()
+          .contains(query);
     }).toList();
     final compare = history.records.where(selected.value.contains).toList();
 
@@ -36,9 +42,9 @@ class HistoryPage extends HookWidget {
       OutlinedButton.icon(
         onPressed: () => context.push('/reports/import'),
         icon: const Icon(Icons.upload_file_outlined),
-        label: const Text('导入报告'),
+        label: Text(l10n.importReport),
       ),
-      if (compare.isEmpty) const Text('勾选报告后可导出，勾选两份可对比。'),
+      if (compare.isEmpty) Text(l10n.reportSelectionHelp),
       if (compare.isNotEmpty)
         Wrap(
           spacing: 10,
@@ -47,7 +53,7 @@ class HistoryPage extends HookWidget {
             if (compare.length == 2)
               M3EButton.filled(
                 icon: const Icon(Icons.compare_arrows),
-                label: const Text('对比所选报告'),
+                label: Text(l10n.compareSelectedReports),
                 onPressed: () => context.push(
                   Uri(
                     path: '/reports/compare',
@@ -60,21 +66,21 @@ class HistoryPage extends HookWidget {
               ),
             M3EButton.tonal(
               icon: const Icon(Icons.copy),
-              label: const Text('复制 JSON'),
+              label: Text(l10n.copyJson),
               onPressed: () async {
                 await Clipboard.setData(
                   ClipboardData(text: history.encode(compare)),
                 );
                 if (context.mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text('已复制报告 JSON')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.copiedReportJson)),
+                  );
                 }
               },
             ),
-            OutlinedButton.icon(
+            M3EButton.outlined(
               icon: const Icon(Icons.download_outlined),
-              label: const Text('导出 JSON 文件'),
+              label: Text(l10n.exportJsonFile),
               onPressed: exporting.value
                   ? null
                   : () async {
@@ -87,7 +93,7 @@ class HistoryPage extends HookWidget {
                               );
                           if (saved && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('已导出报告')),
+                              SnackBar(content: Text(l10n.exportedReport)),
                             );
                           }
                           return;
@@ -100,12 +106,12 @@ class HistoryPage extends HookWidget {
                               context,
                             ),
                             builder: (context) => AlertDialog(
-                              title: const Text('已导出报告'),
+                              title: Text(l10n.exportedReport),
                               content: SelectableOutput(file.path),
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(context),
-                                  child: const Text('关闭'),
+                                  child: Text(l10n.close),
                                 ),
                               ],
                             ),
@@ -114,7 +120,9 @@ class HistoryPage extends HookWidget {
                       } catch (error) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('导出失败：$error')),
+                            SnackBar(
+                              content: Text(l10n.reportExportFailed('$error')),
+                            ),
                           );
                         }
                       } finally {
@@ -127,15 +135,19 @@ class HistoryPage extends HookWidget {
     ];
     final workspace = WorkspacePanes(
       primary: [
-        const WorkspaceHeader('诊断记录', description: '查找结论或选取两个时点进行对比。'),
-        if (loaded.hasError) DiagnosticError('无法读取历史：${loaded.error}'),
+        WorkspaceHeader(
+          l10n.diagnosticHistory,
+          description: l10n.diagnosticHistoryDetail,
+        ),
+        if (loaded.hasError)
+          DiagnosticError(l10n.reportHistoryReadFailed('${loaded.error}')),
         if (loaded.connectionState != ConnectionState.done)
-          const WorkspaceProgress(label: '正在处理'),
+          WorkspaceProgress(label: l10n.working),
         TextField(
           onChanged: (value) => filter.value = value,
-          decoration: const InputDecoration(
-            labelText: '搜索工具或网络名称',
-            prefixIcon: Icon(Icons.search),
+          decoration: InputDecoration(
+            labelText: l10n.searchToolOrNetwork,
+            prefixIcon: const Icon(Icons.search),
           ),
         ),
         if (compact && compare.isEmpty) ...actions,
@@ -143,7 +155,9 @@ class HistoryPage extends HookWidget {
             loaded.connectionState == ConnectionState.done &&
             !loaded.hasError)
           Text(
-            filter.value.trim().isEmpty ? '还没有报告。运行检测或导入一份已有报告。' : '没有匹配的报告。',
+            filter.value.trim().isEmpty
+                ? l10n.emptyReports
+                : l10n.noMatchingReports,
           ),
         for (final record in records)
           Column(
@@ -151,7 +165,9 @@ class HistoryPage extends HookWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Checkbox(
-                  semanticLabel: '选择 ${record.network} · ${record.title}',
+                  semanticLabel: l10n.selectNamedReport(
+                    '${reportNetwork(l10n, record.network)} · ${reportTitle(l10n, record.title)}',
+                  ),
                   value: selected.value.contains(record),
                   onChanged:
                       !selected.value.contains(record) && compare.length >= 2
@@ -166,7 +182,9 @@ class HistoryPage extends HookWidget {
                           selected.value = next;
                         },
                 ),
-                title: Text('${record.network} · ${record.title}'),
+                title: Text(
+                  '${reportNetwork(l10n, record.network)} · ${reportTitle(l10n, record.title)}',
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/reports/${record.id}'),
                 subtitle: Text(_reportTime(context, record.time)),
@@ -175,7 +193,9 @@ class HistoryPage extends HookWidget {
             ],
           ),
       ],
-      supporting: [if (!compact) WorkspaceSection('报告操作', children: actions)],
+      supporting: [
+        if (!compact) WorkspaceSection(l10n.reportActions, children: actions),
+      ],
     );
     return Column(
       children: [
@@ -201,6 +221,7 @@ class ReportComparisonPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final history = DiagnosticHistory.instance;
     final loaded = useFuture(useMemoized(history.load));
     if (loaded.connectionState != ConnectionState.done) {
@@ -211,10 +232,10 @@ class ReportComparisonPage extends HookWidget {
     if (a == null || b == null || a.id == b.id) {
       return DiagnosticLayout(
         children: [
-          const DiagnosticError('请选择两份有效报告。'),
+          DiagnosticError(l10n.selectTwoReports),
           TextButton(
             onPressed: () => context.go('/reports'),
-            child: const Text('返回报告列表'),
+            child: Text(l10n.backToReports),
           ),
         ],
       );
@@ -222,31 +243,48 @@ class ReportComparisonPage extends HookWidget {
     final (older, newer) = a.time.isAfter(b.time) ? (b, a) : (a, b);
     final left = _comparisonValues(older.values);
     final right = _comparisonValues(newer.values);
-    const conditions = ['服务器', '行为节点', '地址族', '传输方式'];
+    final conditions = {
+      'server': l10n.servers,
+      'behaviorServer': l10n.natBehaviorServer,
+      'addressFamily': l10n.addressFamily,
+      'transport': l10n.transport,
+    };
     final changes = {
       for (final name in {...left.keys, ...right.keys})
-        if (!conditions.contains(name) && left[name] != right[name])
-          name: '${left[name] ?? '未记录'} → ${right[name] ?? '未记录'}',
+        if (!conditions.containsKey(name) && left[name] != right[name])
+          reportField(
+            l10n,
+            name,
+          ): '${_comparisonLabel(l10n, left[name])} → ${_comparisonLabel(l10n, right[name])}',
     };
     final comparisons = {
-      '检测工具': (older.title, newer.title),
-      '网络备注': (older.network, newer.network),
-      for (final key in conditions)
+      l10n.comparisonTool: (
+        reportTitle(l10n, older.title),
+        reportTitle(l10n, newer.title),
+      ),
+      l10n.networkNote: (
+        reportNetwork(l10n, older.network),
+        reportNetwork(l10n, newer.network),
+      ),
+      for (final key in conditions.keys)
         if (left.containsKey(key) || right.containsKey(key))
-          key: (left[key], right[key]),
+          conditions[key]!: (
+            _comparisonLabel(l10n, left[key]),
+            _comparisonLabel(l10n, right[key]),
+          ),
     };
     return WorkspacePanes(
       primary: [
         WorkspaceHeader(
-          '从较早记录到较新记录',
+          l10n.earlierToLater,
           description:
               '${_reportTime(context, older.time)} → ${_reportTime(context, newer.time)}',
         ),
         WorkspaceSection(
-          '变化项',
+          l10n.changes,
           children: [
             if (changes.isEmpty)
-              const Text('已记录的对照字段一致。')
+              Text(l10n.comparisonFieldsMatch)
             else
               for (final change in changes.entries) ...[
                 Text(change.key, style: Theme.of(context).textTheme.labelLarge),
@@ -258,7 +296,7 @@ class ReportComparisonPage extends HookWidget {
       ],
       supporting: [
         WorkspaceSection(
-          '测试条件',
+          l10n.testConditions,
           children: [
             for (final entry in comparisons.entries)
               ListTile(
@@ -266,15 +304,18 @@ class ReportComparisonPage extends HookWidget {
                 title: Text(entry.key),
                 subtitle: Text(
                   entry.value.$1 == entry.value.$2
-                      ? '${entry.value.$1}（相同）'
-                      : '${entry.value.$1 ?? '未记录'} → ${entry.value.$2 ?? '未记录'}',
+                      ? l10n.sameValue(entry.value.$1)
+                      : '${entry.value.$1} → ${entry.value.$2}',
                 ),
               ),
             const Divider(),
-            for (final (label, record) in [('较早报告', older), ('较新报告', newer)])
+            for (final (label, record) in [
+              (l10n.openEarlierReport, older),
+              (l10n.openLaterReport, newer),
+            ])
               OutlinedButton(
                 onPressed: () => context.push('/reports/${record.id}'),
-                child: Text('打开$label'),
+                child: Text(label),
               ),
           ],
         ),
@@ -286,7 +327,7 @@ class ReportComparisonPage extends HookWidget {
 Map<String, Object?> _comparisonValues(Map<String, Object?> values) {
   return {
     for (final entry in values.entries)
-      if (entry.value case {'汇总': final Map summary})
+      if (entry.value case {'summary': final Map summary})
         for (final item in summary.entries)
           '${entry.key} · ${item.key}': item.value
       else if (entry.value is! List && entry.value is! Map)
@@ -298,3 +339,14 @@ String _reportTime(BuildContext context, DateTime value) {
   final time = value.toLocal();
   return '${MaterialLocalizations.of(context).formatMediumDate(time)} · ${TimeOfDay.fromDateTime(time).format(context)}';
 }
+
+String _comparisonLabel(AppLocalizations l10n, Object? value) =>
+    switch (value) {
+      null => l10n.notRecorded,
+      final bool value => diagnosticBoolLabel(l10n, value),
+      final String value => localizeDiagnosticText(
+        l10n,
+        reportStatus(l10n, value),
+      ),
+      _ => value.toString(),
+    };

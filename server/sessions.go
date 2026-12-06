@@ -156,8 +156,17 @@ func (s *sessionStore) join(code string, now time.Time) (invitation, error) {
 	return invitation{entry.id, "", token, "guest", entry.expiresAt}, nil
 }
 
+type sessionAction uint8
+
+const (
+	viewSession sessionAction = iota
+	publishCandidate
+	markReady
+	closeSession
+)
+
 // access performs a single atomic transition and returns the requesting member's view.
-func (s *sessionStore) access(id, token, action, candidate string, now time.Time) (snapshot, error) {
+func (s *sessionStore) access(id, token string, action sessionAction, candidate string, now time.Time) (snapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -173,13 +182,13 @@ func (s *sessionStore) access(id, token, action, candidate string, now time.Time
 		return snapshot{}, errNotFound
 	}
 	self, peer := &entry.members[index], &entry.members[1-index]
-	if entry.closed && action != "get" && action != "close" {
+	if entry.closed && action != viewSession && action != closeSession {
 		return snapshot{}, errClosed
 	}
 	switch action {
-	case "candidate":
+	case publishCandidate:
 		self.candidate = candidate
-	case "ready":
+	case markReady:
 		if self.candidate == "" {
 			return snapshot{}, errCandidate
 		}
@@ -188,7 +197,7 @@ func (s *sessionStore) access(id, token, action, candidate string, now time.Time
 			start := now.Add(3 * time.Second)
 			entry.startAt = &start
 		}
-	case "close":
+	case closeSession:
 		entry.closed = true
 	}
 	return snapshot{

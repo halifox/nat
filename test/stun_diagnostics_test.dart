@@ -5,6 +5,35 @@ import 'package:nat_tester/stun.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('hairpin scope does not send lifetime or padding requests', () async {
+    final address = InternetAddress.loopbackIPv4;
+    final server = await RawDatagramSocket.bind(address, 0);
+    addTearDown(server.close);
+    final requests = <Map<int, Uint8List>>[];
+    final subscription = server.listen((event) {
+      if (event != RawSocketEvent.read) return;
+      final request = server.receive()!;
+      requests.add(_attributes(request.data));
+      server.send(
+        _response(request.data, {
+          0x0001: _address(request.address, request.port),
+        }),
+        request.address,
+        request.port,
+      );
+    });
+    addTearDown(subscription.cancel);
+
+    final report = await NatDetector.fromUri(
+      'stun:${address.address}:${server.port}',
+    ).detect(scope: NatProbeScope.hairpin);
+
+    expect(report.reachability, NatReachability.reachable);
+    expect(report.hairpinning, NatProbeStatus.unsupported);
+    expect(requests, hasLength(1));
+    expect(requests.single.keys, isNot(contains(anyOf(0x0026, 0x0027))));
+  });
+
   for (final address in [
     InternetAddress.loopbackIPv4,
     InternetAddress.loopbackIPv6,

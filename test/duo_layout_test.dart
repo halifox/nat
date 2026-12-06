@@ -1,3 +1,5 @@
+import 'support/test_localizations.dart';
+
 import 'package:duo_kit/duo_kit.dart';
 import 'package:duo_kit/testing.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +21,10 @@ void main() {
       await _setPose(tester, pose, pose.value);
       await tester.pumpWidget(
         MaterialApp.router(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+
           routerConfig: router,
           builder: (context, child) => _DuoWindow(pose: pose, child: child!),
         ),
@@ -58,6 +64,10 @@ void main() {
     await _setPose(tester, pose, pose.value);
     await tester.pumpWidget(
       MaterialApp.router(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
+
         routerConfig: router,
         builder: (context, child) => _DuoWindow(pose: pose, child: child!),
       ),
@@ -108,6 +118,10 @@ void main() {
     await _setPose(tester, pose, pose.value);
     await tester.pumpWidget(
       MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
+
         builder: (context, child) => _DuoWindow(pose: pose, child: child!),
         home: const Scaffold(
           body: WorkspacePanes(

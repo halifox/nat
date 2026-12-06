@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "4d6a355f5db38917b90b01d09396635bcbd390d3",
+  "packages": {
+    ".": {
+      "release-type": "dart",
+      "include-component-in-tag": false,
+      "include-v-in-tag": false,
+      "draft": true,
+      "force-tag-creation": true
+    }
+  }
+}

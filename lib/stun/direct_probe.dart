@@ -1,9 +1,14 @@
-part of '../stun.dart';
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import '../protocol/stun_message.dart';
+import 'stun_packet.dart';
+import '../protocol/stun_datagram.dart';
+import 'binding_exchange.dart';
 
 typedef _DirectCandidate = ({String path, StunEndpoint endpoint});
-
-String _probeToken() =>
-    base64Url.encode(List<int>.generate(18, (_) => _secureRandom.nextInt(256)));
 
 class DirectProbeResult {
   const DirectProbeResult(this.path, this.endpoint, this.roundTrip);
@@ -16,7 +21,7 @@ class DirectProbeSession {
   DirectProbeSession._(this._channels, this._candidates, this.notices);
 
   static Future<DirectProbeSession> open(String stunServer) async {
-    final channels = <InternetAddressType, _UdpChannel>{};
+    final channels = <InternetAddressType, StunUdpChannel>{};
     final candidates = <_DirectCandidate>[];
     final notices = <String>[];
     try {
@@ -26,8 +31,8 @@ class DirectProbeSession {
         InternetAddressType.IPv6,
       ]) {
         try {
-          final channel = _UdpChannel(
-            await RawDatagramSocket.bind(_wildcard(family), 0),
+          final channel = StunUdpChannel(
+            await RawDatagramSocket.bind(wildcardAddress(family), 0),
           );
           channels[family] = channel;
           for (final address in interfaces.expand(
@@ -35,31 +40,33 @@ class DirectProbeSession {
           )) {
             if (address.type != family || address.isLinkLocal) continue;
             candidates.add((
-              path: family == InternetAddressType.IPv4 ? '局域网 IPv4' : '接口 IPv6',
+              path: family == InternetAddressType.IPv4 ? 'diagnostic.directLanV4' : 'diagnostic.directInterfaceV6',
               endpoint: (address: address, port: channel.port),
             ));
           }
           try {
-            final target = (await _resolveUdp(
+            final target = (await resolveStunUdp(
               stunServer,
               'stun',
               type: family,
             )).first;
-            final reply = await _awaitReply(
+            final reply = await awaitBindingReply(
               channel,
               target,
-              _StunRequest({}, fingerprint: true),
+              StunTransactionRequest({}, fingerprint: true),
               timeout: const Duration(seconds: 2),
             );
             if (reply?.success == true && reply?.mapped != null) {
               candidates.add((
                 path: family == InternetAddressType.IPv4
-                    ? '公网映射 IPv4'
-                    : '公网映射 IPv6',
+                    ? 'diagnostic.directMappedV4'
+                    : 'diagnostic.directMappedV6',
                 endpoint: reply!.mapped!,
               ));
             } else {
-              notices.add('${family.name} 未获得公网映射，仍可测试本地候选地址。');
+              notices.add(
+                diagnosticToken('directMappingUnavailable', [family.name]),
+              );
             }
           } catch (error) {
             notices.add('${family.name} STUN：$error');
@@ -68,7 +75,7 @@ class DirectProbeSession {
           notices.add('${family.name}：${error.message}');
         }
       }
-      if (candidates.isEmpty) throw StateError('未取得可用于直连的地址。');
+      if (candidates.isEmpty) throw StateError('diagnostic.noDirectCandidate');
       return DirectProbeSession._(
         channels,
         candidates.toSet().take(16).toList(),
@@ -82,10 +89,10 @@ class DirectProbeSession {
     }
   }
 
-  final Map<InternetAddressType, _UdpChannel> _channels;
+  final Map<InternetAddressType, StunUdpChannel> _channels;
   final List<_DirectCandidate> _candidates;
   final List<String> notices;
-  final String _token = _probeToken();
+  final String _token = newProbeToken();
   bool _closed = false;
   bool _running = false;
 
@@ -107,8 +114,12 @@ class DirectProbeSession {
   );
 
   Future<List<DirectProbeResult>> test(String peerCode) async {
-    if (_closed || _running) throw StateError('直连会话已关闭或正在测试。');
-    if (peerCode.length > 4096) throw const FormatException('测试码无效。');
+    if (_closed || _running) {
+      throw StateError('diagnostic.directSessionUnavailable');
+    }
+    if (peerCode.length > 4096) {
+      throw const FormatException('diagnostic.invalidDirectCode');
+    }
     final peer = jsonDecode(utf8.decode(base64Url.decode(peerCode.trim())));
     if (peer is! Map ||
         peer['v'] != 1 ||
@@ -116,12 +127,12 @@ class DirectProbeSession {
         !RegExp(r'^[A-Za-z0-9_-]{24}$').hasMatch(peer['token'] as String) ||
         peer['token'] == _token ||
         peer['endpoints'] is! List) {
-      throw const FormatException('请输入另外一台设备生成的测试码。');
+      throw const FormatException('diagnostic.peerDirectCodeRequired');
     }
     final token = peer['token'] as String;
     final endpoints = peer['endpoints'] as List;
     if (endpoints.isEmpty || endpoints.length > 16) {
-      throw const FormatException('测试码中的地址数量无效。');
+      throw const FormatException('diagnostic.invalidDirectCandidateCount');
     }
     final candidates = <_DirectCandidate>[];
     for (final entry in endpoints) {
@@ -133,7 +144,7 @@ class DirectProbeSession {
           entry[2] is! int ||
           (entry[2] as int) < 1 ||
           (entry[2] as int) > 65535) {
-        throw const FormatException('测试码包含无效端点。');
+        throw const FormatException('diagnostic.invalidDirectEndpoint');
       }
       final address = InternetAddress.tryParse(entry[1] as String);
       if (address == null ||
@@ -142,7 +153,7 @@ class DirectProbeSession {
           address == InternetAddress.anyIPv4 ||
           address == InternetAddress.anyIPv6 ||
           address.address == '255.255.255.255') {
-        throw const FormatException('测试码包含无效 IP 地址。');
+        throw const FormatException('diagnostic.invalidDirectAddress');
       }
       candidates.add((
         path: entry[0] as String,
@@ -192,7 +203,7 @@ class DirectProbeSession {
         for (final (index, candidate) in candidates.indexed) {
           final channel = _channels[candidate.endpoint.address.type];
           if (channel == null || confirmed.containsKey(index)) continue;
-          final id = _probeToken();
+          final id = newProbeToken();
           clocks[id] = (index: index, clock: Stopwatch()..start());
           try {
             channel.send(message('probe', id), candidate.endpoint);
@@ -206,7 +217,7 @@ class DirectProbeSession {
         for (final (index, candidate) in candidates.indexed)
           DirectProbeResult(
             candidate.path,
-            _endpointLabel(candidate.endpoint),
+            endpointText(candidate.endpoint),
             confirmed[index],
           ),
       ];

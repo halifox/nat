@@ -1,0 +1,1617 @@
+{
+  "@@locale": "en",
+  "language": "Language",
+  "systemLanguage": "System default",
+  "appearance": "Appearance",
+  "lightTheme": "Light",
+  "darkTheme": "Dark",
+  "configureDiagnostics": "Configure diagnostics",
+  "serversAndPresets": "Servers and presets",
+  "serverDirectory": "Server directory",
+  "serverDirectoryDetail": "Add, favorite, or import servers and open them in tools",
+  "quickScanPresets": "Quick scan presets",
+  "quickScanPresetsDetail": "Reuse servers, address families, and network notes",
+  "networkAndCameraPermissions": "Network and camera permissions",
+  "networkAndCameraPermissionsDetail": "Review permissions for peer tests, gateway discovery, and QR scanning",
+  "historyAndExport": "History and export",
+  "historyAndExportDetail": "View, compare, and export saved reports",
+  "loadingSettings": "Loading settings",
+  "settingsLoadError": "Unable to load settings: {error}",
+  "@settingsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSaveError": "Unable to save settings: {error}",
+  "@settingsSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkAccess": "Network access",
+  "networkAccessDetail": "Peer tests on a LAN require local network access. On Windows and Linux, check firewall rules before accepting inbound connections.",
+  "foregroundDetail": "Keep the app in the foreground during long tests on mobile. Backgrounding the app or changing networks may affect results.",
+  "camera": "Camera",
+  "cameraDetail": "Use the camera to scan a QR code, or join a peer test by entering a short code or pasting an invitation.",
+  "overview": "Overview",
+  "diagnostics": "Diagnose",
+  "tools": "Tools",
+  "peerTests": "Peer tests",
+  "reports": "Reports",
+  "historyAndReports": "History and reports",
+  "settings": "Settings",
+  "servers": "Servers",
+  "natDiagnostics": "NAT diagnostics",
+  "turnDiagnostics": "TURN diagnostics",
+  "networkInterfaces": "Network interfaces",
+  "udpPublicMapping": "UDP and public mapping",
+  "localNetworkAndFamilies": "Address families and local network",
+  "compareServersAndSizes": "Compare servers and packet sizes",
+  "natAndGateways": "NAT and gateway analysis",
+  "verifyTurnRelays": "Verify TURN relays",
+  "buildOrInspectPackets": "Build or inspect protocol messages",
+  "stunBinding": "STUN binding",
+  "stunCapabilities": "STUN server capabilities",
+  "dualStackAndTranslation": "IPv4/IPv6 and DNS64/NAT64",
+  "turnTransportMatrix": "TURN transport matrix",
+  "turnLifecycle": "TURN lifecycle",
+  "inspectPacket": "Inspect a message",
+  "buildStunRequest": "Build a STUN request",
+  "protocolSelfTest": "Local protocol self-test",
+  "serverStability": "Server stability",
+  "udpLargePackets": "Large UDP packets",
+  "natTopology": "NAT topology evidence",
+  "portAllocation": "Port allocation and mapping",
+  "udpMappingLifetime": "UDP mapping lifetime",
+  "natHairpin": "NAT hairpinning",
+  "gatewayTemporaryMapping": "Temporary gateway mapping",
+  "manualUdpDirect": "Manual UDP peer connection",
+  "udpTurnLoopback": "UDP TURN loopback",
+  "inboundTest": "Two-peer inbound test",
+  "controlledEcho": "Controlled echo probe",
+  "createPeerTest": "Create peer test",
+  "joinPeerTest": "Join peer test",
+  "networkDiagnostics": "Network diagnostics",
+  "importReport": "Import reports",
+  "compareReports": "Compare reports",
+  "reportDetails": "Report details",
+  "diagnosticPresets": "Diagnostic presets",
+  "pageUnavailable": "Page unavailable",
+  "invalidPage": "This page moved or its address is invalid.",
+  "backToOverview": "Back to overview",
+  "runForEvidence": "Run the test to view results and evidence here.",
+  "interfaceDescription": "View the addresses and types of local network interfaces.",
+  "dualStackDescription": "Check dual-stack connectivity, DNS64 synthesis, and NAT64 reachability separately.",
+  "topologyDescription": "Compare ports and addresses from different observation points.",
+  "portAllocationDescription": "Observe external ports assigned across multiple requests.",
+  "lifetimeDescription": "Check whether a mapping survives an idle period.",
+  "hairpinDescription": "Try reaching this device through its public mapping.",
+  "gatewayDescription": "Check gateway protocols or request a short-lived mapping that can be released.",
+  "testConfiguration": "Test configuration",
+  "readNetworkInterfaces": "Read network interfaces",
+  "requestTemporaryMapping": "Request a 30-second mapping",
+  "startTest": "Start test",
+  "checkProtocolSupport": "Check protocol support",
+  "stopAndRemoveMapping": "Stop and remove mapping",
+  "working": "Working",
+  "observations": "Observations",
+  "fullEvidence": "Full test evidence",
+  "saveToHistory": "Save to history",
+  "eventLog": "Event log",
+  "interfaceInstructions": "Read local interface names, indexes, and IPv4/IPv6 addresses. Take successive snapshots to compare address changes.",
+  "localGatewayIpv4": "Local gateway IPv4",
+  "localInterfaceIpv4": "Local interface IPv4",
+  "gatewayProtocol": "Gateway protocol",
+  "listenerProtocol": "Listener protocol",
+  "gatewayTrialInstructions": "The app listens on a random port and attempts to remove the mapping after 15 seconds. Gateway allocation and external reachability are evaluated separately.",
+  "udpStunServer": "UDP STUN server",
+  "aOnlyStunHost": "Controlled STUN hostname with only an A record (optional)",
+  "secondStunServer": "Second STUN server in the same address family",
+  "localSourceIp": "Local source IP (optional)",
+  "addressFamily": "Address family",
+  "automatic": "Automatic",
+  "localUdpPort": "Local UDP port (0 for random)",
+  "gatewayNatPmp": "Local gateway IPv4 (optional, queried via NAT-PMP)",
+  "gatewayWanAddress": "Gateway WAN address (optional, manually observed)",
+  "publicIpService": "HTTPS public IP service URL (optional, must return a plain-text IP)",
+  "maxIdleTestSeconds": "Maximum idle test duration (1–120 seconds)",
+  "lifetimeInstructions": "Requires a server that supports RESPONSE-PORT. Multiple idle samples may make the total test longer than the limit for one sample.",
+  "hairpinInstructions": "Try sending matching packets between two local UDP sockets through a public mapping. If one direction gets no reply, test bidirectional hairpinning.",
+  "startedAt": "Started at",
+  "finishedAt": "Finished at",
+  "interfaceSnapshotChanged": "Interface addresses changed between snapshots",
+  "interpretationLimit": "Interpretation limit",
+  "interfaceChangeNotice": "Interfaces or addresses changed. Retest on a stable network.",
+  "compareSelectedReports": "Compare selected reports",
+  "reportSelectionHelp": "Select reports to export, or select two to compare.",
+  "copyJson": "Copy JSON",
+  "copiedReportJson": "Report JSON copied",
+  "exportJsonFile": "Export JSON file",
+  "exportedReport": "Report exported",
+  "close": "Close",
+  "diagnosticHistory": "Diagnostic history",
+  "diagnosticHistoryDetail": "Find conclusions or compare results from two points in time.",
+  "searchToolOrNetwork": "Search tools or network names",
+  "emptyReports": "No reports yet. Run a test or import a report.",
+  "noMatchingReports": "No matching reports.",
+  "reportActions": "Report actions",
+  "selectTwoReports": "Select two valid reports.",
+  "backToReports": "Back to reports",
+  "earlierToLater": "Earlier to later",
+  "changes": "Changes",
+  "comparisonFieldsMatch": "Recorded comparison fields match.",
+  "testConditions": "Test conditions",
+  "reportReadFailed": "Unable to read report",
+  "reportMissing": "Report is missing or has been removed",
+  "backToHistory": "Back to history",
+  "copyRedactedSummary": "Copy redacted summary",
+  "supportSummary": "Support summary",
+  "previewRedactedText": "Preview redacted text",
+  "evidenceAndExport": "Evidence and export",
+  "fullDiagnosticEvidence": "Full diagnostic evidence",
+  "pcapFile": "PCAP file",
+  "copyFileLocation": "Copy file location",
+  "exportJson": "Export JSON",
+  "copyCsv": "Copy CSV",
+  "exportCsv": "Export CSV",
+  "exportedJson": "JSON exported",
+  "reportCopied": "Report copied",
+  "exportedCsv": "CSV exported.",
+  "importDiagnostics": "Import existing diagnostics",
+  "pasteReportJson": "Paste JSON exported by NAT Toolbox.",
+  "reportContents": "Report contents",
+  "reportJson": "Report JSON",
+  "localBindAddress": "Local bind IP address",
+  "localBindAddressHelp": "Choose the local IP for the UDP socket. This can select an outbound interface on devices with multiple interfaces.",
+  "addressFamilyHelp": "Automatic follows the resolved destination. IPv4 or IPv6 restricts STUN endpoints and UDP sockets to that family.",
+  "localBindPort": "Local bind port",
+  "localBindPortHelp": "Use 0 to have the system assign an available port.",
+  "initialRetryTimeout": "Initial retransmission timeout",
+  "initialRetryTimeoutHelp": "Controls the first UDP retransmission window in milliseconds.",
+  "maxRetransmits": "Maximum retransmissions",
+  "maxRetransmitsHelp": "Limits the number of retransmissions before a probe times out.",
+  "requestTimeout": "Request timeout",
+  "requestTimeoutHelp": "Sets the total wait for one probe in milliseconds.",
+  "responseTimeoutMultiplier": "Response timeout multiplier",
+  "responseTimeoutMultiplierHelp": "Sets the multiplier used to calculate the UDP request wait limit.",
+  "initialLifetimeProbe": "Initial mapping lifetime probe interval",
+  "initialLifetimeProbeHelp": "Sets the first Binding Lifetime probe interval in milliseconds.",
+  "maxLifetimeProbe": "Maximum mapping lifetime probe interval",
+  "maxLifetimeProbeHelp": "Limits the Binding Lifetime probe window in milliseconds.",
+  "lifetimePrecision": "Mapping lifetime precision",
+  "lifetimePrecisionHelp": "Sets the precision of the binary search for the lifetime estimate, in milliseconds.",
+  "fragmentPaddingBytes": "Fragment probe padding bytes",
+  "fragmentPaddingBytesHelp": "Tests handling of larger UDP packets.",
+  "includeFingerprint": "Include FINGERPRINT",
+  "includeFingerprintHelp": "Append the FINGERPRINT attribute to STUN requests.",
+  "clientSoftware": "Client SOFTWARE attribute",
+  "clientSoftwareHelp": "Set the STUN SOFTWARE attribute so servers and logs can identify the client implementation.",
+  "natMappingAndFiltering": "NAT mapping and filtering",
+  "natMappingAndFilteringHelp": "Use a STUN server that supports behavior discovery to test mapping and filtering.",
+  "stunServerUri": "STUN server URI",
+  "stunServerUriHelp": "Select or enter the STUN endpoint to probe.",
+  "probeRunning": "Running…",
+  "runProbe": "Run probe",
+  "saveResult": "Save result",
+  "advancedParameters": "Advanced settings",
+  "natAdvancedParameters": "Advanced NAT settings",
+  "probeConfiguration": "Probe configuration",
+  "resultsAndEvidence": "Results and evidence",
+  "natResultsHelp": "Run a probe to see UDP reachability, mapping, and filtering behavior here.",
+  "probing": "Probing",
+  "probeProgressHelp": "See the run log for progress and server responses.",
+  "probeResults": "Probe results",
+  "reachability": "Reachability",
+  "reachabilityHelp": "Shows whether the network can exchange UDP messages with the STUN server.",
+  "natPresent": "NAT detected",
+  "natPresentHelp": "Compares the local and public mapped addresses to detect NAT.",
+  "mappingBehavior": "Mapping behavior",
+  "mappingBehaviorHelp": "Shows whether the NAT reuses the same mapped port for different destinations.",
+  "filteringBehavior": "Filtering behavior",
+  "filteringBehaviorHelp": "Shows the conditions under which NAT or the firewall accepts inbound packets.",
+  "legacyNatType": "Legacy NAT type",
+  "legacyNatTypeHelp": "Maps the probe results to a legacy STUN/NAT classification.",
+  "localAddress": "Local address",
+  "localAddressHelp": "The local IP address and port used by the UDP socket.",
+  "publicMappedAddress": "Public mapped address",
+  "publicMappedAddressHelp": "The public source address observed by the STUN server.",
+  "stunServerEndpoint": "STUN server endpoint",
+  "stunServerEndpointHelp": "The STUN endpoint that responded to the probe.",
+  "extendedCapabilities": "Extended capabilities",
+  "estimatedMappingLifetime": "Estimated mapping lifetime",
+  "estimatedMappingLifetimeHelp": "Estimates how long the NAT mapping survives without activity.",
+  "hairpinSupport": "Hairpinning support",
+  "hairpinSupportHelp": "Shows whether a device on the LAN can reach itself through its public mapping.",
+  "fragmentHandling": "Fragment handling",
+  "fragmentHandlingHelp": "Shows whether padded UDP packets get through. Actual IP fragmentation depends on the path MTU.",
+  "algDetection": "ALG detection",
+  "algDetectionHelp": "Indicates whether a device along the path may have modified packet contents or addresses through an ALG.",
+  "serverCapabilities": "Server capabilities",
+  "otherAddressSupport": "OTHER-ADDRESS support",
+  "otherAddressHelp": "Indicates whether the server can supply an alternate address and port.",
+  "responseOriginSupport": "RESPONSE-ORIGIN support",
+  "responseOriginHelp": "Indicates whether the server explicitly identifies its response source endpoint.",
+  "changeRequestSupport": "CHANGE-REQUEST support",
+  "changeRequestHelp": "Indicates whether the server can change the response address or port as requested.",
+  "responsePortSupport": "RESPONSE-PORT support",
+  "responsePortHelp": "Indicates whether the server can send a reply to a client-selected UDP port.",
+  "paddingSupport": "PADDING support",
+  "paddingSupportHelp": "Indicates whether the server accepts and handles requests with the PADDING attribute.",
+  "diagnosticInformation": "Diagnostic information",
+  "errorDetails": "Error details",
+  "errorDetailsHelp": "Shows the exception summary or last error when the probe fails.",
+  "warningDetails": "Warnings",
+  "warningDetailsHelp": "Lists conditions that may affect interpretation without stopping the probe.",
+  "runLog": "Run log",
+  "turnStopping": "Stopping and releasing TURN allocations…",
+  "turnCancelled": "Test cancelled.",
+  "turnRelayVerification": "TURN relay verification",
+  "turnAllocationLifecycle": "TURN allocation lifecycle",
+  "turnDescription": "Verify actual relay data using two independent TURN allocations.",
+  "turnTestConfiguration": "Relay test configuration",
+  "turnMatrixHostHelp": "Enter a hostname to use each transport's default port. Add a port to compare transports on the same port.",
+  "turnServerAddress": "TURN server address",
+  "username": "Username",
+  "password": "Password",
+  "clientToServer": "Client to server",
+  "useAddressTransport": "Use server address transport",
+  "serverToPeer": "Server to relay peer",
+  "clientAddressFamily": "Client address family",
+  "relayAddressFamily": "Relay address family",
+  "testTransportMatrix": "Test transport matrix",
+  "testTurnRelay": "Test TURN relay",
+  "stopTest": "Stop test",
+  "protocolSteps": "Protocol steps",
+  "status": "Status",
+  "reason": "Reason",
+  "relayTransport": "Relay transport",
+  "tests": "Tests",
+  "serverEndpoint": "Server endpoint",
+  "relayA": "Relay A",
+  "relayB": "Relay B",
+  "sendDataRoundTripMs": "Send/Data round-trip time (ms)",
+  "channelDataRoundTripMs": "ChannelData round-trip time (ms)",
+  "tcpRelayRoundTripMs": "TCP data connection round-trip time (ms)",
+  "initialLifetimeSeconds": "Initial lifetime of relay A (s)",
+  "refreshedLifetimeSeconds": "Refreshed lifetime of relay A (s)",
+  "releaseConfirmed": "Release confirmed",
+  "relaySucceeded": "Bidirectional relay verified",
+  "relayUnsupported": "Unsupported",
+  "relayFailed": "Failed",
+  "releaseAcknowledged": "Confirmed by server",
+  "releaseNotAcknowledged": "Not all releases were confirmed",
+  "quickScan": "Quick scan",
+  "scanCancelled": "Scan stopped",
+  "noDiagnosticConclusion": "No diagnostic conclusion yet",
+  "udpQueryTimedOut": "UDP query timed out",
+  "limitedServerCapabilities": "Limited server capabilities",
+  "scanPartial": "Scan partially completed",
+  "scanCompleted": "Scan complete",
+  "runStatus": "Run status",
+  "classificationStatus": "Classification status",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "statusPartial": "Partial",
+  "statusNotRun": "Not run",
+  "statusNodeUnsupported": "Server does not support this test",
+  "statusInsufficientEvidence": "Insufficient evidence",
+  "statusClassified": "Classified",
+  "statusReachable": "Reachable",
+  "statusUdpBlocked": "UDP blocked",
+  "statusUndetermined": "Undetermined",
+  "statusEndpointIndependent": "Endpoint-independent",
+  "statusAddressDependent": "Address-dependent",
+  "statusAddressAndPortDependent": "Address-and-port-dependent",
+  "statusUnsupported": "Unsupported by server",
+  "statusOpenInternet": "Open internet",
+  "statusFullCone": "Full cone",
+  "statusRestrictedCone": "Restricted cone",
+  "statusPortRestrictedCone": "Port-restricted cone",
+  "statusSymmetric": "Symmetric",
+  "statusSymmetricUdpFirewall": "Symmetric UDP firewall",
+  "statusUnknown": "Unknown",
+  "summaryTime": "Time",
+  "summarySeeReport": "See the full report for details.",
+  "udpReplyReceived": "UDP reply received",
+  "queryTimedOut": "Query timed out",
+  "udpUnconfirmed": "UDP reachability unconfirmed",
+  "observed": "Observed",
+  "notObserved": "Not observed",
+  "pendingConfirmation": "Pending confirmation",
+  "noRequiredCapability": "This server lacks the required capability",
+  "behaviorTestNotRun": "Behavior test not run",
+  "insufficientObservations": "Insufficient observations",
+  "udpReachability": "UDP reachability",
+  "natMapping": "NAT mapping",
+  "natFiltering": "NAT filtering",
+  "redactedSummaryCopied": "Redacted summary copied",
+  "presetRequirements": "Enter a server and network note. The server address must not contain credentials.",
+  "presetSaved": "Preset saved.",
+  "serversFamiliesPresets": "Servers, address families, and presets",
+  "choosePreset": "Choose a preset",
+  "basicStunServer": "Basic STUN server",
+  "natBehaviorServer": "NAT behavior server (leave blank for basic mapping only)",
+  "optionalNetworkNote": "Network note (optional)",
+  "savePreset": "Save preset",
+  "recentReports": "Recent reports",
+  "historyUnavailable": "Unable to read report history.",
+  "firstReportHelp": "Reports appear here after the first scan.",
+  "viewAllReports": "View all reports",
+  "focusedTroubleshooting": "Focused troubleshooting",
+  "checkMappingAndFiltering": "Check mapping and filtering behavior",
+  "inspectLocalAddresses": "View local addresses and routes",
+  "twoPeerTests": "Two-peer tests",
+  "verifyPeerPaths": "Verify paths between two devices",
+  "viewRunningScan": "View running scan",
+  "checkCurrentNetwork": "Check the current network",
+  "scanHeroDetail": "Verify UDP reachability and observe public mapping and NAT behavior.",
+  "findScanReport": "Find scan report",
+  "scanNotInSession": "This scan is unavailable in the current session.",
+  "findReportInHistory": "Find report in history",
+  "stoppingScan": "Stopping scan",
+  "scanning": "Scanning",
+  "waitingForStepToFinish": "Waiting for the current step to finish",
+  "stopScan": "Stop scan",
+  "scanInProgress": "Scan in progress",
+  "viewFullReport": "View full report",
+  "continueTroubleshooting": "Continue troubleshooting",
+  "checkServerCapabilities": "Check server capabilities",
+  "compareOtherServers": "Compare other servers",
+  "retestMappingAndFiltering": "Retest NAT mapping and filtering",
+  "measureMappingLifetime": "Measure mapping lifetime",
+  "checkBehaviorDiscoverySupport": "Check whether this server provides the responses required for behavior discovery",
+  "compareServersForConnectivity": "Use other servers to distinguish a server failure from a network reachability issue",
+  "collectBehaviorEvidence": "Collect additional evidence with a server that supports behavior discovery",
+  "confirmMappingLifetime": "Stay on the same network to confirm how long the mapping survives",
+  "technicalEvidence": "Technical evidence",
+  "waitingForFirstObservation": "Waiting for the first observation.",
+  "executionLog": "Execution log",
+  "rawObservations": "Raw observations",
+  "stepProcessed": "Processed",
+  "stepRunning": "Running",
+  "stepCancelled": "Cancelled",
+  "stepWaiting": "Waiting",
+  "bothAddressFamilies": "IPv4 and IPv6",
+  "ipv4Only": "IPv4 only",
+  "ipv6Only": "IPv6 only",
+  "queryBasicMapping": "Query basic mapping",
+  "verifyNatBehavior": "Verify NAT mapping and filtering",
+  "diagnosticTools": "Diagnostic tools",
+  "diagnosticToolsHelp": "Choose a test for the problem you want to investigate.",
+  "searchTools": "Search tools",
+  "searchToolsHint": "For example UDP, gateway, DNS64",
+  "allTasks": "All tasks",
+  "noMatchingTools": "No matching tools.",
+  "stunCatalogDetail": "Inspect the UDP mapping returned by the server or change transport",
+  "stunCapabilitiesCatalogDetail": "Check RFC 5780 and alternate endpoint capabilities",
+  "samplingCatalogDetail": "Compare servers or track mapping changes over time",
+  "udpSizeCatalogDetail": "Find packet sizes that can make a round trip",
+  "natCatalogDetail": "Analyze mapping, filtering, and additional NAT capabilities",
+  "topologyCatalogDetail": "Compare local, gateway, and public endpoints",
+  "portAllocationCatalogDetail": "Check whether external ports are predictable",
+  "lifetimeCatalogDetail": "Measure how long a mapping survives without traffic",
+  "hairpinCatalogDetail": "Check whether this device can reach itself through its public mapping",
+  "gatewayCatalogDetail": "Check PCP, NAT-PMP, and UPnP IGD",
+  "dualStackCatalogDetail": "Test IPv4, IPv6, and DNS64/NAT64 separately",
+  "interfacesCatalogDetail": "View network interfaces and local addresses",
+  "turnCatalogDetail": "Test allocations and relayed data exchange",
+  "turnMatrixCatalogDetail": "Compare UDP, TCP, TLS, and DTLS",
+  "turnLifecycleCatalogDetail": "Observe allocation, permission, and channel lifetimes",
+  "turnLoopbackCatalogDetail": "Verify UDP relay with matching response packets",
+  "inspectCatalogDetail": "Decode hex or Base64 offline",
+  "requestCatalogDetail": "Build, send, and inspect a Binding request",
+  "selfTestCatalogDetail": "Run a local UDP loopback self-test",
+  "peerHubHelp": "Exchange test data to verify the path between two devices.",
+  "connectByInvitation": "Connect by invitation",
+  "peerInvitationHelp": "Negotiate a direct or relayed connection automatically, or use signaling to coordinate a direct UDP connection.",
+  "chooseVerificationMethod": "Choose a verification method",
+  "manualUdpDetail": "Exchange UDP probes when you already know the peer address",
+  "inboundTestDetail": "Have the other device verify whether this device can receive inbound data",
+  "controlledEchoDetail": "Verify responses from a configured echo service",
+  "chooseFromServerDirectory": "Choose from server directory",
+  "serverDirectoryUnavailable": "Unable to read the server directory.",
+  "noApplicableServers": "The directory has no servers suitable for this task.",
+  "manageServerDirectory": "Manage directory",
+  "cancel": "Cancel",
+  "badSamplingConfiguration": "Enter valid server addresses, a sample count, an interval, and packet sizes. Use at most 8 servers or 16 sizes per run.",
+  "compareServerStability": "Compare servers and stability",
+  "udpPacketRoundTripHelp": "Check which UDP packet sizes can make a round trip.",
+  "samplingHelp": "Sample multiple servers to compare RTT, timeouts, and mapping changes.",
+  "packetSizeLadder": "Packet size ladder",
+  "samplingConfiguration": "Sampling configuration",
+  "stunServerAddress": "STUN server address",
+  "stunServersOnePerLine": "STUN server addresses, one per line",
+  "paddingBytesCsv": "PADDING bytes, comma-separated",
+  "samplesPerGroup": "Samples per group (1–100)",
+  "sampleInterval": "Sample interval (100–30000 ms)",
+  "startPacketSizeTest": "Start packet size test",
+  "startSampling": "Start sampling",
+  "stopSampling": "Stop sampling",
+  "udpPayloadSizeHelp": "Sent and received sizes are UDP payload sizes. Fragmentation depends on the path MTU.",
+  "firstAttemptRttHelp": "RTT statistics use samples that succeeded on the first attempt. Retransmissions and final timeouts are counted separately.",
+  "sampleNoReply": "No response",
+  "sampleTimeout": "Timeout",
+  "samplesSucceeded": "Successful",
+  "samplesTimedOut": "Final timeouts",
+  "samplesRetransmitted": "Retransmissions",
+  "medianRtt": "Median RTT",
+  "latestMappedAddress": "Latest public mapping",
+  "mappingChanges": "Mapping changes",
+  "udpSentReceived": "UDP sent / received",
+  "latestSampleError": "Latest sample: {error}",
+  "@latestSampleError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sampleDetailsCount": "Sample details ({count})",
+  "@sampleDetailsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sampleSendCount": "{count, plural, one{1 send} other{{count} sends}}",
+  "@sampleSendCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "directUdpEvidenceHelp": "Exchange test codes and start the test to verify bidirectional traffic here.",
+  "twoDeviceTest": "Two-device test",
+  "directUdpInstructions": "Generate a code on each device and exchange the codes. Keep the app in the foreground, paste the peer's code, and start on both devices within 12 seconds. Test codes contain local candidate IP addresses and ports.",
+  "mappingStunServer": "STUN server for public mapping",
+  "generateTestCode": "Generate test code",
+  "regenerateTestCode": "Regenerate test code",
+  "waitingForUdpReply": "Sending UDP test packets and waiting for the peer to reply…",
+  "cancelledRegenerateTestCode": "Test cancelled. Generate a new test code.",
+  "cancelDirectTest": "Cancel direct test",
+  "localTestCode": "Local test code",
+  "localTestCodeCopied": "Local test code copied",
+  "copyTestCode": "Copy test code",
+  "peerTestCode": "Peer test code",
+  "pastePeerTestCode": "Paste the other device's test code",
+  "startDirectTest": "Start direct test",
+  "bidirectionalUdpResults": "Bidirectional UDP results",
+  "bidirectionalUdpUnverified": "Bidirectional traffic unverified",
+  "turnLoopbackEvidenceHelp": "Run the test to see protocol steps and bidirectional relay results.",
+  "turnLoopbackConfiguration": "UDP TURN configuration",
+  "turnLoopbackInstructions": "Use two independent allocations to send and return test data between relay addresses. The server must allow traffic between the two addresses.",
+  "relayResults": "Relay results",
+  "bidirectionalUdpVerified": "Bidirectional traffic verified",
+  "roundTrip": "Round-trip time",
+  "controlledEchoPage": "Controlled echo",
+  "controlledEchoHelp": "Check server transmission and local reception separately.",
+  "controlledProbe": "Controlled probe",
+  "controlledProbeInstructions": "Register the local address with the controlled server, then record whether the server sent a reply and whether this device received it.",
+  "probeServerHttps": "Probe service HTTPS address",
+  "transport": "Transport",
+  "optionalLocalBindIp": "Local bind IP (optional)",
+  "localPortAuto": "Local port (0 for automatic)",
+  "echoDelay": "Reply delay (0–120 seconds)",
+  "cancelProbe": "Cancel probe",
+  "startProbe": "Start probe",
+  "probeResultsPlaceholder": "Start the probe to see its status, results, and evidence here.",
+  "echoObservation": "Reply observations",
+  "checkLocalProbeSettings": "Check the local IP, port, and wait duration.",
+  "probeCancelled": "Probe cancelled.",
+  "localSourcePort": "Local source port",
+  "serverTaskStatus": "Server task status",
+  "observedAddress": "Address observed by server",
+  "observedPort": "Port observed by server",
+  "replyReceived": "Client received verification reply",
+  "replyYes": "Received",
+  "replyNo": "Not received",
+  "checkInboundPorts": "Check the local IP, listening port, and external port.",
+  "inboundInviteExpired": "The invitation expired before a matching verification request arrived.",
+  "inboundReceiptMissing": "No receipt matched the invitation and this request.",
+  "inboundCancelled": "Test cancelled.",
+  "listeningDevice": "Listening device",
+  "inboundListenerHelp": "Start listening on the device under test. If using gateway port mapping, enter the configured external address and port, then verify from another network.",
+  "listenerIpWildcard": "Local listening IP (leave blank for wildcard)",
+  "listenerPortAuto": "Local listening port (0 for automatic)",
+  "peerReachableIp": "IPv4 or IPv6 address the peer should reach",
+  "externalPortDefault": "External port (leave blank to reuse the listening port)",
+  "stopListening": "Stop listening",
+  "startListening": "Start listening",
+  "verifyingDevice": "Verifying device",
+  "inboundVerifierHelp": "Paste the code from the listening device, confirm its endpoint, and run a verification.",
+  "inboundInvite": "Inbound invitation code",
+  "targetEndpoint": "Target endpoint",
+  "inviteExpiresAt": "Invitation expires",
+  "cancelVerification": "Cancel verification",
+  "parseInviteCode": "Parse invitation code",
+  "verifyInboundConnection": "Verify inbound connection",
+  "inboundInviteCopied": "Inbound invitation code copied",
+  "inboundPair": "Two-device inbound test",
+  "inboundPairHelp": "Choose this device's role and verify inbound traffic with a one-time invitation.",
+  "waitingForInboundVerification": "Waiting for independent inbound verification",
+  "actualListeningEndpoint": "Actual listening endpoint",
+  "inviteEndpoint": "Invitation endpoint",
+  "copyOneTimeInvite": "Copy one-time invitation code",
+  "inboundEvidence": "Inbound verification evidence",
+  "inviteRemaining": "Time remaining",
+  "peerRole": "Role",
+  "listeningEndpoint": "Local listening endpoint",
+  "observedPeer": "Observed peer",
+  "verifiedAt": "Verified at",
+  "inboundElapsed": "Connection and verification time (ms)",
+  "matchingReceipt": "Matching independent connection receipt received",
+  "matchingRequest": "Matching request received and acknowledged",
+  "enterPairingCode": "Enter a pairing code or a full invitation link.",
+  "enterStunServer": "Enter a STUN server address.",
+  "copied": "Copied",
+  "pairSessionConfiguration": "Session configuration",
+  "create": "Create",
+  "join": "Join",
+  "signalingAddressForCode": "Signaling service address (required for short codes)",
+  "signalingHttpsAddress": "Signaling service HTTPS address",
+  "pairCodeOrInvitation": "Short code or invitation link",
+  "scanInvitationQr": "Scan invitation QR code",
+  "stunServer": "STUN server",
+  "peerTestMethod": "Test method",
+  "iceConnectivity": "ICE connectivity",
+  "coordinatedUdp": "Coordinated UDP direct connection",
+  "pathMode": "Path mode",
+  "chooseAutomatically": "Automatic",
+  "directOnly": "Direct only",
+  "relayOnly": "Relay only",
+  "ending": "Ending",
+  "endSession": "End session",
+  "joinSession": "Join session",
+  "createSession": "Create session",
+  "invitePeer": "Invite peer",
+  "copyShortCode": "Copy short code",
+  "copyInvitationLink": "Copy invitation link",
+  "invitationQr": "Invitation QR code",
+  "showQr": "Show QR code",
+  "iceStatusAndQuality": "ICE status and quality",
+  "gatherIceCandidatesAgain": "Gather ICE candidates again",
+  "measuring256Kib": "Measuring a 256 KiB transfer",
+  "sampleThroughput": "Measure throughput",
+  "iceCandidatePairs": "Candidate pairs and route selection",
+  "iceCandidatePairHelp": "The selected candidate pair shows the ICE path. Probe acknowledgments confirm that test data was transferred.",
+  "icePairStatsUnavailable": "The engine has not returned candidate pair statistics yet.",
+  "localCandidates": "Local candidates",
+  "remoteCandidates": "Remote candidates",
+  "noCandidatesYet": "No candidates yet.",
+  "notConfirmed": "Unconfirmed",
+  "endingSession": "Ending session",
+  "sessionEnded": "Session ended",
+  "roundTripVerified": "Data round trip verified",
+  "connectionIncomplete": "Connection incomplete",
+  "verifyingPath": "Verifying path",
+  "waitingForPeer": "Waiting for peer to join",
+  "connectingToSignaling": "Connecting to signaling service",
+  "waitingToStart": "Waiting to start",
+  "joinTwoPeerTest": "Join two-peer test",
+  "createTwoPeerTest": "Create two-peer test",
+  "peerSessionCredentialHelp": "Session credentials are retained while the initiating app is running. Use the short pairing code to rejoin.",
+  "connectionState": "Connection state",
+  "waitingForMatchingAcknowledgment": "Waiting for a matching probe acknowledgment.",
+  "directConnectionResults": "Direct connection results",
+  "eventTimeline": "Event timeline",
+  "cameraUnavailable": "Unable to start the camera. Paste an invitation link or enter a short code manually.",
+  "currentPath": "Selected path",
+  "iceCandidatePair": "Candidate pair",
+  "clipboardServerJsonInvalid": "The clipboard does not contain valid server JSON.",
+  "addServer": "Add server",
+  "importServerJson": "Import server JSON",
+  "serverJsonCopied": "Server JSON copied.",
+  "copyServerJson": "Copy server JSON",
+  "searchServerDirectory": "Search names, addresses, or tags",
+  "noServersYet": "No servers yet. Add a server to use its address in a tool.",
+  "toggleFavorite": "Toggle favorite",
+  "serverAddressCopied": "Server address copied.",
+  "openInDiagnosticTool": "Open in diagnostic tool",
+  "copyAddress": "Copy address",
+  "removeServer": "Remove server",
+  "editServer": "Edit server",
+  "serverType": "Service type",
+  "name": "Name",
+  "serverUri": "Server URI",
+  "commaSeparatedTags": "Tags (comma-separated)",
+  "save": "Save",
+  "quickPresetHelp": "Enter a server and address family on the Quick scan page to save a preset.",
+  "removePreset": "Remove preset",
+  "saveDiagnosticResult": "Save diagnostic result",
+  "networkOrScenario": "Network or scenario name",
+  "networkNameExample": "For example, home Wi-Fi",
+  "savedToHistoryAndReports": "Saved to history and reports",
+  "chooseCommonStunServer": "Choose a common STUN server",
+  "serverSaveFailed": "Unable to save server: {error}",
+  "@serverSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDirectoryReadFailed": "Unable to open server directory: {error}",
+  "@serverDirectoryReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "presetReadFailed": "Unable to read presets: {error}",
+  "@presetReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "presetRemoveFailed": "Unable to remove preset: {error}",
+  "@presetRemoveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "srvRecordsUnavailable": "No matching SRV records found.",
+  "invalidBindingSettings": "Enter a valid bind address, port, timeout, and retry count.",
+  "alternateEndpointVerified": "Received a matching success response from the alternate IP address and port.",
+  "alternateEndpointUnavailable": "No distinct IP address and port combination was available to verify.",
+  "checkStunCapabilities": "Check STUN server capabilities",
+  "observeStunResponse": "Observe the STUN response",
+  "stunCapabilitiesHelp": "Check whether the server supplies the attributes and alternate endpoints required for NAT behavior discovery.",
+  "stunResponseHelp": "Send a Binding request and verify the response source and mapping.",
+  "stunBindingQuery": "STUN Binding query",
+  "stunHostIpOrUri": "Server hostname, IP, or STUN URI",
+  "compareAllTransports": "Compare all transports",
+  "legacyRfc3489Binding": "Legacy RFC 3489 Binding",
+  "alternateEndpointHelp": "Check the server's advertised endpoint, then verify whether a reply comes from a different IP address and port. A timeout is inconclusive.",
+  "timeoutMs": "Timeout (ms)",
+  "udpRetries": "UDP retries",
+  "captureApplicationPackets": "Capture application packets",
+  "captureStunPlaintextHelp": "Capture plaintext packets from this STUN query only.",
+  "querying": "Querying",
+  "startQuery": "Start query",
+  "dnsSrvQuery": "DNS SRV query",
+  "dnsOverHttpsEndpoint": "DNS-over-HTTPS endpoint",
+  "querySrvRecords": "Query SRV records for this hostname",
+  "result": "Result",
+  "transactionTimeline": "Transaction timeline",
+  "applicationPackets": "Application packets",
+  "exportPcap": "Export PCAP",
+  "packetInputTooLong": "The input is too long. Decode one STUN or TURN message at a time.",
+  "decodeStunTurn": "Decode a STUN or TURN message",
+  "localProtocolSelfTest": "Local protocol self-test",
+  "offlinePacketInspection": "Offline message inspection",
+  "pasteCompletePacket": "Paste the complete message",
+  "decodePacket": "Decode",
+  "buildOrSendBinding": "Build or send a Binding request",
+  "optionalSoftware": "SOFTWARE (optional)",
+  "legacyRfc3489Request": "Legacy RFC 3489 request",
+  "none": "None",
+  "shortTermAuthentication": "Short-term credential authentication",
+  "requestCredentialHelp": "Credentials are used only for this request. Authenticated messages are withheld from raw display and export.",
+  "generateOffline": "Generate offline",
+  "sendRequest": "Send request",
+  "localUdpLoopbackSelfTest": "Local UDP loopback self-test",
+  "localUdpLoopbackHelp": "Start a temporary STUN responder on the local loopback address to verify the request, transaction matching, and mapped address parsing.",
+  "startSelfTest": "Start self-test",
+  "requestHex": "Request message hex",
+  "decodedResult": "Decoded result",
+  "autoFromUri": "Automatic from URI",
+  "copy": "Copy",
+  "tlsHandshakeFailed": "TLS handshake failed: {error}",
+  "@tlsHandshakeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkError": "Network error: {error}",
+  "@networkError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportedFile": "Exported {filename}",
+  "@exportedFile": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    }
+  },
+  "alternateStunError": "The alternate source returned STUN error {code}.",
+  "@alternateStunError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "alternateReplyInconclusive": "Alternate reply inconclusive: {error}",
+  "@alternateReplyInconclusive": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "capturedStunPackets": "Captured {count, plural, one{1 STUN application packet} other{{count} STUN application packets}}.",
+  "@capturedStunPackets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notProvided": "Not provided",
+  "nat64UdpControl": "NAT64 UDP control",
+  "localPort": "Local port",
+  "synthesizedPrefixes": "Synthesized prefixes",
+  "conclusion": "Conclusion",
+  "details": "Details",
+  "explicitSource": "Explicit source address",
+  "firstExternalPortPreserved": "A's external port matches the local port",
+  "samples": "Samples A → B → A",
+  "localEndpoint": "Local endpoint",
+  "stunEndpoint": "STUN server endpoint",
+  "stunMappedEndpoint": "STUN mapped endpoint",
+  "gatewayWan": "Gateway WAN",
+  "wanSource": "WAN source",
+  "wanQueryError": "WAN query error",
+  "independentHttpsObservation": "Independent HTTPS egress observation",
+  "gateway": "Gateway",
+  "protocol": "Protocol",
+  "externalAddress": "Gateway external address",
+  "mappedPort": "Mapped port",
+  "listeningPort": "Local listening port",
+  "leaseSeconds": "Actual lease duration (s)",
+  "externalReachability": "External reachability",
+  "cleanup": "Cleanup",
+  "mappedEndpoint": "Mapped endpoint",
+  "confirmedIdleSeconds": "Confirmed idle lifetime (s)",
+  "maxIdleSeconds": "Maximum idle test duration (s)",
+  "localHairpin": "Local two-socket hairpinning",
+  "evidenceLog": "Evidence log",
+  "responseEvidence": "Response evidence",
+  "noDns64Pair": "No matching DNS64 synthesized response pair",
+  "dns64Observed": "DNS64 synthesis observed",
+  "dns64Inconclusive": "IPv6 DNS resolution failed. DNS64 is inconclusive.",
+  "requiresAOnlyStun": "This test requires a controlled STUN hostname with only an A record",
+  "noMatchingSynthesizedIpv6": "No synthesized IPv6 address matched the DNS64 prefix and destination A record",
+  "insufficientMappingReplies": "Too few replies to compare mappings",
+  "sameStunDestination": "Both configurations resolved to the same endpoint",
+  "unstableMapping": "The mapping changed on repeated requests to the same endpoint",
+  "endpointDependentMapping": "The mapping changed across destination endpoints",
+  "sameMappingForDestinations": "The same mapping was observed for both destination endpoints",
+  "manualInput": "Manually entered",
+  "gatewayNatPmpSource": "Gateway NAT-PMP",
+  "missingGatewayWan": "Cannot infer NAT layers without the gateway WAN address",
+  "missingStunMapping": "No STUN external mapping is available",
+  "wanAndStunFamilyMismatch": "The WAN and STUN addresses use different families. Outer NAT cannot be determined directly.",
+  "gatewayMatchesStun": "This STUN path observed the same address as the gateway WAN",
+  "cgnatEvidence": "The gateway WAN is in 100.64.0.0/10 and differs from the STUN address, indicating possible CGNAT",
+  "upstreamNatEvidence": "The gateway WAN is private IPv4 and differs from the STUN address, indicating possible upstream NAT",
+  "wanAndStunDiffer": "The gateway WAN differs from the STUN mapped address. Check interfaces, routing, and VPN settings.",
+  "invalidHttpsObservationUrl": "Enter a valid HTTPS address-observation URL",
+  "httpsAddressNotPlainIp": "The HTTPS service did not return a plain-text IP address",
+  "leaseOnly": "Only the gateway lease was checked. Use a two-peer or controlled inbound test to verify reachability.",
+  "gatewayCleanupConfirmed": "Confirmed by gateway",
+  "pcpAnnounceAccepted": "Gateway accepted PCP ANNOUNCE",
+  "probeSupported": "Supported",
+  "probeNotSupported": "Not supported",
+  "probeUnavailable": "Unable to test",
+  "answerYes": "Yes",
+  "answerNo": "No",
+  "durationMilliseconds": "{count, plural, one{1 millisecond} other{{count} milliseconds}}",
+  "@durationMilliseconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{count, plural, one{1 second} other{{count} seconds}}",
+  "@durationSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{count, plural, one{1 minute} other{{count} minutes}}",
+  "@durationMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{count, plural, one{1 hour} other{{count} hours}}",
+  "@durationHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "protocolTools": "Protocol tools",
+  "udpTests": "UDP tests",
+  "localNetwork": "Local network",
+  "gatheringState": "Gathering state",
+  "iceConnectionState": "ICE connection state",
+  "dataChannelReady": "Data channel ready",
+  "sent": "Probes sent",
+  "received": "Peer probes received",
+  "acknowledged": "Acknowledged probes",
+  "pending": "Pending",
+  "lost": "Acknowledgment timeouts",
+  "outOfOrder": "Out-of-order packets received",
+  "verifiedLoadMbitPerSecond": "Verified throughput (Mbit/s)",
+  "meanRttMs": "Mean RTT (ms)",
+  "meanRttDifferenceMs": "Mean successive RTT difference (ms)",
+  "comparisonTool": "Diagnostic tool",
+  "networkNote": "Network note",
+  "notRecorded": "Not recorded",
+  "openEarlierReport": "Open earlier report",
+  "openLaterReport": "Open later report",
+  "selectNamedReport": "Select {label}",
+  "@selectNamedReport": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sameValue": "{value} (same)",
+  "@sameValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "reportExportFailed": "Export failed: {error}",
+  "@reportExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reportHistoryReadFailed": "Unable to read report history: {error}",
+  "@reportHistoryReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reportExportedTo": "Exported to {path}",
+  "@reportExportedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "reportImportFailed": "Import failed: {error}",
+  "@reportImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsImported": "Imported {count, plural, one{1 report} other{{count} reports}}.",
+  "@reportsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionCreated": "Session created. Waiting for the peer to join.",
+  "sessionJoined": "Joined the session.",
+  "turnUnavailable": "TURN is not configured. Only available direct candidates will be used.",
+  "pairInterrupted": "Peer test interrupted.",
+  "devicesPaired": "Both devices are paired.",
+  "pairSessionEnded": "Session ended.",
+  "coordinatedUdpStarted": "Starting coordinated UDP traffic.",
+  "coordinatedUdpEnded": "UDP peer test ended.",
+  "pairSessionExpired": "The peer session expired.",
+  "iceRestartRequested": "ICE restart requested.",
+  "iceStatisticsUnavailable": "The platform did not return ICE statistics.",
+  "gatheringAfterAddressChange": "The local address changed. Preparing to gather candidates again.",
+  "signalingRestored": "Signaling connection restored.",
+  "signalingRetrying": "Signaling is temporarily unavailable. Retrying.",
+  "udpCleanupIncomplete": "UDP transport cleanup did not complete.",
+  "iceCleanupIncomplete": "ICE transport cleanup did not complete.",
+  "natNoStunResponse": "The target did not return a STUN response. This timeout alone cannot establish that UDP is blocked.",
+  "natNoAlternateEndpoint": "The server did not provide a usable OTHER-ADDRESS. Mapping and filtering could not be tested fully.",
+  "natResponseOriginMismatch": "RESPONSE-ORIGIN does not match the UDP source endpoint.",
+  "natUnknownOutboundInterface": "UDP used a wildcard bind, so the outbound interface could not be determined.",
+  "natInterfaceEnumerationFailed": "Could not enumerate local interfaces. Using the UDP bind address.",
+  "natResponsePortUnconfirmed": "RESPONSE-PORT could not be confirmed, so mapping lifetime was not measured.",
+  "natLifetimeBelowPrecision": "Mapping lifetime is below the probe precision.",
+  "natHairpinUnconfirmed": "Hairpin test data was not confirmed. Hairpin behavior, filtering, or packet loss may affect this result.",
+  "natPaddingProbePassed": "The UDP request with PADDING succeeded. Actual IP fragmentation depends on the path MTU.",
+  "natOneWayHairpin": "Received a one-way hairpin Binding request.",
+  "natTwoWayHairpin": "Bidirectional hairpinning: both sockets received a matching Binding request.",
+  "reportTooLarge": "Report imports are limited to 8 MiB.",
+  "reportArrayRequired": "The report must be a JSON array with at most 1000 entries.",
+  "appDirectoryUnavailable": "Unable to open the application data directory.",
+  "stunUriRequired": "The STUN server URI is required.",
+  "signalingHttpsRequired": "Enter an HTTPS service address. HTTP is supported for local debugging.",
+  "signalingResponseTooLarge": "The signaling response is too large.",
+  "turnCredentialsRequired": "Relay-only mode requires TURN credentials.",
+  "invalidIceDescription": "The peer ICE description is invalid or uses a different test mode.",
+  "icePolicyMismatch": "The peers selected different ICE path modes. Use the same invitation.",
+  "probeFamilyMismatch": "The server address family does not match the local bind address.",
+  "udpVerificationNotSent": "The UDP verification request was not sent.",
+  "inboundInviteRequired": "Enter the inbound invitation code generated by the listening device.",
+  "invalidInviteVersion": "The invitation version is invalid.",
+  "invalidInviteTarget": "The invitation lacks a valid destination address.",
+  "invalidInviteDetails": "The invitation endpoint, expiration time, or token is invalid.",
+  "inviteExpiredOrClockMismatch": "The invitation expired, or the device clocks differ.",
+  "unicastPeerAddressRequired": "Enter a unicast IPv4 or IPv6 address reachable by the peer.",
+  "invalidInboundPorts": "The listening port or peer-accessible port is invalid.",
+  "inviteExpired": "The invitation expired.",
+  "inboundUdpNotSent": "Unable to send the inbound UDP verification request.",
+  "tlsHandshakeTimeout": "The TLS handshake timed out.",
+  "missingStunTarget": "Enter a STUN hostname, IP address, or URI.",
+  "invalidStunUriTransport": "The URI transport must be UDP or TCP.",
+  "invalidStunAddress": "The STUN address is invalid. Use brackets around an IPv6 address with a port.",
+  "invalidPortRange": "The port must be between 1 and 65535.",
+  "stunsHostnameRequired": "A stuns: URI must use a DNS hostname.",
+  "invalidTimeoutOrRetries": "The timeout or retry count is invalid.",
+  "dtlsNeedsModernStun": "DTLS requires the modern STUN format.",
+  "onlyBindingSupported": "Only Binding requests are accepted.",
+  "sourceFamilyMismatch": "The source IP does not match the selected address family.",
+  "noStunAddressForFamily": "No STUN server address resolved for the selected family.",
+  "udpSocketClosed": "The UDP socket closed.",
+  "stunUdpResponseTimeout": "No matching STUN UDP response was received",
+  "invalidStunHeader": "The STUN header format is invalid.",
+  "connectionClosedBeforeBinding": "The connection closed before a complete Binding response arrived.",
+  "dtlsDnsIdentityRequired": "The DTLS peer identity must be a DNS name in the certificate.",
+  "dtlsPositiveTimeoutRequired": "The DTLS timeout must be positive.",
+  "dtlsAddressFamiliesMismatch": "Local and remote DTLS address families must match.",
+  "dtlsChannelClosed": "The DTLS channel is closed.",
+  "dtlsPartialSend": "The DTLS data was only partially sent.",
+  "dtlsCaTooLarge": "The DTLS CA file exceeds 2 MiB.",
+  "dtlsCaHasNoCertificate": "The DTLS CA file contains no PEM certificate.",
+  "loopbackMappingMismatch": "The self-test could not verify that the mapped address matches the local endpoint.",
+  "dohHttpsRequired": "Enter an HTTPS DNS-over-HTTPS endpoint.",
+  "srvHostnameRequired": "An SRV query requires a domain name.",
+  "dnsResponseTooLarge": "The DNS response exceeds the size limit.",
+  "dnsHeaderTruncated": "The DNS response header is incomplete.",
+  "invalidDnsResponse": "The DNS response ID, type, or structure is invalid.",
+  "dnsQuestionMismatch": "The DNS response question does not match the SRV query.",
+  "dnsRecordHeaderTruncated": "The DNS record header is incomplete.",
+  "dnsRecordTruncated": "The DNS record is incomplete.",
+  "srvRecordTruncated": "The SRV record is incomplete.",
+  "invalidSrvTargetLength": "The SRV target length is invalid.",
+  "srvServiceUnavailable": "The domain's SRV record explicitly reports the service as unavailable.",
+  "invalidDnsNameEncoding": "The DNS name encoding is invalid.",
+  "invalidServerEntry": "Enter a valid name and address. The address must not contain credentials.",
+  "stunUdpSendFailed": "Unable to send the STUN UDP request.",
+  "invalidTurnCredentials": "Enter a valid TURN username and password.",
+  "tcpRelayNeedsTcpOrTls": "A TCP relay allocation requires a TCP or TLS client connection.",
+  "invalidTurnRelayPair": "The TURN server did not provide two independent relay addresses in the same address family.",
+  "turnConnectionIdMissing": "The Connect response lacks a valid CONNECTION-ID.",
+  "turnTcpDataMismatch": "The TCP relay returned unexpected data.",
+  "turnTcpDataTimeout": "TCP relay data exchange timed out.",
+  "invalidTurnAddress": "Enter a valid TURN address, such as turn:example.net:3478.",
+  "turnTransportMismatch": "The selected transport does not match the TURN URI.",
+  "noTurnAddress": "No usable TURN server address is available.",
+  "turnServerClosed": "The TURN server closed the connection.",
+  "invalidTurnFrameHeader": "The TURN stream contained an invalid frame header.",
+  "turnRelayAddressMissing": "The TURN Allocate response lacks a valid relay address.",
+  "turnRelayFamilyMismatch": "TURN Allocate returned an address family different from the request.",
+  "turnIntegrityFailed": "TURN response integrity validation failed.",
+  "turnAuthenticationMissingChallenge": "The TURN authentication response lacks a valid REALM or NONCE.",
+  "turnAuthenticationIncomplete": "TURN authentication did not complete.",
+  "invalidStunShortTermCredentials": "Short-term credentials require printable ASCII. Usernames are limited to 508 bytes and passwords to 1024 bytes.",
+  "invalidHexInput": "Enter complete hexadecimal bytes.",
+  "stunLengthMismatch": "The STUN message length does not match its header.",
+  "stunAttributeOutOfBounds": "A STUN attribute extends beyond the message.",
+  "stunFingerprintFailed": "FINGERPRINT validation failed.",
+  "stunIntegrityAttrsInvalid": "Integrity attributes are duplicated, use the wrong algorithm, or leave later attributes unprotected.",
+  "channelDataLengthMismatch": "The TURN ChannelData length does not match the header.",
+  "stunHeaderTooShort": "The STUN header is shorter than 20 bytes.",
+  "stunCredentialsNeedModernFormat": "Short-term credentials require the modern STUN format.",
+  "stunSoftwareBytesLimit": "SOFTWARE is limited to 127 UTF-8 bytes.",
+  "stunRequestTooLarge": "The STUN request exceeds the UDP packet size limit.",
+  "invalidStunTransactionId": "The STUN transaction ID length is invalid.",
+  "monitorSourceFamilyMismatch": "The local source address does not match the selected family.",
+  "monitorAlreadyBusy": "The socket already has a probe running.",
+  "noUsableServerAddress": "No usable server address is available.",
+  "noDirectCandidate": "No address is available for a direct connection.",
+  "directSessionUnavailable": "The direct session is closed or already running.",
+  "invalidDirectCode": "The test code is invalid.",
+  "peerDirectCodeRequired": "Enter the test code from the other device.",
+  "invalidDirectCandidateCount": "The number of addresses in the test code is invalid.",
+  "invalidDirectEndpoint": "The test code contains an invalid endpoint.",
+  "invalidDirectAddress": "The test code contains an invalid IP address.",
+  "invalidNatProbeTiming": "The probe timeout, multiplier, or lifetime range is invalid.",
+  "natSoftwareCharacterLimit": "STUN SOFTWARE is limited to 127 characters.",
+  "natNeedsUdpStunAddress": "Enter a UDP STUN address, such as stun:host:3478.",
+  "invalidLocalBindAddress": "The local bind IP must be a valid IPv4 or IPv6 address.",
+  "localBindFamilyMismatch": "The local bind IP does not match the selected address family.",
+  "noUsableStunServerAddress": "No usable STUN server address is available.",
+  "natOptionalFiltering": "Filtering behavior",
+  "natOptionalMapping": "Mapping behavior",
+  "natOptionalSecondaryUdp": "Secondary UDP port",
+  "natOptionalLifetime": "Mapping lifetime",
+  "natOptionalFragmentation": "Fragmentation",
+  "turnCreatePermissionSucceeded": "CreatePermission succeeded.",
+  "turnTcpVerified": "Bidirectional TCP data connection verified.",
+  "turnSendDataVerified": "Bidirectional Send/Data verified.",
+  "turnChannelBound": "ChannelBind succeeded.",
+  "turnChannelDataVerified": "Bidirectional ChannelData verified.",
+  "turnConnectConfirmed": "Connect and ConnectionAttempt were confirmed.",
+  "turnConnectionBound": "ConnectionBind succeeded on both peers.",
+  "stunMatchingResponse": "Received a matching response",
+  "dtlsStartHandshake": "Starting DTLS handshake with certificate-chain and hostname verification",
+  "dtlsSendingBinding": "Sending Binding over DTLS",
+  "tlsStartHandshake": "Starting TLS handshake and certificate verification",
+  "stunConnectionEstablished": "Connection established. Sending Binding.",
+  "quickInterfaceChanged": "Interface addresses changed during the scan. Results may reflect different outbound paths.",
+  "turnAutoTransport": "Use server address transport",
+  "natBindingTimedOut": "Binding timed out: {endpoint}",
+  "@natBindingTimedOut": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "natProbeFinished": "Probe complete. Mapping: {mapping}. Filtering: {filtering}.",
+  "@natProbeFinished": {
+    "placeholders": {
+      "mapping": {
+        "type": "String"
+      },
+      "filtering": {
+        "type": "String"
+      }
+    }
+  },
+  "natLifetimeSample": "Mapping lifetime probe at {time} ms: {alive}",
+  "@natLifetimeSample": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "alive": {
+        "type": "String"
+      }
+    }
+  },
+  "natLifetimeLowerBound": "The mapping was active at the {time} ms probe limit. This result is a lower bound.",
+  "@natLifetimeLowerBound": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "natBindingError": "STUN Binding failed with error code {code}.",
+  "@natBindingError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "natOptionalProbeFailed": "{stage} probe failed: {error}",
+  "@natOptionalProbeFailed": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "turnConnectTarget": "Connecting over {transport} to {endpoint}",
+  "@turnConnectTarget": {
+    "placeholders": {
+      "transport": {
+        "type": "String"
+      },
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRelayAllocated": "Allocated relay {relay} at {endpoint}",
+  "@turnRelayAllocated": {
+    "placeholders": {
+      "relay": {
+        "type": "String"
+      },
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRefreshSucceeded": "Refresh succeeded. Relay A lifetime remaining: {seconds} s.",
+  "@turnRefreshSucceeded": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRelayReleased": "Relay {relay} released.",
+  "@turnRelayReleased": {
+    "placeholders": {
+      "relay": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRelayReleaseUnconfirmed": "Relay {relay} connection closed without release confirmation.",
+  "@turnRelayReleaseUnconfirmed": {
+    "placeholders": {
+      "relay": {
+        "type": "String"
+      }
+    }
+  },
+  "stunResolvingHost": "Resolving {host}",
+  "@stunResolvingHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "stunSendingTo": "Destination {endpoint}",
+  "@stunSendingTo": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "stunInvalidResponseIgnored": "Ignoring malformed response: {error}",
+  "@stunInvalidResponseIgnored": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "stunUdpAttempt": "UDP send attempt {attempt}",
+  "@stunUdpAttempt": {
+    "placeholders": {
+      "attempt": {
+        "type": "String"
+      }
+    }
+  },
+  "dtlsHostVerified": "Verified {host}",
+  "@dtlsHostVerified": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "quickBindingStep": "{family} · Query basic mapping",
+  "@quickBindingStep": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "quickBehaviorStep": "{family} · Verify NAT mapping and filtering",
+  "@quickBehaviorStep": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "quickBindingError": "{family} binding query: {error}",
+  "@quickBindingError": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "quickBehaviorError": "{family} behavior discovery: {error}",
+  "@quickBehaviorError": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "quickScanFailed": "Scan or save failed: {error}",
+  "@quickScanFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "stunRequestClass": "Request",
+  "stunIndicationClass": "Indication",
+  "stunSuccessClass": "Success response",
+  "stunErrorClass": "Error response",
+  "stunLegacyFormat": "Legacy-compatible format",
+  "stunHiddenValue": "Hidden",
+  "stunLoopbackPassed": "Loopback self-test passed",
+  "turnProbeCancelled": "TURN probe cancelled.",
+  "turnConnectNotObserved": "Connect succeeded, but the peer did not receive a matching ConnectionAttempt.",
+  "quickScanNeedsUdp": "Quick scan requires a UDP STUN server.",
+  "iceThroughputNotSent": "The throughput sample could not send all data.",
+  "iceThroughputAckIncomplete": "The throughput sample acknowledgment was incomplete.",
+  "iceDataSendFailed": "The diagnostic data channel could not send data.",
+  "stunTypeMethod": "Type 0x{type} · Method 0x{method}",
+  "@stunTypeMethod": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "stunClass": "Class {value}",
+  "@stunClass": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "stunFormat": "Format {value}",
+  "@stunFormat": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "stunTransactionId": "Transaction ID {value}",
+  "@stunTransactionId": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "turnChannelDetails": "Channel 0x{channel}, {length} data bytes (hidden), {padding} padding bytes",
+  "@turnChannelDetails": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      },
+      "padding": {
+        "type": "String"
+      }
+    }
+  },
+  "stunBindingTiming": "{transport} · Total {milliseconds} ms · Sends: {count}",
+  "@stunBindingTiming": {
+    "placeholders": {
+      "transport": {
+        "type": "String"
+      },
+      "milliseconds": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "stunLocalBindValue": "Local bind {endpoint}",
+  "@stunLocalBindValue": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "stunResponseSourceValue": "Response source {endpoint}",
+  "@stunResponseSourceValue": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "stunMappedEndpointValue": "Mapped endpoint {endpoint}",
+  "@stunMappedEndpointValue": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      }
+    }
+  },
+  "stunCertificateValue": "Certificate {certificate}",
+  "@stunCertificateValue": {
+    "placeholders": {
+      "certificate": {
+        "type": "String"
+      }
+    }
+  },
+  "stunIntegrityVerified": "{attribute} verified",
+  "@stunIntegrityVerified": {
+    "placeholders": {
+      "attribute": {
+        "type": "String"
+      }
+    }
+  },
+  "stunIntegrityMissing": "The response lacks a valid {attribute} attribute.",
+  "@stunIntegrityMissing": {
+    "placeholders": {
+      "attribute": {
+        "type": "String"
+      }
+    }
+  },
+  "stunIntegrityCheckFailed": "{attribute} validation failed.",
+  "@stunIntegrityCheckFailed": {
+    "placeholders": {
+      "attribute": {
+        "type": "String"
+      }
+    }
+  },
+  "dtlsLibraryFailed": "Unable to load the DTLS OpenSSL 3 runtime: {error}",
+  "@dtlsLibraryFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "srvRecordDisplay": "{authority}  Priority {priority} · Weight {weight}",
+  "@srvRecordDisplay": {
+    "placeholders": {
+      "authority": {
+        "type": "String"
+      },
+      "priority": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidDohResponse": "Invalid DNS-over-HTTPS response (HTTP {status}).",
+  "@invalidDohResponse": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "dnsStatusError": "DNS returned error {status}.",
+  "@dnsStatusError": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "turnDataMissing": "TURN {label} did not receive matching test data.",
+  "@turnDataMissing": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRequestFailed": "TURN request 0x{method} failed with error code {errorCode}.",
+  "@turnRequestFailed": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "errorCode": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRequestTimedOut": "TURN request 0x{method} timed out.",
+  "@turnRequestTimedOut": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "signalingHttpError": "Signaling service HTTP {status} ({code})",
+  "@signalingHttpError": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "directMappingUnavailable": "No public mapping was found for {family}. Local candidates can still be tested.",
+  "@directMappingUnavailable": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "udpAddressRequired": "Enter a UDP server address in {scheme}:host:port form.",
+  "@udpAddressRequired": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidGatewaySource": "Enter a local IPv4 gateway and a matching IPv4 source address.",
+  "invalidGatewayLease": "The gateway returned an invalid lease duration or port.",
+  "gatewayRequestIncomplete": "Unable to send the complete request to the local gateway.",
+  "gatewayNoResponse": "The gateway did not respond. Protocol support is unconfirmed.",
+  "pcpV2NotConfirmed": "The gateway did not confirm PCP v2 support.",
+  "httpsAddressTooLarge": "The HTTPS address service response exceeds 512 bytes.",
+  "upnpIpv4Required": "UPnP IGD discovery requires a local IPv4 gateway and source address.",
+  "upnpSsdpIncomplete": "Unable to send the complete UPnP SSDP request.",
+  "upnpNoIgdResponse": "The selected gateway did not return an IGD response.",
+  "upnpConnectionServiceMissing": "The gateway did not provide a usable WANIPConnection or WANPPPConnection service.",
+  "upnpWanInvalid": "The UPnP gateway did not return a valid WAN address.",
+  "upnpPortAlreadyMapped": "This external port is already mapped. Restart to use another temporary port.",
+  "upnpLeaseUnconfirmed": "The existing lease could not be attributed to this test. The mapping was kept.",
+  "upnpTemporaryLeaseUnverified": "The gateway's temporary lease could not be verified.",
+  "upnpControlAddressMismatch": "The UPnP control address does not belong to the selected gateway.",
+  "upnpResponseTooLarge": "The UPnP gateway response is too large.",
+  "upnpUnsupportedXmlDoctype": "The gateway XML contains an unsupported document type declaration.",
+  "interfacesChangedDuringRun": "Interfaces or addresses changed during the run.",
+  "secondStunServerRequired": "Enter a second STUN server.",
+  "gatewayAndLocalIpv4Required": "Enter the local gateway and an IPv4 address assigned to this device.",
+  "temporaryMappingRemoved": "The gateway confirmed removal of the temporary mapping.",
+  "noMappedBindingAddress": "Or the mapped address is missing",
+  "directLanV4": "LAN IPv4",
+  "directInterfaceV6": "Interface IPv6",
+  "directMappedV4": "Mapped IPv4",
+  "directMappedV6": "Mapped IPv6",
+  "gatewayProtocolError": "The {protocol} gateway returned error {code}.",
+  "@gatewayProtocolError": {
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "upnpActionInvalid": "Invalid UPnP {action} response (HTTP {status}).",
+  "@upnpActionInvalid": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "upnpSoapError": "UPnP error code {code}",
+  "@upnpSoapError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "upnpDescriptionFetchFailed": "Unable to retrieve the gateway description (HTTP {status}).",
+  "@upnpDescriptionFetchFailed": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidIpAddress": "Invalid IP address: {address}",
+  "@invalidIpAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayMappingAllocated": "The gateway allocated {address} port {port} for {seconds} s.",
+  "@gatewayMappingAllocated": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "gatewayRemovalUnconfirmed": "Removal was not confirmed. The mapping may persist until the original lease expires: {error}",
+  "@gatewayRemovalUnconfirmed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bindingReplyError": "Binding response error: {reason}",
+  "@bindingReplyError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "formatIntegerRequired": "{field} must be an integer.",
+  "@formatIntegerRequired": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "formatIntegerMinimum": "{field} must be at least {min}.",
+  "@formatIntegerMinimum": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "copyReportFailed": "Copy failed: {error}",
+  "@copyReportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "unnamedNetwork": "Unnamed network",
+  "nodeKindBehavior": "NAT behavior discovery",
+  "nodeKindSignaling": "Pairing and active probing"
+}

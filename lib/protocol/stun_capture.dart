@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../stun.dart' show StunEndpoint;
+import 'stun_message.dart' show StunEndpoint;
 
 class StunPacketObservation {
   const StunPacketObservation({

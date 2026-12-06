@@ -1,3 +1,5 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'dart:convert';
 
 import 'package:duo_kit/duo_kit.dart';
@@ -20,6 +22,8 @@ class ServerCatalogPage extends StatefulWidget {
 }
 
 class _ServerCatalogPageState extends State<ServerCatalogPage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   late final Future<void> _loading = _load();
   List<ServerNode> _nodes = [];
   bool _writing = false;
@@ -36,7 +40,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
       await _catalog.save(nodes);
       if (mounted) setState(() => _nodes = nodes);
     } catch (error) {
-      if (mounted) _notice('无法保存节点：$error');
+      if (mounted) _notice(l10n.serverSaveFailed('$error'));
     } finally {
       if (mounted) setState(() => _writing = false);
     }
@@ -73,7 +77,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
       };
       await _save(nodes.values.toList());
     } catch (_) {
-      if (mounted) _notice('剪贴板中的节点 JSON 无效。');
+      if (mounted) _notice(l10n.clipboardServerJsonInvalid);
     }
   }
 
@@ -97,12 +101,15 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
           !snapshot.hasError;
       return DiagnosticLayout(
         children: [
-          if (snapshot.hasError) DiagnosticError('无法打开服务器目录：${snapshot.error}'),
+          if (snapshot.hasError)
+            DiagnosticError(
+              l10n.serverDirectoryReadFailed('${snapshot.error}'),
+            ),
           if (snapshot.connectionState != ConnectionState.done)
-            const WorkspaceProgress(label: '正在处理'),
+            WorkspaceProgress(label: l10n.working),
           if (ready)
             DiagnosticPanel(
-              title: '服务器目录',
+              title: l10n.serverDirectory,
               children: [
                 Wrap(
                   spacing: 8,
@@ -111,13 +118,13 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                     M3EButton.filled(
                       onPressed: _writing ? null : _edit,
                       icon: const Icon(Icons.add),
-                      label: const Text('添加节点'),
+                      label: Text(l10n.addServer),
                     ),
-                    OutlinedButton(
+                    M3EButton.outlined(
                       onPressed: _writing ? null : _import,
-                      child: const Text('导入节点 JSON'),
+                      child: Text(l10n.importServerJson),
                     ),
-                    OutlinedButton(
+                    M3EButton.outlined(
                       onPressed: _nodes.isEmpty
                           ? null
                           : () async {
@@ -130,23 +137,25 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                                   ),
                                 ),
                               );
-                              if (mounted) _notice('已复制节点 JSON。');
+                              if (mounted) _notice(l10n.serverJsonCopied);
                             },
-                      child: const Text('复制节点 JSON'),
+                      child: Text(l10n.copyServerJson),
                     ),
                   ],
                 ),
                 TextField(
-                  decoration: const InputDecoration(labelText: '搜索名称、地址或标签'),
+                  decoration: InputDecoration(
+                    labelText: l10n.searchServerDirectory,
+                  ),
                   onChanged: (value) =>
                       setState(() => _filter = value.trim().toLowerCase()),
                 ),
-                if (_nodes.isEmpty) const Text('暂无节点。添加服务器后可复制地址到对应工具。'),
+                if (_nodes.isEmpty) Text(l10n.noServersYet),
                 for (final index in _visibleIndexes)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: IconButton(
-                      tooltip: '切换收藏',
+                      tooltip: l10n.toggleFavorite,
                       icon: Icon(
                         _nodes[index].favorite ? Icons.star : Icons.star_border,
                       ),
@@ -167,7 +176,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                     ),
                     title: Text(_nodes[index].name),
                     subtitle: Text(
-                      '${_nodes[index].kind.label} · ${_nodes[index].address}${_nodes[index].tags.isEmpty ? '' : ' · ${_nodes[index].tags.join('、')}'}',
+                      '${_nodeKindLabel(l10n, _nodes[index].kind)} · ${_nodes[index].address}${_nodes[index].tags.isEmpty ? '' : ' · ${_nodes[index].tags.join('、')}'}',
                     ),
                     onTap: _writing ? null : () => _edit(index),
                     trailing: PopupMenuButton<String>(
@@ -190,17 +199,26 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                           await Clipboard.setData(
                             ClipboardData(text: _nodes[index].address),
                           );
-                          if (mounted) _notice('已复制服务器地址。');
+                          if (mounted) _notice(l10n.serverAddressCopied);
                         } else {
                           final nodes = [..._nodes]..removeAt(index);
                           await _save(nodes);
                         }
                       },
                       enabled: !_writing,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'use', child: Text('在诊断工具中打开')),
-                        PopupMenuItem(value: 'copy', child: Text('复制地址')),
-                        PopupMenuItem(value: 'remove', child: Text('移除节点')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'use',
+                          child: Text(l10n.openInDiagnosticTool),
+                        ),
+                        PopupMenuItem(
+                          value: 'copy',
+                          child: Text(l10n.copyAddress),
+                        ),
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(l10n.removeServer),
+                        ),
                       ],
                     ),
                   ),
@@ -221,6 +239,8 @@ class _NodeEditor extends StatefulWidget {
 }
 
 class _NodeEditorState extends State<_NodeEditor> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   late final _name = TextEditingController(text: widget.node?.name);
   late final _address = TextEditingController(text: widget.node?.address);
   late final _tags = TextEditingController(text: widget.node?.tags.join(', '));
@@ -246,13 +266,13 @@ class _NodeEditorState extends State<_NodeEditor> {
       });
       Navigator.pop(context, node);
     } on FormatException catch (error) {
-      setState(() => _error = error.message);
+      setState(() => _error = localizeDiagnosticText(l10n, error.message));
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.node == null ? '添加节点' : '编辑节点'),
+    title: Text(widget.node == null ? l10n.addServer : l10n.editServer),
     scrollable: true,
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -260,10 +280,13 @@ class _NodeEditorState extends State<_NodeEditor> {
         DropdownButtonFormField<NodeKind>(
           isExpanded: true,
           initialValue: _kind,
-          decoration: const InputDecoration(labelText: '服务类型'),
+          decoration: InputDecoration(labelText: l10n.serverType),
           items: [
             for (final kind in NodeKind.values)
-              DropdownMenuItem(value: kind, child: Text(kind.label)),
+              DropdownMenuItem(
+                value: kind,
+                child: Text(_nodeKindLabel(l10n, kind)),
+              ),
           ],
           onChanged: (kind) {
             if (kind != null) setState(() => _kind = kind);
@@ -272,28 +295,37 @@ class _NodeEditorState extends State<_NodeEditor> {
         const SizedBox(height: 12),
         TextField(
           controller: _name,
-          decoration: const InputDecoration(labelText: '名称'),
+          decoration: InputDecoration(labelText: l10n.name),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _address,
           keyboardType: TextInputType.url,
-          decoration: InputDecoration(labelText: '服务器 URI', errorText: _error),
+          decoration: InputDecoration(
+            labelText: l10n.serverUri,
+            errorText: _error,
+          ),
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _tags,
-          decoration: const InputDecoration(labelText: '标签（逗号分隔）'),
+          decoration: InputDecoration(labelText: l10n.commaSeparatedTags),
         ),
       ],
     ),
     actions: [
-      TextButton(
+      M3EButton.text(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(l10n.cancel),
       ),
-      M3EButton.filled(onPressed: _submit, child: const Text('保存')),
+      M3EButton.filled(onPressed: _submit, child: Text(l10n.save)),
     ],
   );
 }
+
+String _nodeKindLabel(AppLocalizations l10n, NodeKind kind) => switch (kind) {
+  NodeKind.behavior => l10n.nodeKindBehavior,
+  NodeKind.signaling => l10n.nodeKindSignaling,
+  _ => kind.label,
+};

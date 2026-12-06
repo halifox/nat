@@ -1,3 +1,6 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
+import 'package:nat_tester/diagnostics/stun_sampling.dart';
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:nat_tester/widgets/workspace_header.dart';
@@ -21,6 +24,7 @@ class SamplingPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final targets = useTextEditingController(
       text: padding
           ? 'stun:stun.hot-chilli.net:3478'
@@ -73,16 +77,16 @@ class SamplingPage extends HookWidget {
           steps.length > 16 ||
           (padding &&
               steps.any((size) => size == null || size < 0 || size > 65472))) {
-        failure.value = '请输入有效的服务地址、次数、间隔和报文大小。每次最多 8 个节点或 16 档大小。';
+        failure.value = l10n.badSamplingConfiguration;
         return;
       }
       if (padding) steps.sort((first, second) => first!.compareTo(second!));
       final selectedFamily = family.value;
       runConfiguration.value = {
-        '地址族': selectedFamily.name,
-        'STUN 服务': nodes.join(', '),
-        '每组采样次数': count,
-        '间隔 ms': delay,
+        'addressFamily': selectedFamily.name,
+        'servers': nodes.join(', '),
+        'samplesPerGroup': count,
+        'intervalMs': delay,
       };
       failure.value = null;
       data.value = {};
@@ -91,51 +95,22 @@ class SamplingPage extends HookWidget {
       stopSignal.value = stopRequested;
       running.value = true;
       try {
-        await Future.wait(
-          nodes.map((node) async {
-            StunSamplingSession? session;
-            try {
-              session = await StunSamplingSession.open(
-                node,
-                type: selectedFamily,
-              );
-              for (final step in steps) {
-                final label = step == null ? node : '$step 字节 PADDING';
-                final samples = <BindingSample>[];
-                for (var i = 0; i < count && !stopRequested.isCompleted; i++) {
-                  final sample = await session.probe(
-                    padding: step,
-                    attempts: padding ? 1 : 2,
-                  );
-                  if (!context.mounted) return;
-                  samples.add(sample);
-                  data.value = {
-                    ...data.value,
-                    label: List.unmodifiable(samples),
-                  };
-                  if (!stopRequested.isCompleted &&
-                      (i < count - 1 || step != steps.last)) {
-                    final tick = Completer<void>();
-                    final timer = Timer(
-                      Duration(milliseconds: delay),
-                      tick.complete,
-                    );
-                    try {
-                      await Future.any([tick.future, stopRequested.future]);
-                    } finally {
-                      timer.cancel();
-                    }
-                  }
-                }
-              }
-            } catch (error) {
-              if (context.mounted) {
-                errors.value = {...errors.value, node: error.toString()};
-              }
-            } finally {
-              await session?.close();
+        await runStunSampling(
+          nodes: nodes,
+          steps: steps,
+          count: count,
+          delay: delay,
+          padding: padding,
+          family: selectedFamily,
+          stop: stopRequested,
+          onSamples: (label, samples) {
+            if (context.mounted) data.value = {...data.value, label: samples};
+          },
+          onError: (node, error) {
+            if (context.mounted) {
+              errors.value = {...errors.value, node: '$error'};
             }
-          }),
+          },
         );
       } finally {
         if (context.mounted) running.value = false;
@@ -143,23 +118,25 @@ class SamplingPage extends HookWidget {
     }
 
     return WorkspacePanes(
-      emptySupporting: '运行后在此查看结果与证据。',
+      emptySupporting: l10n.runForEvidence,
       primary: [
         WorkspaceHeader(
-          padding ? 'UDP 大包测试' : '比较节点与稳定性',
+          padding ? l10n.udpLargePackets : l10n.compareServerStability,
           description: padding
-              ? '观察不同长度的 UDP 报文能否往返。'
-              : '对多个节点采样，比较 RTT、超时和映射变化。',
+              ? l10n.udpPacketRoundTripHelp
+              : l10n.samplingHelp,
         ),
         DiagnosticPanel(
-          title: padding ? '报文大小阶梯' : '采样配置',
+          title: padding ? l10n.packetSizeLadder : l10n.samplingConfiguration,
           children: [
             TextField(
               controller: targets,
               enabled: !running.value,
               maxLines: padding ? 1 : 3,
               decoration: InputDecoration(
-                labelText: padding ? 'STUN 服务地址' : 'STUN 服务地址，每行一个',
+                labelText: padding
+                    ? l10n.stunServerAddress
+                    : l10n.stunServersOnePerLine,
                 suffixIcon: ServerPicker(
                   kinds: const {NodeKind.stun, NodeKind.behavior},
                   controller: targets,
@@ -182,9 +159,7 @@ class SamplingPage extends HookWidget {
               TextField(
                 controller: sizes,
                 enabled: !running.value,
-                decoration: const InputDecoration(
-                  labelText: 'PADDING 字节数，逗号分隔',
-                ),
+                decoration: InputDecoration(labelText: l10n.paddingBytesCsv),
               ),
             DiagnosticColumns(
               children: [
@@ -192,32 +167,30 @@ class SamplingPage extends HookWidget {
                   controller: sampleCount,
                   enabled: !running.value,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: '每组采样次数（1–100）'),
+                  decoration: InputDecoration(labelText: l10n.samplesPerGroup),
                 ),
                 TextField(
                   controller: interval,
                   enabled: !running.value,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: '采样间隔（100–30000 ms）',
-                  ),
+                  decoration: InputDecoration(labelText: l10n.sampleInterval),
                 ),
               ],
             ),
             DropdownButtonFormField<InternetAddressType>(
               isExpanded: true,
               initialValue: family.value,
-              decoration: const InputDecoration(labelText: '地址族'),
-              items: const [
+              decoration: InputDecoration(labelText: l10n.addressFamily),
+              items: [
                 DropdownMenuItem(
                   value: InternetAddressType.any,
-                  child: Text('自动'),
+                  child: Text(l10n.automatic),
                 ),
-                DropdownMenuItem(
+                const DropdownMenuItem(
                   value: InternetAddressType.IPv4,
                   child: Text('IPv4'),
                 ),
-                DropdownMenuItem(
+                const DropdownMenuItem(
                   value: InternetAddressType.IPv6,
                   child: Text('IPv6'),
                 ),
@@ -227,42 +200,47 @@ class SamplingPage extends HookWidget {
                   : (value) => family.value = value!,
             ),
             if (failure.value != null) DiagnosticError(failure.value!),
-            if (running.value) const WorkspaceProgress(label: '正在处理'),
+            if (running.value) WorkspaceProgress(label: l10n.working),
             Wrap(
               spacing: 10,
               runSpacing: 8,
               children: [
                 M3EButton.filled(
                   onPressed: running.value ? null : run,
-                  child: Text(padding ? '开始阶梯测试' : '开始采样'),
+                  child: Text(
+                    padding ? l10n.startPacketSizeTest : l10n.startSampling,
+                  ),
                 ),
                 if (running.value)
-                  OutlinedButton(onPressed: stop, child: const Text('停止采样')),
+                  M3EButton.outlined(
+                    onPressed: stop,
+                    child: Text(l10n.stopSampling),
+                  ),
                 if (!running.value && data.value.isNotEmpty)
-                  OutlinedButton.icon(
+                  M3EButton.outlined(
                     onPressed: () => saveDiagnostic(
                       context,
-                      padding ? 'UDP 大包测试' : '节点与稳定性',
+                      padding ? 'udpSize' : 'sampling',
                       {
                         ...runConfiguration.value,
                         for (final entry in data.value.entries)
                           entry.key: {
-                            '汇总': _summary(entry.value),
-                            '采样': entry.value
+                            'summary': _summary(entry.value),
+                            'samples': entry.value
                                 .map((sample) => sample.toJson())
                                 .toList(),
                           },
                       },
                     ),
                     icon: const Icon(Icons.bookmark_add_outlined),
-                    label: const Text('保存结果'),
+                    label: Text(l10n.saveResult),
                   ),
               ],
             ),
             if (padding)
-              const Text('发送与接收大小均为 UDP 负载。分片是否发生取决于路径 MTU。')
+              Text(l10n.udpPayloadSizeHelp)
             else
-              const Text('RTT 统计使用首次请求成功的样本。重传和最终超时单独统计。'),
+              Text(l10n.firstAttemptRttHelp),
           ],
         ),
       ],
@@ -287,7 +265,7 @@ Map<String, Object?> _summary(List<BindingSample> samples) {
   final rtts = samples.map((sample) => sample.firstAttemptRtt).nonNulls.toList()
     ..sort();
   final success = samples.where((sample) => sample.succeeded).length;
-  final timeouts = samples.where((sample) => sample.error == '超时').length;
+  final timeouts = samples.where((sample) => sample.error == 'timeout').length;
   final mapping = samples.map((sample) => sample.mapping).nonNulls.toList();
   var changes = 0;
   for (var i = 1; i < mapping.length; i++) {
@@ -303,17 +281,17 @@ Map<String, Object?> _summary(List<BindingSample> samples) {
       samples.map((sample) => sample.receivedBytes).nonNulls.toSet().toList()
         ..sort();
   return {
-    '服务端点': samples.last.server,
-    '成功':
+    'serverEndpoint': samples.last.server,
+    'successful':
         '$success / ${samples.length}（${(100 * success / samples.length).toStringAsFixed(1)}%）',
-    '最终超时':
+    'timedOut':
         '$timeouts / ${samples.length}（${(100 * timeouts / samples.length).toStringAsFixed(1)}%）',
-    '发生重传': samples.where((sample) => sample.attempts > 1).length,
-    'RTT 中位数': middle == null ? null : _ms(middle),
-    'RTT P95': p95 == null ? null : _ms(p95),
-    '最近公网映射': mapping.lastOrNull,
-    '映射变化次数': changes,
-    'UDP 发送 / 接收':
+    'retransmissions': samples.where((sample) => sample.attempts > 1).length,
+    'medianRtt': middle == null ? null : _ms(middle),
+    'p95Rtt': p95 == null ? null : _ms(p95),
+    'latestMappedAddress': mapping.lastOrNull,
+    'mappingChanges': changes,
+    'udpSentReceived':
         '${samples.first.sentBytes} B / ${received.isEmpty ? '—' : '${received.join(', ')} B'}',
   };
 }
@@ -326,10 +304,16 @@ class _SamplePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final summary = _summary(samples);
     final stats = padding
         ? {
-            for (final key in ['成功', '最终超时', 'UDP 发送 / 接收', 'RTT 中位数'])
+            for (final key in [
+              'successful',
+              'timedOut',
+              'udpSentReceived',
+              'medianRtt',
+            ])
               key: summary[key],
           }
         : summary;
@@ -337,7 +321,21 @@ class _SamplePanel extends StatelessWidget {
     return DiagnosticPanel(
       title: title,
       children: [
-        DiagnosticValues(stats),
+        DiagnosticValues({
+          for (final entry in stats.entries)
+            switch (entry.key) {
+              'serverEndpoint' => l10n.serverEndpoint,
+              'successful' => l10n.samplesSucceeded,
+              'timedOut' => l10n.samplesTimedOut,
+              'retransmissions' => l10n.samplesRetransmitted,
+              'medianRtt' => l10n.medianRtt,
+              'p95Rtt' => 'RTT P95',
+              'latestMappedAddress' => l10n.latestMappedAddress,
+              'mappingChanges' => l10n.mappingChanges,
+              'udpSentReceived' => l10n.udpSentReceived,
+              _ => entry.key,
+            }: entry.value,
+        }),
         if (!padding && samples.any((sample) => sample.firstAttemptRtt != null))
           SizedBox(
             height: 56,
@@ -346,20 +344,23 @@ class _SamplePanel extends StatelessWidget {
               painter: _LatencyBars(samples, Theme.of(context).colorScheme),
             ),
           ),
-        if (last.error != null) DiagnosticError('最近一次：${last.error}'),
+        if (last.error != null)
+          DiagnosticError(
+            l10n.latestSampleError(_sampleError(l10n, last.error!)),
+          ),
         ExpansionTile(
-          title: Text('采样详情（${samples.length}）'),
+          title: Text(l10n.sampleDetailsCount(samples.length)),
           children: [
             for (final sample in samples.reversed)
               ListTile(
                 dense: true,
                 title: Text(
                   '${TimeOfDay.fromDateTime(sample.time).format(context)} · '
-                  '${sample.mapping ?? sample.error ?? '未响应'}',
+                  '${sample.mapping ?? (sample.error == null ? l10n.sampleNoReply : _sampleError(l10n, sample.error!))}',
                 ),
                 subtitle: Text(
                   '${sample.elapsed == null ? '—' : _ms(sample.elapsed!)} · '
-                  '${sample.attempts} 次发送 · ${sample.sentBytes} / ${sample.receivedBytes ?? '—'} B',
+                  '${l10n.sampleSendCount(sample.attempts)} · ${sample.sentBytes} / ${sample.receivedBytes ?? '—'} B',
                 ),
               ),
           ],
@@ -403,3 +404,7 @@ class _LatencyBars extends CustomPainter {
   bool shouldRepaint(_LatencyBars oldDelegate) =>
       samples != oldDelegate.samples || colors != oldDelegate.colors;
 }
+
+String _sampleError(AppLocalizations l10n, String error) => error == 'timeout'
+    ? l10n.sampleTimeout
+    : localizeDiagnosticText(l10n, error);

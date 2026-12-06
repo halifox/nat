@@ -1,3 +1,6 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
+import 'package:nat_tester/diagnostics/turn_diagnostics.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
@@ -16,6 +19,8 @@ class DirectPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final server = useTextEditingController(text: defaultStunServer);
     final peer = useTextEditingController();
     final session = useState<DirectProbeSession?>(null);
@@ -74,20 +79,18 @@ class DirectPage extends HookWidget {
 
     final active = session.value;
     return WorkspacePanes(
-      emptySupporting: '交换测试码并开始测试后，在此核对双向收发。',
+      emptySupporting: l10n.directUdpEvidenceHelp,
       primary: [
-        const WorkspaceHeader('手工 UDP 直连'),
+        WorkspaceHeader(l10n.manualUdpDirect),
         DiagnosticPanel(
-          title: '双设备测试',
+          title: l10n.twoDeviceTest,
           children: [
-            const Text(
-              '两台设备各自生成测试码并交换。保持应用在前台，双方粘贴对方的码后，在 12 秒内都点击「开始直连测试」。测试码包含本机候选 IP 和端口。',
-            ),
+            Text(l10n.directUdpInstructions),
             TextField(
               controller: server,
               enabled: !busy.value && !testing.value,
               decoration: InputDecoration(
-                labelText: '用于获取公网映射的 STUN 服务',
+                labelText: l10n.mappingStunServer,
                 suffixIcon: ServerPicker(
                   controller: server,
                   kinds: const {NodeKind.stun, NodeKind.behavior},
@@ -100,13 +103,17 @@ class DirectPage extends HookWidget {
               child: M3EButton.tonal(
                 onPressed: busy.value || testing.value ? null : prepare,
                 icon: const Icon(Icons.key_outlined),
-                label: Text(active == null ? '生成测试码' : '重新生成测试码'),
+                label: Text(
+                  active == null
+                      ? l10n.generateTestCode
+                      : l10n.regenerateTestCode,
+                ),
               ),
             ),
             if (busy.value || testing.value)
-              const WorkspaceProgress(label: '正在处理'),
+              WorkspaceProgress(label: l10n.working),
             if (testing.value) ...[
-              const Text('正在发送 UDP 测试报文，等待对方回传…'),
+              Text(l10n.waitingForUdpReply),
               OutlinedButton(
                 onPressed: () async {
                   final closing = activeSession.value;
@@ -114,22 +121,23 @@ class DirectPage extends HookWidget {
                   await closing?.close();
                   if (context.mounted) {
                     session.value = null;
-                    failure.value = '已取消测试，请重新生成测试码。';
+                    failure.value = l10n.cancelledRegenerateTestCode;
                   }
                 },
-                child: const Text('取消直连测试'),
+                child: Text(l10n.cancelDirectTest),
               ),
             ],
             if (failure.value != null) DiagnosticError(failure.value!),
             if (active != null)
-              for (final notice in active.notices) Text(notice),
+              for (final notice in active.notices)
+                Text(localizeDiagnosticText(l10n, notice)),
           ],
         ),
         if (active != null)
           DiagnosticColumns(
             children: [
               DiagnosticPanel(
-                title: '本机测试码',
+                title: l10n.localTestCode,
                 children: [
                   SelectableOutput(active.code, maxLines: 5),
                   OutlinedButton.icon(
@@ -137,17 +145,17 @@ class DirectPage extends HookWidget {
                       await Clipboard.setData(ClipboardData(text: active.code));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('已复制本机测试码')),
+                          SnackBar(content: Text(l10n.localTestCodeCopied)),
                         );
                       }
                     },
                     icon: const Icon(Icons.copy),
-                    label: const Text('复制测试码'),
+                    label: Text(l10n.copyTestCode),
                   ),
                 ],
               ),
               DiagnosticPanel(
-                title: '对端测试码',
+                title: l10n.peerTestCode,
                 children: [
                   TextField(
                     controller: peer,
@@ -155,11 +163,13 @@ class DirectPage extends HookWidget {
                     minLines: 2,
                     maxLines: 4,
                     maxLength: 4096,
-                    decoration: const InputDecoration(labelText: '粘贴另一台设备的测试码'),
+                    decoration: InputDecoration(
+                      labelText: l10n.pastePeerTestCode,
+                    ),
                   ),
                   M3EButton.filled(
                     onPressed: testing.value ? null : () => test(active),
-                    child: const Text('开始直连测试'),
+                    child: Text(l10n.startDirectTest),
                   ),
                 ],
               ),
@@ -169,7 +179,7 @@ class DirectPage extends HookWidget {
       supporting: [
         if (results.value.isNotEmpty)
           DiagnosticPanel(
-            title: '双向 UDP 结果',
+            title: l10n.bidirectionalUdpResults,
             children: [
               for (final result in results.value)
                 ListTile(
@@ -178,25 +188,34 @@ class DirectPage extends HookWidget {
                         ? Icons.hourglass_empty
                         : Icons.check_circle_outline,
                   ),
-                  title: Text('${result.path} · ${result.endpoint}'),
+                  title: Text(
+                    '${localizeDiagnosticText(l10n, result.path)} · ${result.endpoint}',
+                  ),
                   subtitle: Text(
                     result.roundTrip == null
-                        ? '未验证双向收发'
-                        : '双向收发成功 · ${(result.roundTrip!.inMicroseconds / 1000).toStringAsFixed(1)} ms',
+                        ? l10n.bidirectionalUdpUnverified
+                        : '${l10n.bidirectionalUdpVerified} · ${(result.roundTrip!.inMicroseconds / 1000).toStringAsFixed(1)} ms',
                   ),
                 ),
               OutlinedButton.icon(
-                onPressed: () => saveDiagnostic(context, '双设备直连', {
-                  '双向连通路径':
-                      '${results.value.where((result) => result.roundTrip != null).length} / ${results.value.length}',
-                  for (final result in results.value)
-                    '${result.path} · ${result.endpoint}':
-                        result.roundTrip == null
-                        ? '未验证'
-                        : '${(result.roundTrip!.inMicroseconds / 1000).toStringAsFixed(1)} ms',
+                onPressed: () => saveDiagnostic(context, 'directUdp', {
+                  'verifiedPaths': results.value
+                      .where((result) => result.roundTrip != null)
+                      .length,
+                  'totalPaths': results.value.length,
+                  'paths': [
+                    for (final result in results.value)
+                      {
+                        'path': result.path,
+                        'endpoint': result.endpoint,
+                        'roundTripMs': result.roundTrip == null
+                            ? null
+                            : result.roundTrip!.inMicroseconds / 1000,
+                      },
+                  ],
                 }),
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('保存结果'),
+                label: Text(l10n.saveResult),
               ),
             ],
           ),
@@ -210,43 +229,45 @@ class TurnPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final server = useTextEditingController();
     final username = useTextEditingController();
     final password = useTextEditingController();
-    final busy = useState(false);
-    final failure = useState<String?>(null);
-    final progress = useState<List<String>>([]);
-    final result = useState<TurnProbeResult?>(null);
-    final current = result.value;
+    final diagnostics = useMemoized(TurnDiagnostics.new);
+    useListenable(diagnostics);
+    useEffect(() => diagnostics.dispose, [diagnostics]);
+    final outcome = diagnostics.results.values.firstOrNull;
+    final current = outcome is TurnDiagnosticSuccess ? outcome.report : null;
+    final failure = outcome is TurnDiagnosticFailure ? outcome.reason : null;
     final values = {
       if (current != null) ...{
-        'TURN 服务端点': current.server,
-        '中继 A': current.firstRelay,
-        '中继 B': current.secondRelay,
-        '数据交换': '双向中继成功',
-        '双向耗时':
-            '${(current.roundTrip.inMicroseconds / 1000).toStringAsFixed(1)} ms',
+        'serverEndpoint': current.server,
+        'relayA': current.firstRelay,
+        'relayB': current.secondRelay,
+        'status': 'succeeded',
+        'roundTripMs': current.roundTrip.inMicroseconds / 1000,
       },
     };
 
     return WorkspacePanes(
-      emptySupporting: '运行后查看协议步骤与双向中继结果。',
+      emptySupporting: l10n.turnLoopbackEvidenceHelp,
       primary: [
-        const WorkspaceHeader('UDP TURN 回环'),
+        WorkspaceHeader(l10n.udpTurnLoopback),
         DiagnosticPanel(
-          title: 'UDP TURN 配置',
+          title: l10n.turnLoopbackConfiguration,
           children: [
-            const Text('使用两次独立分配，在两个中继地址之间实际发送并回传测试数据。需要服务端允许这两个中继地址互相通信。'),
+            Text(l10n.turnLoopbackInstructions),
             TextField(
               controller: server,
-              enabled: !busy.value,
+              enabled: !diagnostics.busy,
               decoration: InputDecoration(
-                labelText: 'TURN 服务地址',
+                labelText: l10n.turnServerAddress,
                 hintText: 'turn:example.net:3478',
                 suffixIcon: ServerPicker(
                   controller: server,
                   kinds: const {NodeKind.turn},
-                  enabled: !busy.value,
+                  enabled: !diagnostics.busy,
                 ),
               ),
             ),
@@ -254,71 +275,68 @@ class TurnPage extends HookWidget {
               children: [
                 TextField(
                   controller: username,
-                  enabled: !busy.value,
-                  decoration: const InputDecoration(labelText: '用户名'),
+                  enabled: !diagnostics.busy,
+                  decoration: InputDecoration(labelText: l10n.username),
                 ),
                 TextField(
                   controller: password,
-                  enabled: !busy.value,
+                  enabled: !diagnostics.busy,
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: '密码'),
+                  decoration: InputDecoration(labelText: l10n.password),
                 ),
               ],
             ),
-            if (busy.value) const WorkspaceProgress(label: '正在处理'),
-            if (failure.value != null) DiagnosticError(failure.value!),
+            if (diagnostics.busy) WorkspaceProgress(label: l10n.working),
+            if (failure != null) DiagnosticError(failure),
             Align(
               alignment: Alignment.centerLeft,
               child: M3EButton.filled(
                 icon: const Icon(Icons.swap_horiz),
-                label: const Text('测试 TURN 中继'),
-                onPressed: busy.value
+                label: Text(l10n.testTurnRelay),
+                onPressed: diagnostics.busy
                     ? null
-                    : () async {
-                        busy.value = true;
-                        failure.value = null;
-                        result.value = null;
-                        progress.value = [];
-                        try {
-                          final report = await probeTurn(
-                            server.text,
-                            username.text.trim(),
-                            password.text,
-                            onLog: (message) {
-                              if (context.mounted) {
-                                progress.value = [...progress.value, message];
-                              }
-                            },
-                          );
-                          if (context.mounted) result.value = report;
-                        } catch (error) {
-                          if (context.mounted) failure.value = error.toString();
-                        } finally {
-                          if (context.mounted) busy.value = false;
-                        }
-                      },
+                    : () => diagnostics.run(
+                        server.text,
+                        username.text.trim(),
+                        password.text,
+                        transports: const [null],
+                        relayTransport: TurnRelayTransport.udp,
+                        serverFamily: TurnAddressFamily.auto,
+                        relayFamily: TurnAddressFamily.auto,
+                      ),
               ),
             ),
           ],
         ),
       ],
       supporting: [
-        if (progress.value.isNotEmpty)
+        if (diagnostics.progress.isNotEmpty)
           DiagnosticPanel(
-            title: '协议步骤',
-            children: [for (final step in progress.value) Text(step)],
+            title: l10n.protocolSteps,
+            children: [
+              for (final step in diagnostics.progress)
+                Text(localizeDiagnosticText(l10n, step)),
+            ],
           ),
         if (current != null)
           DiagnosticPanel(
-            title: '中继结果',
+            title: l10n.relayResults,
             children: [
-              DiagnosticValues(values),
+              DiagnosticValues({
+                l10n.serverEndpoint: current.server,
+                l10n.relayA: current.firstRelay,
+                l10n.relayB: current.secondRelay,
+                l10n.status: l10n.relaySucceeded,
+                l10n.roundTrip:
+                    '${(current.roundTrip.inMicroseconds / 1000).toStringAsFixed(1)} ms',
+              }),
               OutlinedButton.icon(
-                onPressed: () => saveDiagnostic(context, 'TURN 中继', values),
+                onPressed: () =>
+                    saveDiagnostic(context, 'turnLoopback', values),
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('保存结果'),
+                label: Text(l10n.saveResult),
               ),
             ],
           ),

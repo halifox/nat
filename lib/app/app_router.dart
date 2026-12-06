@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:go_router/go_router.dart';
@@ -147,8 +148,13 @@ GoRouter createAppRouter() => GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigation) => AppShell(
         navigation: navigation,
-        destinations: _destinations,
-        title: _title(state.uri.path, navigation.currentIndex),
+        destinations: [
+          for (final link in _destinations) _localizedLink(context, link),
+        ],
+        title: _localizedLabel(
+          context,
+          _title(state.uri.path, navigation.currentIndex),
+        ),
         canReturnToBranch:
             state.uri.path != _destinations[navigation.currentIndex].path,
       ),
@@ -173,42 +179,49 @@ GoRouter createAppRouter() => GoRouter(
           routes: [
             GoRoute(
               path: '/tools',
-              builder: (_, _) => CatalogPage(
+              builder: (context, _) => CatalogPage(
                 adaptive: true,
                 groups: {
                   for (final group in _toolGroups.entries)
-                    group.key: [
-                      ...group.value.map((item) => item.link),
-                      if (group.key == '检查地址族与本机网络') _network,
+                    _localizedLabel(context, group.key): [
+                      for (final item in group.value)
+                        _localizedLink(context, item.link),
+                      if (group.key == '检查地址族与本机网络')
+                        _localizedLink(context, _network),
                     ],
                 },
               ),
               routes: [
-                _page(
-                  'protocol',
-                  CatalogPage(
+                GoRoute(
+                  path: 'protocol',
+                  builder: (context, _) => CatalogPage(
                     groups: {
-                      '协议工具': _toolGroups['构造或检查协议报文']!
-                          .map((item) => item.link)
-                          .toList(),
+                      _localizedLabel(context, '协议工具'): [
+                        for (final item in _toolGroups['构造或检查协议报文']!)
+                          _localizedLink(context, item.link),
+                      ],
                     },
                   ),
                 ),
-                _page(
-                  'udp',
-                  const CatalogPage(
+                GoRoute(
+                  path: 'udp',
+                  builder: (context, _) => CatalogPage(
                     groups: {
-                      'UDP 检测': [sampling, udpSize],
+                      _localizedLabel(context, 'UDP 检测'): [
+                        _localizedLink(context, sampling),
+                        _localizedLink(context, udpSize),
+                      ],
                     },
                   ),
                 ),
-                _page(
-                  'network',
-                  CatalogPage(
+                GoRoute(
+                  path: 'network',
+                  builder: (context, _) => CatalogPage(
                     groups: {
-                      '本机网络': [
-                        _network,
-                        ..._toolGroups['检查地址族与本机网络']!.map((item) => item.link),
+                      _localizedLabel(context, '本机网络'): [
+                        _localizedLink(context, _network),
+                        for (final item in _toolGroups['检查地址族与本机网络']!)
+                          _localizedLink(context, item.link),
                       ],
                     },
                   ),
@@ -299,13 +312,13 @@ GoRouter createAppRouter() => GoRouter(
     ),
   ],
   errorBuilder: (context, state) => Scaffold(
-    appBar: AppBar(title: const Text('页面无法打开')),
+    appBar: AppBar(title: Text(_localizedLabel(context, '页面无法打开'))),
     body: DiagnosticLayout(
       children: [
-        const Text('此页面已移动或地址无效。'),
+        Text(_localizedLabel(context, '此页面已移动或地址无效。')),
         M3EButton.filled(
           onPressed: () => context.go('/'),
-          child: const Text('返回概览'),
+          child: Text(_localizedLabel(context, '返回概览')),
         ),
       ],
     ),
@@ -365,4 +378,67 @@ String _title(String path, int branch) {
     if (link.path == path) return link.title;
   }
   return _destinations[branch].title;
+}
+
+ToolLink _localizedLink(BuildContext context, ToolLink link) => (
+  title: _localizedLabel(context, link.title),
+  path: link.path,
+  icon: link.icon,
+);
+
+String _localizedLabel(BuildContext context, String label) {
+  final l10n = AppLocalizations.of(context)!;
+  return switch (label) {
+    '概览' => l10n.overview,
+    '诊断' => l10n.diagnostics,
+    '工具' => l10n.tools,
+    '联测' => l10n.peerTests,
+    '报告' => l10n.reports,
+    '历史与报告' => l10n.historyAndReports,
+    '设置' => l10n.settings,
+    '服务器' => l10n.servers,
+    'NAT 诊断' => l10n.natDiagnostics,
+    'TURN 诊断' => l10n.turnDiagnostics,
+    '网络接口' => l10n.networkInterfaces,
+    '观察 UDP 与公网映射' => l10n.udpPublicMapping,
+    '检查地址族与本机网络' => l10n.localNetworkAndFamilies,
+    '比较节点和报文大小' => l10n.compareServersAndSizes,
+    '分析 NAT 与网关' => l10n.natAndGateways,
+    '验证 TURN 中继' => l10n.verifyTurnRelays,
+    '构造或检查协议报文' => l10n.buildOrInspectPackets,
+    'STUN 查询' => l10n.stunBinding,
+    'STUN 节点能力' => l10n.stunCapabilities,
+    'IPv4／IPv6 与 DNS64／NAT64' => l10n.dualStackAndTranslation,
+    'TURN 传输矩阵' => l10n.turnTransportMatrix,
+    'TURN 生命周期' => l10n.turnLifecycle,
+    '报文解析' => l10n.inspectPacket,
+    '构造 STUN 请求' => l10n.buildStunRequest,
+    '本地协议自测' => l10n.protocolSelfTest,
+    '节点与稳定性' => l10n.serverStability,
+    'UDP 大包测试' => l10n.udpLargePackets,
+    'NAT 拓扑线索' => l10n.natTopology,
+    '端口分配与映射' => l10n.portAllocation,
+    'UDP 映射寿命' => l10n.udpMappingLifetime,
+    'NAT 回环' => l10n.natHairpin,
+    '网关临时端口映射' => l10n.gatewayTemporaryMapping,
+    '手工 UDP 直连' => l10n.manualUdpDirect,
+    'UDP TURN 回环' => l10n.udpTurnLoopback,
+    '双端入站测试' => l10n.inboundTest,
+    '受控回包探测' => l10n.controlledEcho,
+    '创建联测' => l10n.createPeerTest,
+    '加入联测' => l10n.joinPeerTest,
+    '网络诊断' => l10n.networkDiagnostics,
+    '导入报告' => l10n.importReport,
+    '报告对比' => l10n.compareReports,
+    '报告详情' => l10n.reportDetails,
+    '诊断预设' => l10n.diagnosticPresets,
+    '页面无法打开' => l10n.pageUnavailable,
+    '此页面已移动或地址无效。' => l10n.invalidPage,
+    '返回概览' => l10n.backToOverview,
+    '网络与相机权限' => l10n.networkAndCameraPermissions,
+    '协议工具' => l10n.protocolTools,
+    'UDP 检测' => l10n.udpTests,
+    '本机网络' => l10n.localNetwork,
+    _ => label,
+  };
 }

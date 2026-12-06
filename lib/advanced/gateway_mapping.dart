@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -137,7 +138,7 @@ Future<GatewayLease> createNatPmpLease({
 void _validateGateway(InternetAddress gateway, InternetAddress? source) {
   if ((!isPrivateIpv4(gateway) && !isSharedIpv4(gateway)) ||
       (source != null && source.type != InternetAddressType.IPv4)) {
-    throw const FormatException('请输入本地 IPv4 网关及匹配的 IPv4 源地址。');
+    throw const FormatException('diagnostic.invalidGatewaySource');
   }
 }
 
@@ -244,12 +245,16 @@ InternetAddress _fromPcpAddress(Uint8List bytes) {
 }
 
 void _checkResult(String protocol, int result) {
-  if (result != 0) throw SocketException('$protocol 网关返回错误码 $result。');
+  if (result != 0) {
+    throw SocketException(
+      diagnosticToken('gatewayProtocolError', [protocol, result.toString()]),
+    );
+  }
 }
 
 void _checkLeaseResponse(int port, int granted, int requested) {
   if (requested == 0 ? granted != 0 : port == 0 || granted == 0) {
-    throw const FormatException('网关返回的映射期限或端口无效。');
+    throw const FormatException('diagnostic.invalidGatewayLease');
   }
 }
 
@@ -280,7 +285,7 @@ Future<Uint8List> _gatewayRequest(
   try {
     for (final wait in [400, 800, 1600]) {
       if (socket.send(packet, gateway, 5351) != packet.length) {
-        throw const SocketException('无法向本地网关发送完整请求。');
+        throw const SocketException('diagnostic.gatewayRequestIncomplete');
       }
       try {
         return await response.future.timeout(Duration(milliseconds: wait));
@@ -288,7 +293,7 @@ Future<Uint8List> _gatewayRequest(
         if (response.isCompleted) return await response.future;
       }
     }
-    throw const SocketException('网关未响应，协议支持情况无法确认。');
+    throw const SocketException('diagnostic.gatewayNoResponse');
   } finally {
     socket.close();
     await subscription.cancel();
@@ -309,5 +314,7 @@ Future<void> checkPcpGateway(
     (data) => data.length >= 24 && data[1] == 128,
   );
   _checkResult('PCP ANNOUNCE', response[3]);
-  if (response[0] != 2) throw const FormatException('网关未确认支持 PCP v2。');
+  if (response[0] != 2) {
+    throw const FormatException('diagnostic.pcpV2NotConfirmed');
+  }
 }

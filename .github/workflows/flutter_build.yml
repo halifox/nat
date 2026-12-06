@@ -1,102 +1,193 @@
-name: Fast Multi-Platform Build
+name: Multi-platform build
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to publish or retry. Leave blank for build artifacts only.
+        type: string
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+    secrets:
+      NAT_ANDROID_KEYSTORE_BASE64:
+        required: false
+      NAT_ANDROID_STORE_PASSWORD:
+        required: false
+      NAT_ANDROID_KEY_ALIAS:
+        required: false
+      NAT_ANDROID_KEY_PASSWORD:
+        required: false
   push:
-    tags:
-      - '*'
+    tags: ['[0-9]*.[0-9]*.[0-9]*']
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: nat-build-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      tag: ${{ steps.source.outputs.tag }}
+      build_number: ${{ steps.source.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: source
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          tag="$INPUT_TAG"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          sha="$(git rev-parse HEAD)"
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            sha="$(git rev-parse --verify "refs/tags/$tag^{commit}")"
+            git merge-base --is-ancestor "$sha" origin/master
+            version="$(git show "$sha:pubspec.yaml" | sed -n 's/^version: //p')"
+            [[ "${version%%+*}" == "$tag" ]]
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "build_number=$(git rev-list --count --first-parent "$sha")" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: source
+    uses: ./.github/workflows/checks.yml
+    with:
+      checkout_ref: ${{ needs.source.outputs.sha }}
+
   build:
-    runs-on: ${{ matrix.config.os }}
+    needs: [source, checks]
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        config:
-          - { os: ubuntu-latest, platform: apk, name: android }
-          - { os: ubuntu-latest, platform: linux, name: linux }
-          - { os: windows-latest, platform: windows, name: windows }
-          - { os: macos-latest, platform: macos, name: macos }
-          - { os: macos-latest, platform: ios, name: ios, args: "--no-codesign" }
-
+        include:
+          - { os: ubuntu-latest, platform: apk, asset: android-release.apk }
+          - { os: ubuntu-latest, platform: linux, asset: linux-x64.tar.gz }
+          - { os: windows-latest, platform: windows, asset: windows-x64.zip }
+          - { os: macos-latest, platform: macos, asset: macos.tar.gz }
+          - { os: macos-latest, platform: ios, asset: nat-ios-unsigned.ipa, args: --no-codesign }
     steps:
       - uses: actions/checkout@v4
-
-      # 1. 【Android 专用优化】设置 Java 和 Gradle 缓存
-      - name: Setup Java
-        if: matrix.config.name == 'android'
-        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'apk'
+        with:
+          distribution: temurin
           java-version: '17'
-
-      - name: Setup Gradle
-        if: matrix.config.name == 'android'
-        uses: gradle/actions/setup-gradle@v3 # 核心加速器：缓存 Gradle 依赖和构建输出
-
-      # 2. 设置 Flutter
+      - uses: gradle/actions/setup-gradle@v3
+        if: matrix.platform == 'apk'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
+          flutter-version: 3.50.1
           cache: true
-
-      - name: Install System Dependencies (Linux)
-        if: matrix.config.platform == 'linux'
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build libgtk-3-dev
-
+      - name: Prepare Android release signing
+        if: matrix.platform == 'apk' && needs.source.outputs.tag != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NAT_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NAT_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NAT_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NAT_ANDROID_KEY_PASSWORD }}
+        run: |
+          : "${KEYSTORE_BASE64:?Missing NAT_ANDROID_KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?Missing NAT_ANDROID_STORE_PASSWORD}"
+          : "${KEY_ALIAS:?Missing NAT_ANDROID_KEY_ALIAS}"
+          : "${KEY_PASSWORD:?Missing NAT_ANDROID_KEY_PASSWORD}"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nat-release.keystore"
+          echo "NAT_ANDROID_KEYSTORE=$RUNNER_TEMP/nat-release.keystore" >> "$GITHUB_ENV"
       - name: Build
-        run: |
-          flutter pub get
-          flutter build ${{ matrix.config.platform }} --release ${{ matrix.config.args }}
-
-      - name: Package Assets
         shell: bash
+        env:
+          NAT_ANDROID_STORE_PASSWORD: ${{ matrix.platform == 'apk' && needs.source.outputs.tag != '' && secrets.NAT_ANDROID_STORE_PASSWORD || '' }}
+          NAT_ANDROID_KEY_ALIAS: ${{ matrix.platform == 'apk' && needs.source.outputs.tag != '' && secrets.NAT_ANDROID_KEY_ALIAS || '' }}
+          NAT_ANDROID_KEY_PASSWORD: ${{ matrix.platform == 'apk' && needs.source.outputs.tag != '' && secrets.NAT_ANDROID_KEY_PASSWORD || '' }}
+          BUILD_NUMBER: ${{ needs.source.outputs.build_number }}
         run: |
-          if [ "${{ matrix.config.platform }}" == "web" ]; then
-            tar -czvf web.tar.gz -C build/web .
-          elif [ "${{ matrix.config.platform }}" == "linux" ]; then
-            tar -czvf linux-x64.tar.gz -C build/linux/x64/release/bundle .
-          elif [ "${{ matrix.config.platform }}" == "windows" ]; then
-            cd build/windows/x64/runner/Release && 7z a ../../../../../windows-x64.zip *
-          elif [ "${{ matrix.config.platform }}" == "macos" ]; then
-            cd build/macos/Build/Products/Release && tar -czvf ../../../../../macos.tar.gz *.app
-          elif [ "${{ matrix.config.platform }}" == "ios" ]; then
-            cd build/ios/iphoneos && tar -czvf ../../../ios.tar.gz Runner.app
-          elif [ "${{ matrix.config.platform }}" == "apk" ]; then
-            cp build/app/outputs/flutter-apk/app-release.apk android-release.apk
-          fi
-
-      - name: Upload Platform Artifacts
-        uses: actions/upload-artifact@v4
+          flutter pub get --enforce-lockfile
+          flutter build ${{ matrix.platform }} --release --build-number="$BUILD_NUMBER" ${{ matrix.args }}
+          git diff --exit-code -- pubspec.lock
+      - name: Remove Android signing material
+        if: always() && matrix.platform == 'apk'
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/nat-release.keystore"
+      - name: Package asset
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          case "$PLATFORM" in
+            apk) cp build/app/outputs/flutter-apk/app-release.apk "$ASSET" ;;
+            linux) tar -czf "$ASSET" -C build/linux/x64/release/bundle . ;;
+            windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/$ASSET" .) ;;
+            macos) (cd build/macos/Build/Products/Release && tar -czf "$GITHUB_WORKSPACE/$ASSET" ./*.app) ;;
+            ios)
+              mkdir -p "$RUNNER_TEMP/Payload"
+              ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/Payload/Runner.app"
+              (cd "$RUNNER_TEMP" && ditto -c -k --keepParent Payload "$GITHUB_WORKSPACE/$ASSET")
+              ;;
+          esac
+          test -s "$ASSET"
+      - uses: actions/upload-artifact@v4
         with:
-          name: build-artifacts-${{ matrix.config.name }}
-          path: |
-            *.tar.gz
-            *.zip
-            *.apk
+          name: nat-${{ matrix.platform }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+          overwrite: true
 
   publish:
-    needs: build
+    needs: [source, build]
+    if: needs.source.outputs.tag != ''
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') # 仅在有 Tag 时发布
+    permissions:
+      contents: write
     steps:
-      - name: Download All Artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: release-assets
-          pattern: build-artifacts-*
+          pattern: nat-*
           merge-multiple: true
-
-      - name: Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release-assets/*
-          tag_name: ${{ github.ref_name }}
-          name: Release ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+          path: release-assets
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.source.outputs.tag }}
+        run: |
+          cd release-assets
+          assets=(android-release.apk linux-x64.tar.gz windows-x64.zip macos.tar.gz nat-ios-unsigned.ipa)
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          if gh release view "$TAG" --json isDraft --jq .isDraft > "$RUNNER_TEMP/release-is-draft"; then
+            if [[ "$(cat "$RUNNER_TEMP/release-is-draft")" != true ]]; then
+              echo "::error::Release $TAG is already public."
+              exit 1
+            fi
+          else
+            gh release create "$TAG" --verify-tag --draft --generate-notes
+          fi
+          gh release upload "$TAG" "${assets[@]}" SHA256SUMS.txt --clobber
+          gh release edit "$TAG" --draft=false

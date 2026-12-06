@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,105 +19,159 @@ class _SettingsPageState extends State<SettingsPage> {
   late final _loading = _preferences.load();
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<void>(
-    future: _loading,
-    builder: (context, snapshot) => WorkspacePanes(
-      primary: [
-        const WorkspaceHeader('配置诊断环境'),
-        WorkspaceSection(
-          '节点与预设',
-          children: [
-            for (final (label, detail, path, icon) in const [
-              (
-                '服务器目录',
-                '新增、收藏、导入节点或在工具中打开',
-                '/settings/servers',
-                Icons.dns_outlined,
-              ),
-              (
-                '一键检测预设',
-                '复用节点、地址族和网络备注',
-                '/settings/presets',
-                Icons.tune_rounded,
-              ),
-              (
-                '网络与相机权限',
-                '查看联测、发现网关和扫码所需的权限',
-                '/settings/permissions',
-                Icons.shield_outlined,
-              ),
-              ('历史与导出', '查看、比较和导出已有报告', '/reports', Icons.description_outlined),
-            ])
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(icon),
-                title: Text(label),
-                subtitle: Text(detail),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(path),
-              ),
-          ],
-        ),
-      ],
-      supporting: [
-        if (snapshot.connectionState != ConnectionState.done)
-          const WorkspaceProgress(label: '正在读取设置'),
-        if (snapshot.hasError) DiagnosticError('设置读取失败：${snapshot.error}'),
-        if (snapshot.connectionState == ConnectionState.done &&
-            !snapshot.hasError)
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<void>(
+      future: _loading,
+      builder: (context, snapshot) => WorkspacePanes(
+        primary: [
+          WorkspaceHeader(l10n.configureDiagnostics),
           WorkspaceSection(
-            '外观',
+            l10n.serversAndPresets,
             children: [
-              ListenableBuilder(
-                listenable: _preferences,
-                builder: (context, _) => RadioGroup<ThemeMode>(
-                  groupValue: _preferences.theme,
-                  onChanged: (value) async {
-                    if (value == null) return;
-                    try {
-                      await _preferences.saveTheme(value);
-                    } catch (error) {
-                      if (context.mounted) _message(context, '保存失败：$error');
-                    }
-                  },
-                  child: const Column(
-                    children: [
-                      RadioListTile(
-                        value: ThemeMode.system,
-                        title: Text('跟随系统'),
-                      ),
-                      RadioListTile(value: ThemeMode.light, title: Text('浅色')),
-                      RadioListTile(value: ThemeMode.dark, title: Text('深色')),
-                    ],
-                  ),
+              for (final (label, detail, path, icon) in [
+                (
+                  l10n.serverDirectory,
+                  l10n.serverDirectoryDetail,
+                  '/settings/servers',
+                  Icons.dns_outlined,
                 ),
-              ),
+                (
+                  l10n.quickScanPresets,
+                  l10n.quickScanPresetsDetail,
+                  '/settings/presets',
+                  Icons.tune_rounded,
+                ),
+                (
+                  l10n.networkAndCameraPermissions,
+                  l10n.networkAndCameraPermissionsDetail,
+                  '/settings/permissions',
+                  Icons.shield_outlined,
+                ),
+                (
+                  l10n.historyAndExport,
+                  l10n.historyAndExportDetail,
+                  '/reports',
+                  Icons.description_outlined,
+                ),
+              ])
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(icon),
+                  title: Text(label),
+                  subtitle: Text(detail),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(path),
+                ),
             ],
           ),
-      ],
-    ),
-  );
+        ],
+        supporting: [
+          if (snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError)
+            WorkspaceSection(
+              l10n.language,
+              children: [
+                DropdownButton<AppLanguage>(
+                  value: _preferences.language,
+                  items: [
+                    DropdownMenuItem(
+                      value: AppLanguage.system,
+                      child: Text(l10n.systemLanguage),
+                    ),
+                    const DropdownMenuItem(
+                      value: AppLanguage.simplifiedChinese,
+                      child: Text('简体中文'),
+                    ),
+                    const DropdownMenuItem(
+                      value: AppLanguage.english,
+                      child: Text('English'),
+                    ),
+                  ],
+                  onChanged: (language) async {
+                    if (language == null) return;
+                    try {
+                      await _preferences.saveLanguage(language);
+                    } catch (error) {
+                      if (context.mounted) {
+                        _message(context, l10n.settingsSaveError('$error'));
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
+          if (snapshot.connectionState != ConnectionState.done)
+            WorkspaceProgress(label: l10n.loadingSettings),
+          if (snapshot.hasError)
+            DiagnosticError(l10n.settingsLoadError('${snapshot.error}')),
+          if (snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError)
+            WorkspaceSection(
+              l10n.appearance,
+              children: [
+                ListenableBuilder(
+                  listenable: _preferences,
+                  builder: (context, _) => RadioGroup<ThemeMode>(
+                    groupValue: _preferences.theme,
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      try {
+                        await _preferences.saveTheme(value);
+                      } catch (error) {
+                        if (context.mounted) {
+                          _message(context, l10n.settingsSaveError('$error'));
+                        }
+                      }
+                    },
+                    child: Column(
+                      children: [
+                        RadioListTile(
+                          value: ThemeMode.system,
+                          title: Text(l10n.systemLanguage),
+                        ),
+                        RadioListTile(
+                          value: ThemeMode.light,
+                          title: Text(l10n.lightTheme),
+                        ),
+                        RadioListTile(
+                          value: ThemeMode.dark,
+                          title: Text(l10n.darkTheme),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class PermissionsPage extends StatelessWidget {
   const PermissionsPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const DiagnosticLayout(
-    children: [
-      DiagnosticPanel(
-        title: '网络访问',
-        children: [
-          Text('局域网联测需要系统允许访问本地网络。Windows 和 Linux 接收入站连接时，还需确认防火墙规则。'),
-          Text('手机的长时间检测请保持应用在前台。离开前台或切换网络可能影响当前结果。'),
-        ],
-      ),
-      DiagnosticPanel(
-        title: '相机',
-        children: [Text('扫码加入联测时使用相机。也可以直接输入短码或粘贴邀请。')],
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return DiagnosticLayout(
+      children: [
+        DiagnosticPanel(
+          title: l10n.networkAccess,
+          children: [
+            Text(l10n.networkAccessDetail),
+            Text(l10n.foregroundDetail),
+          ],
+        ),
+        DiagnosticPanel(
+          title: l10n.camera,
+          children: [Text(l10n.cameraDetail)],
+        ),
+      ],
+    );
+  }
 }
 
 class PresetsPage extends StatefulWidget {
@@ -127,6 +182,7 @@ class PresetsPage extends StatefulWidget {
 }
 
 class _PresetsPageState extends State<PresetsPage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
   final _preferences = AppPreferences.instance;
   late final _loading = _preferences.load();
 
@@ -135,20 +191,26 @@ class _PresetsPageState extends State<PresetsPage> {
     future: _loading,
     builder: (context, snapshot) => DiagnosticLayout(
       children: [
-        if (snapshot.hasError) DiagnosticError('预设读取失败：${snapshot.error}'),
+        if (snapshot.hasError)
+          DiagnosticError(l10n.presetReadFailed('${snapshot.error}')),
         if (snapshot.connectionState == ConnectionState.done &&
             !snapshot.hasError)
           ListenableBuilder(
             listenable: _preferences,
             builder: (context, _) => DiagnosticPanel(
-              title: '一键检测预设',
+              title: l10n.quickScanPresets,
               children: [
-                if (_preferences.presets.isEmpty)
-                  const Text('在一键检测页面填写服务器和地址族后，即可保存预设。'),
+                if (_preferences.presets.isEmpty) Text(l10n.quickPresetHelp),
                 for (final preset in _preferences.presets)
                   ListTile(
                     title: Text(preset.name),
-                    subtitle: Text('${preset.server} · ${preset.family.label}'),
+                    subtitle: Text(
+                      '${preset.server} · ${switch (preset.family) {
+                        QuickFamily.both => l10n.bothAddressFamilies,
+                        QuickFamily.ipv4 => l10n.ipv4Only,
+                        QuickFamily.ipv6 => l10n.ipv6Only,
+                      }}',
+                    ),
                     onTap: () => context.go(
                       Uri(
                         path: '/tools/quick',
@@ -156,13 +218,18 @@ class _PresetsPageState extends State<PresetsPage> {
                       ).toString(),
                     ),
                     trailing: IconButton(
-                      tooltip: '移除预设',
+                      tooltip: l10n.removePreset,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {
                         try {
                           await _preferences.removePreset(preset.name);
                         } catch (error) {
-                          if (context.mounted) _message(context, '移除失败：$error');
+                          if (context.mounted) {
+                            _message(
+                              context,
+                              l10n.presetRemoveFailed('$error'),
+                            );
+                          }
                         }
                       },
                     ),

@@ -33,10 +33,10 @@ class IceProbe {
     required IcePathPolicy policy,
     required String stunUri,
     required VoidCallback onChange,
-    JsonObject? relay,
+    TurnCredentials? relay,
   }) async {
     if (policy == IcePathPolicy.relay && relay == null) {
-      throw const FormatException('仅中继模式要求 TURN 凭据。');
+      throw const FormatException('diagnostic.turnCredentialsRequired');
     }
     final peer = await createPeerConnection({
       'iceTransportPolicy': policy == IcePathPolicy.relay ? 'relay' : 'all',
@@ -47,9 +47,9 @@ class IceProbe {
           },
         if (policy != IcePathPolicy.direct && relay != null)
           {
-            'urls': relay['uris'],
-            'username': relay['username'],
-            'credential': relay['password'],
+            'urls': relay.uris,
+            'username': relay.username,
+            'credential': relay.password,
           },
       ],
     });
@@ -171,10 +171,10 @@ class IceProbe {
         message['generation'] is! int ||
         message['type'] != (isHost ? 'answer' : 'offer') ||
         message['candidates'] is! List) {
-      throw const FormatException('对端的 ICE 描述无效或采用了不同测试模式。');
+      throw const FormatException('diagnostic.invalidIceDescription');
     }
     if (message['policy'] != policy.name) {
-      throw const FormatException('两端选择的 ICE 路径模式不一致，请使用同一邀请。');
+      throw const FormatException('diagnostic.icePolicyMismatch');
     }
     final generation = message['generation'] as int;
     if (generation < _generation || (isHost && generation != _generation)) {
@@ -358,11 +358,11 @@ class IceProbe {
       }
       await Future<void>.delayed(const Duration(seconds: 3));
     } catch (_) {
-      dataError = '吞吐采样未能发送全部数据。';
+      dataError = 'diagnostic.iceThroughputNotSent';
     } finally {
       if (_loadPending.remove(run) != null) {
         loadRunning = false;
-        if (!_closed) dataError = '未收到完整的吞吐采样回执。';
+        if (!_closed) dataError = 'diagnostic.iceThroughputAckIncomplete';
       }
       if (!_closed) onChange();
     }
@@ -373,7 +373,7 @@ class IceProbe {
       await channel.send(RTCDataChannelMessage(message));
     } catch (error) {
       if (!_closed) {
-        dataError = '诊断数据通道发送失败。';
+        dataError = 'diagnostic.iceDataSendFailed';
         onChange();
       }
     }

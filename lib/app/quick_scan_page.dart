@@ -1,3 +1,6 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
+import 'package:nat_tester/reports/report_labels.dart';
 import 'dart:async';
 
 import 'package:nat_tester/widgets/workspace_progress.dart';
@@ -29,6 +32,7 @@ class QuickScanPage extends StatefulWidget {
 }
 
 class _QuickScanPageState extends State<QuickScanPage> {
+  AppLocalizations get l10n => _localizations(context);
   final _server = TextEditingController(text: defaultBindingNode);
   final _behavior = TextEditingController(text: defaultBehaviorNode);
   final _label = TextEditingController();
@@ -60,7 +64,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
           source.isEmpty ||
           source.contains('@') ||
           _behavior.text.contains('@')) {
-        throw const FormatException('请填写服务器和网络备注，服务器地址不能包含凭据。');
+        throw FormatException(l10n.presetRequirements);
       }
       await AppPreferences.instance.savePreset(
         QuickPreset(
@@ -73,13 +77,13 @@ class _QuickScanPageState extends State<QuickScanPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('预设已保存。')));
+        ).showSnackBar(SnackBar(content: Text(l10n.presetSaved)));
       }
     } catch (failure) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('保存失败：$failure')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.settingsSaveError('$failure'))),
+        );
       }
     }
   }
@@ -127,14 +131,14 @@ class _QuickScanPageState extends State<QuickScanPage> {
               primary: [
                 _ScanHero(action: pinActions ? null : action),
                 ExpansionTile(
-                  title: const Text('节点、地址族与预设'),
+                  title: Text(l10n.serversFamiliesPresets),
                   leading: const Icon(Icons.tune_rounded),
                   childrenPadding: const EdgeInsets.all(12),
                   initiallyExpanded: !widget.home,
                   children: [
                     if (AppPreferences.instance.presets.isNotEmpty)
                       PopupMenuButton<QuickPreset>(
-                        tooltip: '选择预设',
+                        tooltip: l10n.choosePreset,
                         enabled: !_scan.active,
                         onSelected: (preset) => setState(() {
                           _server.text = preset.server;
@@ -149,16 +153,16 @@ class _QuickScanPageState extends State<QuickScanPage> {
                               child: Text(preset.name),
                             ),
                         ],
-                        child: const ListTile(
-                          title: Text('选择预设'),
-                          trailing: Icon(Icons.expand_more),
+                        child: ListTile(
+                          title: Text(l10n.choosePreset),
+                          trailing: const Icon(Icons.expand_more),
                         ),
                       ),
                     TextField(
                       controller: _server,
                       enabled: !_scan.active,
                       decoration: InputDecoration(
-                        labelText: '基础 STUN 节点',
+                        labelText: l10n.basicStunServer,
                         suffixIcon: ServerPicker(
                           kinds: {NodeKind.stun, NodeKind.behavior},
                           controller: _server,
@@ -171,7 +175,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
                       controller: _behavior,
                       enabled: !_scan.active,
                       decoration: InputDecoration(
-                        labelText: 'NAT 行为节点（留空仅查基础映射）',
+                        labelText: l10n.natBehaviorServer,
                         suffixIcon: ServerPicker(
                           kinds: {NodeKind.behavior},
                           controller: _behavior,
@@ -183,19 +187,27 @@ class _QuickScanPageState extends State<QuickScanPage> {
                     TextField(
                       controller: _label,
                       enabled: !_scan.active,
-                      decoration: const InputDecoration(labelText: '网络备注（选填）'),
+                      decoration: InputDecoration(
+                        labelText: l10n.optionalNetworkNote,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<QuickFamily>(
                       isExpanded: true,
                       key: ValueKey(_family),
                       initialValue: _family,
-                      decoration: const InputDecoration(labelText: '地址族'),
+                      decoration: InputDecoration(
+                        labelText: l10n.addressFamily,
+                      ),
                       items: [
                         for (final family in QuickFamily.values)
                           DropdownMenuItem(
                             value: family,
-                            child: Text(family.label),
+                            child: Text(switch (family) {
+                              QuickFamily.both => l10n.bothAddressFamilies,
+                              QuickFamily.ipv4 => l10n.ipv4Only,
+                              QuickFamily.ipv6 => l10n.ipv6Only,
+                            }),
                           ),
                       ],
                       onChanged: _scan.active
@@ -208,7 +220,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
                     ),
                     TextButton(
                       onPressed: _scan.active ? null : _savePreset,
-                      child: const Text('保存预设'),
+                      child: Text(l10n.savePreset),
                     ),
                   ],
                 ),
@@ -222,18 +234,20 @@ class _QuickScanPageState extends State<QuickScanPage> {
                       builder: (context, _) {
                         final recent = _history.records.firstOrNull;
                         return WorkspaceSection(
-                          '最近报告',
+                          l10n.recentReports,
                           children: [
                             if (snapshot.hasError)
-                              const Text('暂时无法读取历史报告。')
+                              Text(l10n.historyUnavailable)
                             else if (recent == null)
-                              const Text('首次检测结束后，报告会显示在这里。')
+                              Text(l10n.firstReportHelp)
                             else
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 leading: const Icon(Icons.description_outlined),
-                                title: Text(recent.title),
-                                subtitle: Text(recent.network),
+                                title: Text(reportTitle(l10n, recent.title)),
+                                subtitle: Text(
+                                  reportNetwork(l10n, recent.network),
+                                ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () =>
                                     context.push('/reports/${recent.id}'),
@@ -243,7 +257,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
                                 alignment: AlignmentDirectional.centerStart,
                                 child: TextButton(
                                   onPressed: () => context.go('/reports'),
-                                  child: const Text('查看全部报告'),
+                                  child: Text(l10n.viewAllReports),
                                 ),
                               ),
                             const Divider(),
@@ -253,17 +267,27 @@ class _QuickScanPageState extends State<QuickScanPage> {
                     ),
                   ),
                   WorkspaceSection(
-                    '专项排查',
+                    l10n.focusedTroubleshooting,
                     children: [
-                      for (final (label, description, path, icon) in const [
+                      for (final (label, description, path, icon) in [
                         (
-                          'NAT 诊断',
-                          '检查映射和过滤行为',
+                          l10n.natDiagnostics,
+                          l10n.checkMappingAndFiltering,
                           '/tools/nat',
                           Icons.router_outlined,
                         ),
-                        ('网络接口', '查看本机地址和路由', '/network', Icons.lan_outlined),
-                        ('双端联测', '验证两个设备之间的路径', '/sessions', Icons.device_hub),
+                        (
+                          l10n.networkInterfaces,
+                          l10n.inspectLocalAddresses,
+                          '/network',
+                          Icons.lan_outlined,
+                        ),
+                        (
+                          l10n.twoPeerTests,
+                          l10n.verifyPeerPaths,
+                          '/sessions',
+                          Icons.device_hub,
+                        ),
                       ])
                         ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -301,7 +325,11 @@ class _StartAction extends StatelessWidget {
   Widget build(BuildContext context) => M3EButton.filled(
     size: size,
     icon: Icon(running ? Icons.timeline : Icons.play_arrow_rounded),
-    label: Text(running ? '查看进行中的检测' : '开始检测'),
+    label: Text(
+      running
+          ? _localizations(context).viewRunningScan
+          : _localizations(context).startTest,
+    ),
     onPressed: onPressed,
   );
 }
@@ -313,6 +341,7 @@ class _ScanHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = _localizations(context);
     final theme = Theme.of(context);
     final palette = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
@@ -363,7 +392,7 @@ class _ScanHero extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  '检查当前网络',
+                  l10n.checkCurrentNetwork,
                   style:
                       (action == null
                               ? theme.textTheme.headlineLarge
@@ -375,7 +404,7 @@ class _ScanHero extends StatelessWidget {
                 ),
               ),
               Text(
-                '验证 UDP 是否可达，观察公网映射和 NAT 行为。',
+                l10n.scanHeroDetail,
                 style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
               ),
               if (action case final button?)
@@ -407,6 +436,7 @@ class DiagnosticRunPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = _localizations(context);
     final scan = QuickScan.instance;
     return ListenableBuilder(
       listenable: scan,
@@ -415,29 +445,31 @@ class DiagnosticRunPage extends StatelessWidget {
         if (record == null || record.id != id) {
           return DiagnosticLayout(
             children: [
-              const WorkspaceHeader('查找检测报告'),
-              const Text('当前会话中没有这次检测。'),
+              WorkspaceHeader(l10n.findScanReport),
+              Text(l10n.scanNotInSession),
               TextButton(
                 onPressed: () => context.go('/reports/$id'),
-                child: const Text('在历史中查找报告'),
+                child: Text(l10n.findReportInHistory),
               ),
             ],
           );
         }
         final compact = WorkspaceViewport.usesBottomActions(context);
         final status = scan.active
-            ? (scan.cancelled ? '正在停止检测' : '正在检测')
-            : runHeadline(record);
+            ? (scan.cancelled ? l10n.stoppingScan : l10n.scanning)
+            : runHeadline(record, l10n);
         final mainAction = scan.active
-            ? OutlinedButton.icon(
+            ? M3EButton.outlined(
                 onPressed: scan.cancelled ? null : scan.cancel,
                 icon: const Icon(Icons.stop_rounded),
-                label: Text(scan.cancelled ? '等待当前步骤结束' : '停止检测'),
+                label: Text(
+                  scan.cancelled ? l10n.waitingForStepToFinish : l10n.stopScan,
+                ),
               )
             : M3EButton.filled(
                 onPressed: () => copyReportSummary(context, record),
                 icon: const Icon(Icons.copy),
-                label: const Text('复制去地址摘要'),
+                label: Text(l10n.copyRedactedSummary),
               );
         final next = scan.active ? null : diagnosticNextStep(record);
         return Column(
@@ -453,7 +485,7 @@ class DiagnosticRunPage extends StatelessWidget {
                     ),
                   ),
                   if (scan.active) ...[
-                    const WorkspaceProgress(label: '检测进行中'),
+                    WorkspaceProgress(label: l10n.scanInProgress),
                     _RunSteps(scan),
                   ] else
                     ReportFindings(record),
@@ -465,9 +497,9 @@ class DiagnosticRunPage extends StatelessWidget {
                       children: [
                         if (!compact) mainAction,
                         if (scan.saved)
-                          OutlinedButton(
+                          M3EButton.outlined(
                             onPressed: () => context.go('/reports/$id'),
-                            child: const Text('查看完整报告'),
+                            child: Text(l10n.viewFullReport),
                           ),
                       ],
                     ),
@@ -475,22 +507,25 @@ class DiagnosticRunPage extends StatelessWidget {
                 supporting: [
                   if (next != null)
                     WorkspaceSection(
-                      '继续排查',
+                      l10n.continueTroubleshooting,
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.troubleshoot_rounded),
                           title: Text(switch (next) {
-                            '/tools/stun/capabilities' => '检查节点能力',
-                            '/tools/sampling' => '比较其他节点',
-                            '/tools/nat' => '复测 NAT 映射和过滤',
-                            _ => '测量映射存活时间',
+                            '/tools/stun/capabilities' =>
+                              l10n.checkServerCapabilities,
+                            '/tools/sampling' => l10n.compareOtherServers,
+                            '/tools/nat' => l10n.retestMappingAndFiltering,
+                            _ => l10n.measureMappingLifetime,
                           }),
                           subtitle: Text(switch (next) {
-                            '/tools/stun/capabilities' => '确认当前节点能否提供行为发现所需的响应',
-                            '/tools/sampling' => '用其他节点区分节点故障与网络可达性问题',
-                            '/tools/nat' => '使用支持行为发现的节点补充证据',
-                            _ => '在同一网络继续确认映射可保持多久',
+                            '/tools/stun/capabilities' =>
+                              l10n.checkBehaviorDiscoverySupport,
+                            '/tools/sampling' =>
+                              l10n.compareServersForConnectivity,
+                            '/tools/nat' => l10n.collectBehaviorEvidence,
+                            _ => l10n.confirmMappingLifetime,
                           }),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.push(next),
@@ -499,17 +534,27 @@ class DiagnosticRunPage extends StatelessWidget {
                       ],
                     ),
                   WorkspaceSection(
-                    '技术证据',
+                    l10n.technicalEvidence,
                     children: [
-                      if (scan.steps.isEmpty) const Text('等待首个观测。'),
+                      if (scan.steps.isEmpty)
+                        Text(l10n.waitingForFirstObservation),
                       if (scan.steps.isNotEmpty)
                         ExpansionTile(
-                          title: const Text('执行记录'),
-                          children: [SelectableOutput(scan.steps.join('\n'))],
+                          title: Text(l10n.executionLog),
+                          children: [
+                            SelectableOutput(
+                              scan.steps
+                                  .map(
+                                    (entry) =>
+                                        diagnosticEvidenceLabel(l10n, entry),
+                                  )
+                                  .join('\n'),
+                            ),
+                          ],
                         ),
                       if (!scan.active && scan.values.isNotEmpty)
                         ExpansionTile(
-                          title: const Text('原始观测'),
+                          title: Text(l10n.rawObservations),
                           children: [
                             SelectableOutput(
                               scan.values.entries
@@ -549,15 +594,20 @@ class _RunSteps extends StatelessWidget {
           }),
           title: Semantics(
             liveRegion: index == scan.stepIndex,
-            child: Text(step),
+            child: Text(
+              '${step.family} · ${step.behavior ? _localizations(context).verifyNatBehavior : _localizations(context).queryBasicMapping}',
+            ),
           ),
           subtitle: Text(switch (index.compareTo(scan.stepIndex)) {
-            -1 => '已处理',
-            0 => '正在运行',
-            _ when scan.cancelled => '已取消',
-            _ => '等待',
+            -1 => _localizations(context).stepProcessed,
+            0 => _localizations(context).stepRunning,
+            _ when scan.cancelled => _localizations(context).stepCancelled,
+            _ => _localizations(context).stepWaiting,
           }),
         ),
     ],
   );
 }
+
+AppLocalizations _localizations(BuildContext context) =>
+    AppLocalizations.of(context)!;

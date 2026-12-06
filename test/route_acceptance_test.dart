@@ -1,3 +1,5 @@
+import 'support/test_localizations.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/app_router.dart';
@@ -13,7 +15,14 @@ void main() {
   ) async {
     final router = createAppRouter();
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
+        routerConfig: router,
+      ),
+    );
     await tester.pumpAndSettle();
 
     router.go('/tools/stun?server=stuns%3Adiagnostic.example%3A5349');
@@ -52,7 +61,14 @@ void main() {
   ) async {
     final router = createAppRouter();
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
+        routerConfig: router,
+      ),
+    );
     await tester.pumpAndSettle();
 
     const invite =
@@ -72,7 +88,14 @@ void main() {
   testWidgets('a retired route lands on the current tool', (tester) async {
     final router = createAppRouter();
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
+        routerConfig: router,
+      ),
+    );
     await tester.pumpAndSettle();
     router.go('/turn');
     await tester.pumpAndSettle();
@@ -84,7 +107,14 @@ void main() {
     (tester) async {
       final router = createAppRouter();
       addTearDown(router.dispose);
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+          routerConfig: router,
+        ),
+      );
       for (final (oldPath, newPath) in [
         ('/history/import', '/reports/import'),
         ('/history/example', '/reports/example'),

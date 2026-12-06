@@ -29,16 +29,16 @@ class InboundInvite {
   factory InboundInvite.parse(String value) {
     value = value.trim();
     if (!value.startsWith('nat-inbound:') || value.length > 512) {
-      throw const FormatException('请输入监听设备生成的入站邀请码。');
+      throw const FormatException('diagnostic.inboundInviteRequired');
     }
     final encoded = value.substring('nat-inbound:'.length);
     final json = jsonDecode(utf8.decode(base64Url.decode(encoded)));
     if (json is! Map<String, dynamic> || json['v'] != 1) {
-      throw const FormatException('邀请码版本无效。');
+      throw const FormatException('diagnostic.invalidInviteVersion');
     }
     final addressValue = json['address'];
     if (addressValue is! String) {
-      throw const FormatException('邀请码缺少有效的目标地址。');
+      throw const FormatException('diagnostic.invalidInviteTarget');
     }
     final address = parseAdvertisedAddress(addressValue);
     final port = json['port'];
@@ -56,13 +56,13 @@ class InboundInvite {
         ticket is! String ||
         !_tokenPattern.hasMatch(ticket) ||
         transport == null) {
-      throw const FormatException('邀请码的端点、有效期或令牌无效。');
+      throw const FormatException('diagnostic.invalidInviteDetails');
     }
     final now = DateTime.now();
     final timestamp = now.millisecondsSinceEpoch;
     if (expiration <= timestamp ||
         expiration > timestamp + _inviteLifetime.inMilliseconds) {
-      throw const FormatException('邀请码已过期，或两台设备的时间不一致。');
+      throw const FormatException('diagnostic.inviteExpiredOrClockMismatch');
     }
     return InboundInvite._(
       transport: transport,
@@ -81,7 +81,7 @@ class InboundInvite {
         address == InternetAddress.anyIPv4 ||
         address == InternetAddress.anyIPv6 ||
         address.address == '255.255.255.255') {
-      throw const FormatException('请输入对端可访问的单播 IPv4 或 IPv6 地址。');
+      throw const FormatException('diagnostic.unicastPeerAddressRequired');
     }
     return address;
   }
@@ -174,7 +174,7 @@ class InboundListener {
         bindPort > 65535 ||
         (advertisedPort != null &&
             (advertisedPort < 1 || advertisedPort > 65535))) {
-      throw const FormatException('监听端口或对端访问端口无效。');
+      throw const FormatException('diagnostic.invalidInboundPorts');
     }
     final local =
         bindAddress ??
@@ -312,7 +312,7 @@ Future<InboundObservation?> verifyInboundInvite(
   void Function(void Function())? onCancel,
 }) async {
   if (!DateTime.now().isBefore(invite.expiresAt)) {
-    throw const FormatException('邀请码已过期。');
+    throw const FormatException('diagnostic.inviteExpired');
   }
   final nonce = _ticket();
   final request = _wire('q', invite._ticket, nonce);
@@ -391,7 +391,7 @@ Future<bool> _verifyUdp(
     });
     if (result.isCompleted) return false;
     if (socket.send(request, invite.address, invite.port) != request.length) {
-      throw const SocketException('无法发送 UDP 入站验证请求。');
+      throw const SocketException('diagnostic.inboundUdpNotSent');
     }
     return await result.future.timeout(_ioTimeout, onTimeout: () => false);
   } finally {

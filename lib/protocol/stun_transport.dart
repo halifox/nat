@@ -1,8 +1,10 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
+import 'stun_datagram.dart';
+import 'stun_stream.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../stun.dart' show StunEndpoint;
 import 'dtls_socket.dart';
 import 'stun_capture.dart';
 import 'stun_message.dart';
@@ -34,7 +36,7 @@ class StunTarget {
     var endpoint = hasScheme ? value.substring(separator + 1) : value;
     if (endpoint.startsWith('//')) endpoint = endpoint.substring(2);
     if (endpoint.isEmpty || endpoint.contains(RegExp(r'[\s/#@]'))) {
-      throw const FormatException('请输入 STUN 主机、IP 或 URI。');
+      throw const FormatException('diagnostic.missingStunTarget');
     }
     final queryIndex = endpoint.indexOf('?');
     final query = queryIndex < 0
@@ -45,7 +47,7 @@ class StunTarget {
       'udp' => prefix == 'stuns' ? StunTransport.dtls : StunTransport.udp,
       'tcp' => prefix == 'stuns' ? StunTransport.tls : StunTransport.tcp,
       null => null,
-      _ => throw const FormatException('URI 的传输方式只支持 udp 或 tcp。'),
+      _ => throw const FormatException('diagnostic.invalidStunUriTransport'),
     };
     final transport =
         selected ??
@@ -62,11 +64,11 @@ class StunTarget {
     }
     final uri = Uri.tryParse('stun://$endpoint');
     if (uri == null || uri.host.isEmpty || uri.path.isNotEmpty) {
-      throw const FormatException('STUN 地址格式无效。IPv6 带端口时请加方括号。');
+      throw const FormatException('diagnostic.invalidStunAddress');
     }
     final port = uri.hasPort ? uri.port : fallbackPort;
     if (port < 1 || port > 65535) {
-      throw const FormatException('端口范围为 1 至 65535。');
+      throw const FormatException('diagnostic.invalidPortRange');
     }
     _checkSecureUriName(prefix, uri.host);
     return StunTarget(uri.host, port, transport);
@@ -74,7 +76,7 @@ class StunTarget {
 
   static void _checkSecureUriName(String scheme, String host) {
     if (scheme == 'stuns' && InternetAddress.tryParse(host) != null) {
-      throw const FormatException('stuns: URI 必须使用 DNS 主机名。');
+      throw const FormatException('diagnostic.stunsHostnameRequired');
     }
   }
 
@@ -107,12 +109,22 @@ class StunBindingResult {
   final StunIntegrity? integrity;
 
   String summary() => [
-    '${target.transport.label} · 总耗时 ${elapsed.inMicroseconds / 1000} ms · 发送 $transmissions 次',
-    '本地绑定 ${endpointText(local)}',
-    '响应来源 ${endpointText(source)}',
-    '外部映射 ${response.mapped == null ? '未提供' : endpointText(response.mapped!)}',
-    if (certificate != null) '证书 $certificate',
-    if (integrity != null) '${integrity!.label} 已验证',
+    diagnosticToken('stunBindingTiming', [
+      target.transport.label,
+      (elapsed.inMicroseconds / 1000).toString(),
+      transmissions.toString(),
+    ]),
+    diagnosticToken('stunLocalBindValue', [endpointText(local)]),
+    diagnosticToken('stunResponseSourceValue', [endpointText(source)]),
+    diagnosticToken('stunMappedEndpointValue', [
+      response.mapped == null
+          ? 'diagnostic.notProvided'
+          : endpointText(response.mapped!),
+    ]),
+    if (certificate != null)
+      diagnosticToken('stunCertificateValue', [certificate!]),
+    if (integrity != null)
+      diagnosticToken('stunIntegrityVerified', [integrity!.label]),
     response.summary(),
   ].join('\n');
 }
@@ -143,12 +155,12 @@ class StunBindingClient {
     void Function(StunPacketObservation packet)? observe,
   }) async {
     if (timeout <= Duration.zero || retries < 0 || retries > 6) {
-      throw const FormatException('超时或重试次数无效。');
+      throw const FormatException('diagnostic.invalidTimeoutOrRetries');
     }
     final bytes = requestBytes ?? bindingRequest(credentials: credentials);
     final request = StunMessage.decode(bytes);
     if (!request.modern && target.transport == StunTransport.dtls) {
-      throw const FormatException('DTLS 需要现代 STUN 格式。');
+      throw const FormatException('diagnostic.dtlsNeedsModernStun');
     }
     if (credentials != null) request.verifyIntegrity(credentials);
     bool answers(StunMessage message) {
@@ -159,7 +171,9 @@ class StunBindingClient {
       return true;
     }
 
-    if (request.type != 0x0001) throw const FormatException('只接受 Binding 请求。');
+    if (request.type != 0x0001) {
+      throw const FormatException('diagnostic.onlyBindingSupported');
+    }
     final type = switch (family) {
       StunFamily.automatic => sourceAddress?.type ?? InternetAddressType.any,
       StunFamily.ipv4 => InternetAddressType.IPv4,
@@ -168,16 +182,18 @@ class StunBindingClient {
     if (sourceAddress != null &&
         type != InternetAddressType.any &&
         sourceAddress.type != type) {
-      throw const FormatException('源 IP 与选择的地址族不一致。');
+      throw const FormatException('diagnostic.sourceFamilyMismatch');
     }
-    trace?.call('解析 ${target.host}');
+    trace?.call(diagnosticToken('stunResolvingHost', [target.host]));
     final addresses = await InternetAddress.lookup(
       target.host,
       type: type,
     ).timeout(timeout);
-    if (addresses.isEmpty) throw const SocketException('未解析出该地址族的 STUN 服务器地址。');
+    if (addresses.isEmpty) {
+      throw const SocketException('diagnostic.noStunAddressForFamily');
+    }
     final destination = (address: addresses.first, port: target.port);
-    trace?.call('目标 ${endpointText(destination)}');
+    trace?.call(diagnosticToken('stunSendingTo', [endpointText(destination)]));
     void observePacket(
       Uint8List payload,
       StunEndpoint local,
@@ -204,42 +220,41 @@ class StunBindingClient {
           (destination.address.type == InternetAddressType.IPv6
               ? InternetAddress.anyIPv6
               : InternetAddress.anyIPv4);
-      final socket = await RawDatagramSocket.bind(bindAddress, sourcePort);
-      final local = (address: socket.address, port: socket.port);
+      final channel = StunUdpChannel(
+        await RawDatagramSocket.bind(bindAddress, sourcePort),
+      );
+      final local = channel.local;
       final response =
           Completer<({StunMessage message, StunEndpoint source})>();
       final expect = responseFrom ?? destination;
-      final subscription = socket.listen(
-        (event) {
-          if (event != RawSocketEvent.read || response.isCompleted) return;
-          Datagram? datagram;
-          while ((datagram = socket.receive()) != null) {
-            final packet = datagram!;
-            final source = (address: packet.address, port: packet.port);
-            if (source != expect) continue;
-            observePacket(packet.data, local, source, outbound: false);
-            try {
-              final message = StunMessage.decode(packet.data);
-              if (!answers(message)) continue;
-              response.complete((message: message, source: source));
-              return;
-            } on FormatException catch (error) {
-              trace?.call('忽略格式错误的响应：${error.message}');
-            } on StunIntegrityException catch (error, stack) {
-              response.completeError(error, stack);
-              return;
-            }
+      channel.receive = (packet) {
+        if (response.isCompleted) return;
+        final source = (address: packet.address, port: packet.port);
+        if (source != expect) return;
+        observePacket(packet.data, local, source, outbound: false);
+        try {
+          final message = StunMessage.decode(packet.data);
+          if (answers(message)) {
+            response.complete((message: message, source: source));
           }
-        },
-        onError: (Object error, StackTrace stack) {
-          if (!response.isCompleted) response.completeError(error, stack);
-        },
-        onDone: () {
-          if (!response.isCompleted) {
-            response.completeError(const SocketException('UDP socket 已关闭。'));
-          }
-        },
-      );
+        } on FormatException catch (error) {
+          trace?.call(
+            diagnosticToken('stunInvalidResponseIgnored', [error.message]),
+          );
+        } on StunIntegrityException catch (error, stack) {
+          response.completeError(error, stack);
+        }
+      };
+      channel.fail = (error, stack) {
+        if (!response.isCompleted) response.completeError(error, stack);
+      };
+      channel.done = () {
+        if (!response.isCompleted) {
+          response.completeError(
+            const SocketException('diagnostic.udpSocketClosed'),
+          );
+        }
+      };
       // Keep the underlying transaction observed even between retry timeouts.
       unawaited(response.future.then<void>((_) {}, onError: (Object _) {}));
       try {
@@ -249,16 +264,11 @@ class StunBindingClient {
           final wait = attempt == retries
               ? remaining
               : Duration(milliseconds: 500 << attempt);
-          final sendSize = socket.send(
-            bytes,
-            destination.address,
-            destination.port,
-          );
-          if (sendSize != bytes.length) {
-            throw const SocketException('STUN UDP 请求发送失败。');
-          }
+          channel.send(bytes, destination);
           observePacket(bytes, local, destination, outbound: true);
-          trace?.call('UDP 发送第 ${attempt + 1} 次');
+          trace?.call(
+            diagnosticToken('stunUdpAttempt', [(attempt + 1).toString()]),
+          );
           final received = await response.future
               .then<({StunMessage message, StunEndpoint source})?>(
                 (value) => value,
@@ -268,7 +278,7 @@ class StunBindingClient {
                 onTimeout: () => null,
               );
           if (received != null) {
-            trace?.call('收到匹配响应');
+            trace?.call('diagnostic.stunMatchingResponse');
             return StunBindingResult(
               target: target,
               local: local,
@@ -283,14 +293,14 @@ class StunBindingClient {
             );
           }
         }
-        throw TimeoutException('未收到匹配的 STUN UDP 响应', timeout);
+        throw TimeoutException('diagnostic.stunUdpResponseTimeout', timeout);
       } finally {
-        await subscription.cancel();
-        socket.close();
+        channel.done = null;
+        await channel.close();
       }
     }
     if (target.transport == StunTransport.dtls) {
-      trace?.call('开始 DTLS 握手，校验证书链及主机名');
+      trace?.call('diagnostic.dtlsStartHandshake');
       final channel = await VerifiedDtlsSocket.connect(
         address: destination.address,
         port: destination.port,
@@ -308,7 +318,11 @@ class StunBindingClient {
               try {
                 return StunMessage.decode(datagram.data);
               } on FormatException catch (error) {
-                trace?.call('忽略格式错误的响应：${error.message}');
+                trace?.call(
+                  diagnosticToken('stunInvalidResponseIgnored', [
+                    error.message,
+                  ]),
+                );
                 return null;
               }
             })
@@ -317,9 +331,9 @@ class StunBindingClient {
         unawaited(received.then<void>((_) {}, onError: (Object _) {}));
         await channel.send(bytes);
         observePacket(bytes, local, destination, outbound: true);
-        trace?.call('DTLS 发送 Binding');
+        trace?.call('diagnostic.dtlsSendingBinding');
         final response = (await received)!;
-        trace?.call('收到匹配响应');
+        trace?.call('diagnostic.stunMatchingResponse');
         return StunBindingResult(
           target: target,
           local: local,
@@ -328,36 +342,31 @@ class StunBindingClient {
           response: response,
           elapsed: clock.elapsed,
           transmissions: 1,
-          certificate: '已校验 ${target.host}',
+          certificate: diagnosticToken('dtlsHostVerified', [target.host]),
           integrity: response.bindingSuccess ? credentials?.integrity : null,
         );
       } finally {
         await channel.close();
       }
     }
-    final raw = await Socket.connect(
+    final tls = target.transport == StunTransport.tls;
+    if (tls) trace?.call('diagnostic.tlsStartHandshake');
+    final connection = await connectStunStream(
       destination.address,
       destination.port,
       sourceAddress: sourceAddress,
       sourcePort: sourcePort,
       timeout: timeout,
+      tlsHostname: tls ? target.host : null,
+      tlsContext: tlsContext,
     );
-    Socket connection = raw;
     try {
-      if (target.transport == StunTransport.tls) {
-        trace?.call('开始 TLS 握手与证书校验');
-        connection = await SecureSocket.secure(
-          raw,
-          host: target.host,
-          context: tlsContext,
-        ).timeout(timeout);
-      }
       final local = (address: connection.address, port: connection.port);
       final remote = (
         address: connection.remoteAddress,
         port: connection.remotePort,
       );
-      trace?.call('连接已建立，发送 Binding');
+      trace?.call('diagnostic.stunConnectionEstablished');
       connection.add(bytes);
       await connection.flush().timeout(timeout);
       observePacket(bytes, local, remote, outbound: true);
@@ -366,7 +375,7 @@ class StunBindingClient {
         answers,
         (payload) => observePacket(payload, local, remote, outbound: false),
       ).timeout(timeout);
-      trace?.call('收到匹配响应');
+      trace?.call('diagnostic.stunMatchingResponse');
       return StunBindingResult(
         target: target,
         local: local,
@@ -390,21 +399,21 @@ class StunBindingClient {
     bool Function(StunMessage message) answers,
     void Function(Uint8List packet) observe,
   ) async {
-    final bytes = <int>[];
+    final buffer = StunStreamBuffer();
     await for (final chunk in socket) {
-      bytes.addAll(chunk);
-      while (bytes.length >= stunHeaderSize) {
-        final size = stunFrameSize(
-          Uint8List.fromList(bytes.take(stunHeaderSize).toList()),
-        );
-        if (bytes.length < size) break;
-        final packet = Uint8List.fromList(bytes.sublist(0, size));
+      buffer.add(chunk);
+      while (buffer.length >= stunHeaderSize) {
+        final size = stunFrameLength(buffer.uint16(0), buffer.uint16(2));
+        if (size == null) {
+          throw const FormatException('diagnostic.invalidStunHeader');
+        }
+        if (buffer.length < size) break;
+        final packet = buffer.take(size);
         observe(packet);
         final response = StunMessage.decode(packet);
-        bytes.removeRange(0, size);
         if (answers(response)) return response;
       }
     }
-    throw const SocketException('连接在完整的 Binding 响应前关闭。');
+    throw const SocketException('diagnostic.connectionClosedBeforeBinding');
   }
 }

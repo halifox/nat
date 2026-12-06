@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:duo_kit/duo_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -24,33 +25,37 @@ class AppShell extends StatelessWidget {
     initialLocation: selected == navigation.currentIndex,
   );
 
-  String _compactLabel(ToolLink destination) => switch (destination.path) {
-    '/' => '诊断',
-    '/reports' => '报告',
-    _ => destination.title,
-  };
+  String _compactLabel(BuildContext context, ToolLink destination) =>
+      switch (destination.path) {
+        '/' => AppLocalizations.of(context)!.diagnostics,
+        '/reports' => AppLocalizations.of(context)!.reports,
+        _ => destination.title,
+      };
 
-  Widget _rail({required bool extended, bool inStrip = false}) =>
-      NavigationRail(
-        extended: extended,
-        labelType: extended ? null : NavigationRailLabelType.all,
-        scrollable: true,
-        selectedIndex: navigation.currentIndex,
-        minExtendedWidth: 196,
-        leading: inStrip ? null : _AppMark(extended: extended),
-        onDestinationSelected: _switchBranch,
-        destinations: [
-          for (final destination in destinations)
-            NavigationRailDestination(
-              icon: Icon(destination.icon),
-              label: Text(
-                inStrip || destination == overview
-                    ? _compactLabel(destination)
-                    : destination.title,
-              ),
-            ),
-        ],
-      );
+  Widget _rail(
+    BuildContext context, {
+    required bool extended,
+    bool inStrip = false,
+  }) => NavigationRail(
+    extended: extended,
+    labelType: extended ? null : NavigationRailLabelType.all,
+    scrollable: true,
+    selectedIndex: navigation.currentIndex,
+    minExtendedWidth: 196,
+    leading: inStrip ? null : _AppMark(extended: extended),
+    onDestinationSelected: _switchBranch,
+    destinations: [
+      for (final destination in destinations)
+        NavigationRailDestination(
+          icon: Icon(destination.icon),
+          label: Text(
+            inStrip || destination.path == overview.path
+                ? _compactLabel(context, destination)
+                : destination.title,
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -121,7 +126,9 @@ class AppShell extends StatelessWidget {
           if (placement.axis == Axis.vertical) {
             return Material(
               color: Theme.of(context).colorScheme.surfaceContainerLow,
-              child: SafeArea(child: _rail(extended: false, inStrip: true)),
+              child: SafeArea(
+                child: _rail(context, extended: false, inStrip: true),
+              ),
             );
           }
           if (keyboardOpen) return const SizedBox.shrink();
@@ -132,7 +139,7 @@ class AppShell extends StatelessWidget {
               for (final destination in destinations)
                 NavigationDestination(
                   icon: Icon(destination.icon),
-                  label: _compactLabel(destination),
+                  label: _compactLabel(context, destination),
                 ),
             ],
           );
@@ -146,7 +153,9 @@ class AppShell extends StatelessWidget {
                 SizedBox(
                   key: const ValueKey('desktop navigation'),
                   width: wide ? null : 0,
-                  child: wide ? _rail(extended: availableWidth >= 1080) : null,
+                  child: wide
+                      ? _rail(context, extended: availableWidth >= 1080)
+                      : null,
                 ),
                 if (wide) const VerticalDivider(width: 1),
                 Expanded(

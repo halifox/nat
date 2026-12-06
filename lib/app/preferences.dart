@@ -1,8 +1,18 @@
+import 'package:nat_tester/storage/local_file.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+
+enum AppLanguage {
+  system(null),
+  simplifiedChinese(Locale('zh', 'CN')),
+  english(Locale('en'));
+
+  const AppLanguage(this.locale);
+  final Locale? locale;
+}
 
 enum QuickFamily {
   both('IPv4 与 IPv6'),
@@ -42,8 +52,9 @@ class AppPreferences extends ChangeNotifier {
   static final instance = AppPreferences._();
   Future<void>? _load;
   ThemeMode theme = ThemeMode.system;
+  AppLanguage language = AppLanguage.system;
   List<QuickPreset> presets = const [];
-  Future<void> _pending = Future.value();
+  final _writes = LocalWriteQueue();
 
   Future<File> _file() async {
     final directory = await getApplicationSupportDirectory();
@@ -62,47 +73,61 @@ class AppPreferences extends ChangeNotifier {
       for (final preset in stored['presets'] as List)
         QuickPreset.fromJson(Map<String, dynamic>.from(preset as Map)),
     ];
+    language =
+        AppLanguage.values.asNameMap()[stored['language']] ??
+        AppLanguage.system;
     theme = storedTheme;
     presets = List.unmodifiable(storedPresets);
     notifyListeners();
   }
 
   Future<void> saveTheme(ThemeMode value) =>
-      _update((_, presets) => (value, presets));
+      _update((_, language, presets) => (value, language, presets));
+
+  Future<void> saveLanguage(AppLanguage value) =>
+      _update((theme, _, presets) => (theme, value, presets));
 
   Future<void> savePreset(QuickPreset value) => _update(
-    (theme, presets) =>
-        (theme, [...presets.where((item) => item.name != value.name), value]),
+    (theme, language, presets) => (
+      theme,
+      language,
+      [...presets.where((item) => item.name != value.name), value],
+    ),
   );
 
   Future<void> removePreset(String name) => _update(
-    (theme, presets) =>
-        (theme, presets.where((item) => item.name != name).toList()),
+    (theme, language, presets) =>
+        (theme, language, presets.where((item) => item.name != name).toList()),
   );
 
   Future<void> _update(
-    (ThemeMode, List<QuickPreset>) Function(ThemeMode, List<QuickPreset>)
+    (ThemeMode, AppLanguage, List<QuickPreset>) Function(
+      ThemeMode,
+      AppLanguage,
+      List<QuickPreset>,
+    )
     change,
   ) {
-    final operation = _pending.then((_) async {
+    return _writes.run(() async {
       await load();
-      final (nextTheme, nextPresets) = change(theme, presets);
+      final (nextTheme, nextLanguage, nextPresets) = change(
+        theme,
+        language,
+        presets,
+      );
       final file = await _file();
-      await file.parent.create(recursive: true);
-      final pending = File('${file.path}.tmp');
-      await pending.writeAsString(
+      await replaceLocalFile(
+        file,
         jsonEncode({
           'theme': nextTheme.name,
+          'language': nextLanguage.name,
           'presets': nextPresets.map((preset) => preset.toJson()).toList(),
         }),
-        flush: true,
       );
-      await pending.rename(file.path);
       theme = nextTheme;
+      language = nextLanguage;
       presets = List.unmodifiable(nextPresets);
       notifyListeners();
     });
-    _pending = operation.catchError((Object _) {});
-    return operation;
   }
 }

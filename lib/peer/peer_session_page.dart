@@ -1,3 +1,5 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -42,6 +44,8 @@ class PeerSessionPage extends StatefulWidget {
 }
 
 class _PeerSessionPageState extends State<PeerSessionPage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   final _controller = PairingController();
   late final _server = TextEditingController(text: widget.initialServer);
   final _stun = TextEditingController(text: _defaultStun);
@@ -103,12 +107,12 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           _server.text = server;
         }
         if (!RegExp(r'^[A-Za-z0-9-]{4,24}$').hasMatch(invite)) {
-          throw const FormatException('请填写联测短码或完整邀请链接。');
+          throw FormatException(l10n.enterPairingCode);
         }
       }
       final stun = _stun.text.trim();
       if (stun.isEmpty && _policy != IcePathPolicy.relay) {
-        throw const FormatException('请填写 STUN 服务地址。');
+        throw FormatException(l10n.enterStunServer);
       }
       setState(() {
         _inputError = null;
@@ -158,19 +162,19 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
     if (mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('已复制')));
+      ).showSnackBar(SnackBar(content: Text(l10n.copied)));
     }
   }
 
   Widget _configuration() {
     final busy = _controller.busy;
     return WorkspaceSection(
-      '会话配置',
+      l10n.pairSessionConfiguration,
       children: [
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('创建')),
-            ButtonSegment(value: true, label: Text('加入')),
+          segments: [
+            ButtonSegment(value: false, label: Text(l10n.create)),
+            ButtonSegment(value: true, label: Text(l10n.join)),
           ],
           selected: {_join},
           onSelectionChanged: busy
@@ -182,7 +186,9 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           enabled: !busy,
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
-            labelText: _join ? '信令服务地址（短码方式填写）' : '信令服务 HTTPS 地址',
+            labelText: _join
+                ? l10n.signalingAddressForCode
+                : l10n.signalingHttpsAddress,
             suffixIcon: ServerPicker(
               kinds: const {NodeKind.signaling},
               controller: _server,
@@ -196,12 +202,12 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
             enabled: !busy,
             autocorrect: false,
             decoration: InputDecoration(
-              labelText: '短码或邀请链接',
+              labelText: l10n.pairCodeOrInvitation,
               suffixIcon:
                   Platform.isAndroid || Platform.isIOS || Platform.isMacOS
                   ? IconButton(
                       onPressed: busy ? null : _scan,
-                      tooltip: '扫描邀请二维码',
+                      tooltip: l10n.scanInvitationQr,
                       icon: const Icon(Icons.qr_code_scanner),
                     )
                   : null,
@@ -211,7 +217,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           controller: _stun,
           enabled: !busy,
           decoration: InputDecoration(
-            labelText: 'STUN 服务',
+            labelText: l10n.stunServer,
             suffixIcon: ServerPicker(
               kinds: const {NodeKind.stun, NodeKind.behavior},
               controller: _stun,
@@ -223,10 +229,16 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           isExpanded: true,
           key: ValueKey(_method),
           initialValue: _method,
-          decoration: const InputDecoration(labelText: '联测方式'),
-          items: const [
-            DropdownMenuItem(value: PairMethod.ice, child: Text('ICE 连通性')),
-            DropdownMenuItem(value: PairMethod.udp, child: Text('协调 UDP 直连')),
+          decoration: InputDecoration(labelText: l10n.peerTestMethod),
+          items: [
+            DropdownMenuItem(
+              value: PairMethod.ice,
+              child: Text(l10n.iceConnectivity),
+            ),
+            DropdownMenuItem(
+              value: PairMethod.udp,
+              child: Text(l10n.coordinatedUdp),
+            ),
           ],
           onChanged: busy
               ? null
@@ -239,17 +251,20 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
             isExpanded: true,
             key: ValueKey(_policy),
             initialValue: _policy,
-            decoration: const InputDecoration(labelText: '路径模式'),
-            items: const [
+            decoration: InputDecoration(labelText: l10n.pathMode),
+            items: [
               DropdownMenuItem(
                 value: IcePathPolicy.automatic,
-                child: Text('自动选择'),
+                child: Text(l10n.chooseAutomatically),
               ),
               DropdownMenuItem(
                 value: IcePathPolicy.direct,
-                child: Text('只测直连'),
+                child: Text(l10n.directOnly),
               ),
-              DropdownMenuItem(value: IcePathPolicy.relay, child: Text('只测中继')),
+              DropdownMenuItem(
+                value: IcePathPolicy.relay,
+                child: Text(l10n.relayOnly),
+              ),
             ],
             onChanged: busy
                 ? null
@@ -257,7 +272,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
                     if (policy != null) setState(() => _policy = policy);
                   },
           ),
-        if (busy) const WorkspaceProgress(label: '正在处理'),
+        if (busy) WorkspaceProgress(label: l10n.working),
         M3EButton.filled(
           onPressed: _stopping
               ? null
@@ -266,10 +281,10 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
               : _start,
           child: Text(
             _stopping
-                ? '正在结束'
+                ? l10n.ending
                 : busy
-                ? '结束会话'
-                : (_join ? '加入会话' : '创建会话'),
+                ? l10n.endSession
+                : (_join ? l10n.joinSession : l10n.createSession),
           ),
         ),
       ],
@@ -277,7 +292,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
   }
 
   Widget _invitation(String code) => DiagnosticPanel(
-    title: '邀请对端',
+    title: l10n.invitePeer,
     children: [
       SelectableOutput(code, style: Theme.of(context).textTheme.headlineSmall),
       Wrap(
@@ -286,18 +301,18 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
         children: [
           OutlinedButton(
             onPressed: () => _copy(code),
-            child: const Text('复制短码'),
+            child: Text(l10n.copyShortCode),
           ),
           OutlinedButton(
             onPressed: () => _copy(_link(code)),
-            child: const Text('复制邀请链接'),
+            child: Text(l10n.copyInvitationLink),
           ),
           OutlinedButton(
             onPressed: () => showDialog<void>(
               context: context,
               anchorPoint: FoldAnchor.content.resolvePoint(context),
               builder: (context) => AlertDialog(
-                title: const Text('邀请二维码'),
+                title: Text(l10n.invitationQr),
                 content: SizedBox(
                   width: 250,
                   height: 250,
@@ -308,7 +323,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
                 ),
               ),
             ),
-            child: const Text('显示二维码'),
+            child: Text(l10n.showQr),
           ),
         ],
       ),
@@ -325,25 +340,25 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       differences += (durations[i] - durations[i - 1]).abs();
     }
     return {
-      '收集状态': ice.gatheringState,
-      'ICE 连接状态': ice.connectionState,
-      '数据通道': ice.dataReady ? '已打开' : '未打开',
-      '发送探测': ice.sent,
-      '收到对端探测': ice.received,
-      '收到探测回执': ice.acknowledged,
-      '待响应': ice.pending,
-      '回执超时': ice.lost,
-      '收到的乱序包': ice.outOfOrder,
-      '已确认发送吞吐': switch (ice.verifiedLoadBitsPerSecond) {
-        final double rate => '${(rate / 1000000).toStringAsFixed(2)} Mbit/s',
+      'gatheringState': ice.gatheringState,
+      'iceConnectionState': ice.connectionState,
+      'dataChannelReady': ice.dataReady,
+      'sent': ice.sent,
+      'received': ice.received,
+      'acknowledged': ice.acknowledged,
+      'pending': ice.pending,
+      'lost': ice.lost,
+      'outOfOrder': ice.outOfOrder,
+      'verifiedLoadMbitPerSecond': switch (ice.verifiedLoadBitsPerSecond) {
+        final double rate => rate / 1000000,
         _ => null,
       },
-      '平均 RTT': durations.isEmpty
+      'meanRttMs': durations.isEmpty
           ? null
-          : '${(durations.reduce((a, b) => a + b) / durations.length).toStringAsFixed(2)} ms',
-      '相邻 RTT 平均差': durations.length < 2
+          : durations.reduce((a, b) => a + b) / durations.length,
+      'meanRttDifferenceMs': durations.length < 2
           ? null
-          : '${(differences / (durations.length - 1)).toStringAsFixed(2)} ms',
+          : differences / (durations.length - 1),
     };
   }
 
@@ -355,14 +370,36 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       final remote = pair['remote'];
       final a = local is Map ? local['candidateType'] : null;
       final b = remote is Map ? remote['candidateType'] : null;
-      return '${pair['selected'] == true ? '当前路径' : pair['state'] ?? '候选对'} · ${a ?? '—'} → ${b ?? '—'}';
+      return '${pair['selected'] == true ? l10n.currentPath : pair['state'] ?? l10n.iceCandidatePair} · ${a ?? '—'} → ${b ?? '—'}';
     }
 
     return [
       DiagnosticPanel(
-        title: 'ICE 状态与质量',
+        title: l10n.iceStatusAndQuality,
         children: [
-          DiagnosticValues(values),
+          DiagnosticValues({
+            for (final field in values.entries)
+              switch (field.key) {
+                'gatheringState' => l10n.gatheringState,
+                'iceConnectionState' => l10n.iceConnectionState,
+                'dataChannelReady' => l10n.dataChannelReady,
+                'sent' => l10n.sent,
+                'received' => l10n.received,
+                'acknowledged' => l10n.acknowledged,
+                'pending' => l10n.pending,
+                'lost' => l10n.lost,
+                'outOfOrder' => l10n.outOfOrder,
+                'verifiedLoadMbitPerSecond' => l10n.verifiedLoadMbitPerSecond,
+                'meanRttMs' => l10n.meanRttMs,
+                'meanRttDifferenceMs' => l10n.meanRttDifferenceMs,
+                _ => field.key,
+              }: switch (field.value) {
+                true => l10n.answerYes,
+                false => l10n.answerNo,
+                final double number => number.toStringAsFixed(2),
+                _ => field.value,
+              },
+          }),
           if (ice.dataError case final String error) DiagnosticError(error),
           Wrap(
             spacing: 8,
@@ -370,32 +407,42 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
               if (_controller.busy && _controller.joined)
                 OutlinedButton(
                   onPressed: _controller.restartIce,
-                  child: const Text('重新收集 ICE 候选'),
+                  child: Text(l10n.gatherIceCandidatesAgain),
                 ),
               if (ice.dataReady)
                 OutlinedButton(
                   onPressed: ice.loadRunning
                       ? null
                       : () => unawaited(ice.sampleLoad()),
-                  child: Text(ice.loadRunning ? '正在测量 256 KiB 数据' : '采样吞吐'),
+                  child: Text(
+                    ice.loadRunning
+                        ? l10n.measuring256Kib
+                        : l10n.sampleThroughput,
+                  ),
                 ),
               OutlinedButton(
-                onPressed: () => saveDiagnostic(context, 'ICE 联测', {
+                onPressed: () => saveDiagnostic(context, 'icePair', {
                   ...values,
-                  '候选对': ice.candidatePairs,
-                  '事件': _controller.events,
+                  l10n.iceCandidatePair: ice.candidatePairs,
+                  'events': [
+                    for (final event in _controller.events)
+                      {
+                        'time': event.time.toUtc().toIso8601String(),
+                        'code': event.code,
+                      },
+                  ],
                 }),
-                child: const Text('保存结果'),
+                child: Text(l10n.saveResult),
               ),
             ],
           ),
         ],
       ),
       DiagnosticPanel(
-        title: '候选对与选路',
+        title: l10n.iceCandidatePairs,
         children: [
-          const Text('选中的候选对显示 ICE 的选路。探测回执用于确认实际传输了测试数据。'),
-          if (ice.candidatePairs.isEmpty) const Text('当前引擎尚未返回候选对统计。'),
+          Text(l10n.iceCandidatePairHelp),
+          if (ice.candidatePairs.isEmpty) Text(l10n.icePairStatsUnavailable),
           for (final pair in ice.candidatePairs)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
@@ -406,8 +453,8 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       ),
       DiagnosticColumns(
         children: [
-          _candidatePanel('本地候选', ice.localCandidates),
-          _candidatePanel('对端候选', ice.remoteCandidates),
+          _candidatePanel(l10n.localCandidates, ice.localCandidates),
+          _candidatePanel(l10n.remoteCandidates, ice.remoteCandidates),
         ],
       ),
     ];
@@ -417,7 +464,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       DiagnosticPanel(
         title: label,
         children: [
-          if (candidates.isEmpty) const Text('暂无候选。'),
+          if (candidates.isEmpty) Text(l10n.noCandidatesYet),
           for (final candidate in candidates) SelectableOutput(candidate),
         ],
       );
@@ -431,10 +478,10 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       final udp = _controller.udpResults;
       final values = {
         for (final (index, result) in udp.indexed)
-          '${index + 1}. ${result.path} · ${result.endpoint}':
+          '${index + 1}. ${localizeDiagnosticText(l10n, result.path)} · ${result.endpoint}':
               result.roundTrip == null
-              ? '未确认'
-              : '已双向收发 · ${result.roundTrip!.inMilliseconds} ms',
+              ? l10n.notConfirmed
+              : '${l10n.bidirectionalUdpVerified} · ${result.roundTrip!.inMilliseconds} ms',
       };
       final verified =
           (ice?.acknowledged ?? 0) > 0 ||
@@ -448,20 +495,22 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
         _controller.joined,
         code != null,
       )) {
-        (_, true, _, _, _, _, _) => '正在结束会话',
-        (_, _, true, _, _, _, _) => '会话已结束',
-        (true, _, _, _, _, _, _) => '已验证数据往返',
-        (_, _, _, final String _, _, _, _) => '连接未完成',
-        (_, _, _, _, true, true, _) => '正在验证路径',
-        (_, _, _, _, true, _, true) => '等待对端加入',
-        (_, _, _, _, true, _, _) => '正在连接信令服务',
-        _ => '等待开始',
+        (_, true, _, _, _, _, _) => l10n.endingSession,
+        (_, _, true, _, _, _, _) => l10n.sessionEnded,
+        (true, _, _, _, _, _, _) => l10n.roundTripVerified,
+        (_, _, _, final String _, _, _, _) => l10n.connectionIncomplete,
+        (_, _, _, _, true, true, _) => l10n.verifyingPath,
+        (_, _, _, _, true, _, true) => l10n.waitingForPeer,
+        (_, _, _, _, true, _, _) => l10n.connectingToSignaling,
+        _ => l10n.waitingToStart,
       };
       return WorkspacePanes(
         primary: [
-          WorkspaceHeader(_join ? '加入双端联测' : '创建双端联测'),
+          WorkspaceHeader(
+            _join ? l10n.joinTwoPeerTest : l10n.createTwoPeerTest,
+          ),
           if (widget.sessionId != null && _controller.session == null)
-            const Text('会话凭证保留在发起设备的当前运行中。可用配对短码重新加入。'),
+            Text(l10n.peerSessionCredentialHelp),
           _configuration(),
           if (_inputError case final String error) DiagnosticError(error),
           if (_controller.error case final String error) DiagnosticError(error),
@@ -470,10 +519,10 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           Semantics(
             liveRegion: true,
             child: WorkspaceSection(
-              '连接状态',
+              l10n.connectionState,
               children: [
                 Text(status, style: Theme.of(context).textTheme.titleMedium),
-                if (!verified) const Text('等待收到匹配的探测回执。'),
+                if (!verified) Text(l10n.waitingForMatchingAcknowledgment),
               ],
             ),
           ),
@@ -482,20 +531,42 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           if (ice != null) ..._iceDetails(ice),
           if (udp.isNotEmpty)
             DiagnosticPanel(
-              title: '直连结果',
+              title: l10n.directConnectionResults,
               children: [
                 DiagnosticValues(values),
                 OutlinedButton(
-                  onPressed: () => saveDiagnostic(context, '协调 UDP 直连', values),
-                  child: const Text('保存结果'),
+                  onPressed: () => saveDiagnostic(context, 'coordinatedUdp', {
+                    'verifiedPaths': udp
+                        .where((path) => path.roundTrip != null)
+                        .length,
+                    'totalPaths': udp.length,
+                    'paths': [
+                      for (final result in udp)
+                        {
+                          'path': result.path,
+                          'endpoint': result.endpoint,
+                          'roundTripMs': result.roundTrip?.inMilliseconds,
+                        },
+                    ],
+                  }),
+                  child: Text(l10n.saveResult),
                 ),
               ],
             ),
           if (_controller.events.isNotEmpty)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('事件时间线'),
-              children: [SelectableOutput(_controller.events.join('\n'))],
+              title: Text(l10n.eventTimeline),
+              children: [
+                SelectableOutput(
+                  _controller.events
+                      .map(
+                        (event) =>
+                            '${TimeOfDay.fromDateTime(event.time).format(context)}  ${_eventLabel(l10n, event.code)}',
+                      )
+                      .join('\n'),
+                ),
+              ],
             ),
         ],
       );
@@ -511,17 +582,19 @@ class _InviteScanner extends StatefulWidget {
 }
 
 class _InviteScannerState extends State<_InviteScanner> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   bool _selected = false;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('扫描邀请二维码'),
+    title: Text(l10n.scanInvitationQr),
     content: SizedBox(
       width: 320,
       height: 320,
       child: MobileScanner(
         errorBuilder: (context, error) =>
-            const Center(child: Text('无法启动相机。可复制邀请链接或手动输入短码。')),
+            Center(child: Text(l10n.cameraUnavailable)),
         onDetect: (capture) {
           if (_selected) return;
           for (final barcode in capture.barcodes) {
@@ -538,8 +611,28 @@ class _InviteScannerState extends State<_InviteScanner> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(l10n.cancel),
       ),
     ],
   );
 }
+
+String _eventLabel(AppLocalizations l10n, String code) => switch (code) {
+  'sessionCreated' => l10n.sessionCreated,
+  'sessionJoined' => l10n.sessionJoined,
+  'turnUnavailable' => l10n.turnUnavailable,
+  'pairInterrupted' => l10n.pairInterrupted,
+  'devicesPaired' => l10n.devicesPaired,
+  'pairSessionEnded' => l10n.pairSessionEnded,
+  'coordinatedUdpStarted' => l10n.coordinatedUdpStarted,
+  'coordinatedUdpEnded' => l10n.coordinatedUdpEnded,
+  'pairSessionExpired' => l10n.pairSessionExpired,
+  'iceRestartRequested' => l10n.iceRestartRequested,
+  'iceStatisticsUnavailable' => l10n.iceStatisticsUnavailable,
+  'gatheringAfterAddressChange' => l10n.gatheringAfterAddressChange,
+  'signalingRestored' => l10n.signalingRestored,
+  'signalingRetrying' => l10n.signalingRetrying,
+  'udpCleanupIncomplete' => l10n.udpCleanupIncomplete,
+  'iceCleanupIncomplete' => l10n.iceCleanupIncomplete,
+  _ => localizeDiagnosticText(l10n, code),
+};

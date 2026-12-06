@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -25,7 +26,7 @@ class UpnpGateway {
   }) async {
     if ((!isPrivateIpv4(gateway) && !isSharedIpv4(gateway)) ||
         source.type != InternetAddressType.IPv4) {
-      throw const FormatException('UPnP IGD 搜索需要本地 IPv4 网关和源地址。');
+      throw const FormatException('diagnostic.upnpIpv4Required');
     }
     final socket = await RawDatagramSocket.bind(source, 0);
     socket.multicastHops = 1;
@@ -64,11 +65,12 @@ class UpnpGateway {
     try {
       if (socket.send(search, InternetAddress('239.255.255.250'), 1900) !=
           search.length) {
-        throw const SocketException('无法发送完整的 UPnP SSDP 请求。');
+        throw const SocketException('diagnostic.upnpSsdpIncomplete');
       }
       descriptor = await location.future.timeout(
         const Duration(seconds: 3),
-        onTimeout: () => throw const SocketException('未收到所选网关的 IGD 响应。'),
+        onTimeout: () =>
+            throw const SocketException('diagnostic.upnpNoIgdResponse'),
       );
     } finally {
       socket.close();
@@ -94,9 +96,7 @@ class UpnpGateway {
         return UpnpGateway._(gateway, source, endpoint, type);
       }
     }
-    throw const FormatException(
-      '网关未提供可用的 WANIPConnection 或 WANPPPConnection 服务。',
-    );
+    throw const FormatException('diagnostic.upnpConnectionServiceMissing');
   }
 
   Future<InternetAddress> externalAddress() async {
@@ -105,7 +105,7 @@ class UpnpGateway {
       _descendant(result, 'NewExternalIPAddress') ?? '',
     );
     if (address == null) {
-      throw const FormatException('UPnP 网关没有返回有效的 WAN 地址。');
+      throw const FormatException('diagnostic.upnpWanInvalid');
     }
     return address;
   }
@@ -124,7 +124,7 @@ class UpnpGateway {
       'NewProtocol': transport.name.toUpperCase(),
     };
     if (await _entry(arguments) != null) {
-      throw const SocketException('此外部端口已有映射，请重新开始以选择另一个临时端口。');
+      throw const SocketException('diagnostic.upnpPortAlreadyMapped');
     }
     final owner =
         'PureNATCheck-${Random.secure().nextInt(1 << 32).toRadixString(16)}';
@@ -134,7 +134,7 @@ class UpnpGateway {
       if (_descendant(entry, 'NewPortMappingDescription') != owner ||
           _descendant(entry, 'NewInternalClient') != _source.address ||
           _descendant(entry, 'NewInternalPort') != '$localPort') {
-        throw const SocketException('无法确认现有租约属于本次测试，保留该映射。');
+        throw const SocketException('diagnostic.upnpLeaseUnconfirmed');
       }
       await _action('DeletePortMapping', arguments);
     }
@@ -153,7 +153,7 @@ class UpnpGateway {
           ? null
           : int.tryParse(_descendant(entry, 'NewLeaseDuration') ?? '');
       if (seconds == null || seconds <= 0) {
-        throw const FormatException('无法验证网关分配了有效的临时租约。');
+        throw const FormatException('diagnostic.upnpTemporaryLeaseUnverified');
       }
       return GatewayLease(
         externalAddress: external,
@@ -217,7 +217,10 @@ class UpnpGateway {
         !response.descendantElements.any(
           (element) => element.name.local == '${name}Response',
         )) {
-      throw HttpException('UPnP $name 响应无效（HTTP $status）。', uri: _endpoint);
+      throw HttpException(
+        diagnosticToken('upnpActionInvalid', [name, status.toString()]),
+        uri: _endpoint,
+      );
     }
     return response;
   }
@@ -227,7 +230,7 @@ class _UpnpFault implements Exception {
   const _UpnpFault(this.code);
   final int code;
   @override
-  String toString() => 'UPnP 错误码 $code';
+  String toString() => diagnosticToken('upnpSoapError', [code.toString()]);
 }
 
 String? _child(XmlElement parent, String name) => parent.childElements
@@ -257,7 +260,7 @@ Future<(int, String)> _http(
   String? payload,
 }) async {
   if (!_isGatewayUri(uri, gateway)) {
-    throw const FormatException('UPnP 控制地址不属于所选网关。');
+    throw const FormatException('diagnostic.upnpControlAddressMismatch');
   }
   final client = HttpClient()
     ..findProxy = ((_) => 'DIRECT')
@@ -280,19 +283,24 @@ Future<(int, String)> _http(
     }
     final response = await request.close().timeout(timeout);
     if (action == null && response.statusCode != 200) {
-      throw HttpException('获取网关描述失败（HTTP ${response.statusCode}）。', uri: uri);
+      throw HttpException(
+        diagnosticToken('upnpDescriptionFetchFailed', [
+          response.statusCode.toString(),
+        ]),
+        uri: uri,
+      );
     }
     final bytes = await response
         .fold<List<int>>([], (buffer, chunk) {
           if (buffer.length + chunk.length > _maxResponseBytes) {
-            throw const FormatException('UPnP 网关响应过大。');
+            throw const FormatException('diagnostic.upnpResponseTooLarge');
           }
           return buffer..addAll(chunk);
         })
         .timeout(timeout);
     final body = utf8.decode(bytes);
     if (body.toUpperCase().contains('<!DOCTYPE')) {
-      throw const FormatException('网关 XML 含有不支持的文档类型声明。');
+      throw const FormatException('diagnostic.upnpUnsupportedXmlDoctype');
     }
     return (response.statusCode, body);
   } finally {

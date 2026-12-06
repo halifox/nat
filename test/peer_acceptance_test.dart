@@ -235,9 +235,9 @@ void main() {
         );
 
         expect(result.elapsed, isNotNull);
-        expect(result.observation['status'], 'sent');
-        expect(result.observation['observedPort'], result.localPort);
-        expect(result.observation['observedAddress'], address.address);
+        expect(result.observation.status, 'sent');
+        expect(result.observation.port, result.localPort);
+        expect(result.observation.address, address.address);
       });
     }
   });

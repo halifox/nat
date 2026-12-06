@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'dart:async';
@@ -22,6 +23,8 @@ class ActiveProbePage extends StatefulWidget {
 }
 
 class _ActiveProbePageState extends State<ActiveProbePage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   final _server = TextEditingController();
   final _seconds = TextEditingController(text: '0');
   final _address = TextEditingController();
@@ -36,16 +39,13 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
   Map<String, Object?> get _values {
     final result = _result!;
     return {
-      '传输': _transport.name.toUpperCase(),
-      '本地源端口': result.localPort,
-      '节点任务状态': result.observation['status'],
-      '节点观测地址': result.observation['observedAddress'],
-      '节点观测端口': result.observation['observedPort'],
-      '客户端收到验证回包': result.elapsed == null ? '未收到' : '已收到',
-      '从发送到收到回包': switch (result.elapsed) {
-        final Duration duration => '${duration.inMilliseconds} ms',
-        _ => null,
-      },
+      'transport': _transport.name.toUpperCase(),
+      'localSourcePort': result.localPort,
+      'serverStatus': result.observation.status,
+      'observedAddress': result.observation.address,
+      'observedPort': result.observation.port,
+      'replyReceived': result.elapsed != null,
+      'roundTripMs': result.elapsed?.inMilliseconds,
     };
   }
 
@@ -70,7 +70,7 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
           port < 0 ||
           port > 65535 ||
           (source.isNotEmpty && address == null)) {
-        throw const FormatException('请检查本地 IP、端口和等待秒数。');
+        throw FormatException(l10n.checkLocalProbeSettings);
       }
       client = SignalingClient(_server.text);
       _client = client;
@@ -121,7 +121,7 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
     if (mounted) {
       setState(() {
         _busy = false;
-        _error = '探测已取消。';
+        _error = l10n.probeCancelled;
       });
     }
   }
@@ -140,17 +140,20 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
   @override
   Widget build(BuildContext context) => WorkspacePanes(
     primary: [
-      const WorkspaceHeader('受控回包', description: '分别核对服务端发送和本机接收。'),
+      WorkspaceHeader(
+        l10n.controlledEchoPage,
+        description: l10n.controlledEchoHelp,
+      ),
       DiagnosticPanel(
-        title: '受控探测',
+        title: l10n.controlledProbe,
         children: [
-          const Text('向受控节点登记本机地址后，分别记录节点是否发送和本机是否收到回包。'),
+          Text(l10n.controlledProbeInstructions),
           TextField(
             controller: _server,
             enabled: !_busy,
             keyboardType: TextInputType.url,
             decoration: InputDecoration(
-              labelText: '探测服务 HTTPS 地址',
+              labelText: l10n.probeServerHttps,
               suffixIcon: ServerPicker(
                 kinds: const {NodeKind.signaling},
                 controller: _server,
@@ -161,7 +164,7 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
           DropdownButtonFormField<ProbeTransport>(
             isExpanded: true,
             initialValue: _transport,
-            decoration: const InputDecoration(labelText: '传输方式'),
+            decoration: InputDecoration(labelText: l10n.transport),
             items: [
               for (final transport in ProbeTransport.values)
                 DropdownMenuItem(
@@ -183,39 +186,52 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
           TextField(
             controller: _address,
             enabled: !_busy,
-            decoration: const InputDecoration(labelText: '本地绑定 IP（可选）'),
+            decoration: InputDecoration(labelText: l10n.optionalLocalBindIp),
           ),
           TextField(
             controller: _port,
             enabled: !_busy,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '本地端口（0 为自动）'),
+            decoration: InputDecoration(labelText: l10n.localPortAuto),
           ),
           TextField(
             controller: _seconds,
             enabled: !_busy,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '回包延迟（0–120 秒）'),
+            decoration: InputDecoration(labelText: l10n.echoDelay),
           ),
-          if (_busy) const WorkspaceProgress(label: '正在处理'),
+          if (_busy) WorkspaceProgress(label: l10n.working),
           M3EButton.filled(
             onPressed: _busy ? _cancel : () => unawaited(_run()),
-            child: Text(_busy ? '取消探测' : '开始探测'),
+            child: Text(_busy ? l10n.cancelProbe : l10n.startProbe),
           ),
         ],
       ),
     ],
-    emptySupporting: '开始后在此查看等待状态、结果与证据。',
+    emptySupporting: l10n.probeResultsPlaceholder,
     supporting: [
       if (_error case final String error) DiagnosticError(error),
       if (_result != null)
         DiagnosticPanel(
-          title: '回包观测',
+          title: l10n.echoObservation,
           children: [
-            DiagnosticValues(_values),
+            DiagnosticValues({
+              l10n.transport: _values['transport'],
+              l10n.localSourcePort: _values['localSourcePort'],
+              l10n.serverTaskStatus: _values['serverStatus'],
+              l10n.observedAddress: _values['observedAddress'],
+              l10n.observedPort: _values['observedPort'],
+              l10n.replyReceived: _values['replyReceived'] == true
+                  ? l10n.replyYes
+                  : l10n.replyNo,
+              l10n.roundTrip: _values['roundTripMs'] == null
+                  ? null
+                  : "${_values['roundTripMs']} ms",
+            }),
             OutlinedButton(
-              onPressed: () => saveDiagnostic(context, '受控探测', _values),
-              child: const Text('保存结果'),
+              onPressed: () =>
+                  saveDiagnostic(context, 'controlledEcho', _values),
+              child: Text(l10n.saveResult),
             ),
           ],
         ),

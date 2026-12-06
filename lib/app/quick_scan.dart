@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -7,7 +8,6 @@ import 'package:nat_tester/protocol/stun_message.dart';
 import 'package:nat_tester/protocol/stun_transport.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 import 'package:nat_tester/stun.dart';
-import 'package:nat_tester/value_formatters.dart';
 
 const defaultBindingNode = 'stun:stun.l.google.com:19302';
 const defaultBehaviorNode = 'stun:stun.miwifi.com:3478';
@@ -20,7 +20,7 @@ class QuickScan extends ChangeNotifier {
   final _steps = <String>[];
   Map<String, String> get values => Map.unmodifiable(_values);
   List<String> get steps => List.unmodifiable(_steps);
-  var plannedSteps = const <String>[];
+  var plannedSteps = const <({String family, bool behavior})>[];
   int stepIndex = -1;
   bool active = false;
   bool cancelled = false;
@@ -50,37 +50,38 @@ class QuickScan extends ChangeNotifier {
     ];
     plannedSteps = List.unmodifiable([
       for (final (name, _, _) in families) ...[
-        '$name · 查询基础映射',
-        if (behaviorServer.isNotEmpty) '$name · 验证 NAT 映射和过滤',
+        (family: name, behavior: false),
+        if (behaviorServer.isNotEmpty) (family: name, behavior: true),
       ],
     ]);
     final time = DateTime.now();
-    final network = label.isEmpty ? '未命名网络' : label;
-    DiagnosticRecord makeRecord() => DiagnosticRecord('一键检测', network, time, {
-      ..._values,
-      '地址族': familyChoice.label,
-      '服务器': server,
-      '行为节点': behaviorServer,
-      '执行记录': steps,
-    });
+    final network = label;
+    DiagnosticRecord makeRecord() =>
+        DiagnosticRecord('quickScan', network, time, {
+          ..._values,
+          'addressFamily': familyChoice.name,
+          'server': server,
+          'behaviorServer': behaviorServer,
+          'steps': steps,
+        });
     record = makeRecord();
     notifyListeners();
 
     try {
       final before = await _interfaces();
-      _values['本地地址'] = before.join('、');
+      _values['localAddresses'] = before.join('、');
       var incomplete = false;
       for (final (name, family, stunFamily) in families) {
         if (cancelled) {
-          _values['$name 分类状态'] = '未执行';
+          _values['$name.classificationStatus'] = 'notRun';
           continue;
         }
-        _log('$name · 查询基础映射');
+        _log(diagnosticToken('quickBindingStep', [name]));
         StunBindingResult? binding;
         try {
           final target = StunTarget.parse(server, null);
           if (target.transport != StunTransport.udp) {
-            throw const FormatException('一键检测需要 UDP STUN 节点。');
+            throw const FormatException('diagnostic.quickScanNeedsUdp');
           }
           final response = await const StunBindingClient().query(
             target,
@@ -91,49 +92,47 @@ class QuickScan extends ChangeNotifier {
               response.response.mapped != null) {
             binding = response;
             _values.addAll({
-              '$name 可达性': ValueFormatters.formatEnum(
-                NatReachability.reachable,
-              ),
-              '$name 响应来源': endpointText(response.source),
-              '$name 公网映射': endpointText(response.response.mapped!),
-              '$name 本地套接字': endpointText(response.local),
+              '$name.reachability': NatReachability.reachable.name,
+              '$name.responseSource': endpointText(response.source),
+              '$name.mappedAddress': endpointText(response.response.mapped!),
+              '$name.localEndpoint': endpointText(response.local),
             });
           }
         } catch (failure) {
           if (failure is TimeoutException) {
-            _values['$name 基础查询状态'] = '超时';
+            _values['$name.bindingStatus'] = 'timeout';
           }
-          _steps.add('$name 基础查询：$failure');
+          _steps.add(
+            diagnosticToken('quickBindingError', [name, failure.toString()]),
+          );
         }
         if (binding == null) {
           incomplete = true;
-          _values['$name 可达性'] = ValueFormatters.formatEnum(
-            NatReachability.undetermined,
-          );
+          _values['$name.reachability'] = NatReachability.undetermined.name;
         }
 
         if (cancelled || behaviorServer.isEmpty) {
-          _values['$name 分类状态'] = '未执行';
+          _values['$name.classificationStatus'] = 'notRun';
           incomplete = true;
           continue;
         }
-        _log('$name · 验证 NAT 映射和过滤');
+        _log(diagnosticToken('quickBehaviorStep', [name]));
         try {
           final report = await NatDetector.fromUri(
             behaviorServer,
             addressType: family,
           ).detect();
           _values.addAll({
-            '$name 行为节点': report.serverEndpoint,
-            '$name 映射行为': ValueFormatters.formatEnum(report.mappingBehavior),
-            '$name 过滤行为': ValueFormatters.formatEnum(report.filteringBehavior),
-            '$name NAT 类型': ValueFormatters.formatEnum(report.legacyNatType),
+            '$name.behaviorServer': report.serverEndpoint,
+            '$name.mappingBehavior': report.mappingBehavior.name,
+            '$name.filteringBehavior': report.filteringBehavior.name,
+            '$name.legacyNatType': report.legacyNatType.name,
           });
           if (binding == null &&
               report.reachability == NatReachability.reachable) {
             _values.addAll({
-              '$name UDP 对照': '行为节点已回复',
-              '$name 公网映射': report.mappedAddress ?? '未观测到',
+              '$name.udpControl': 'behaviorServerReplied',
+              '$name.mappedAddress': report.mappedAddress ?? 'notObserved',
             });
           }
           final classification = switch (report.legacyNatType) {
@@ -141,36 +140,38 @@ class QuickScan extends ChangeNotifier {
                 when report.mappingBehavior == NatMappingBehavior.unsupported ||
                     report.filteringBehavior ==
                         NatFilteringBehavior.unsupported =>
-              '节点不支持',
-            NatLegacyType.unknown => '无充分证据',
-            _ => '已分类',
+              'nodeUnsupported',
+            NatLegacyType.unknown => 'insufficientEvidence',
+            _ => 'classified',
           };
-          _values['$name 分类状态'] = classification;
-          incomplete |= classification != '已分类';
-          _steps.addAll(report.warnings.map((warning) => '$name：$warning'));
+          _values['$name.classificationStatus'] = classification;
+          incomplete |= classification != 'classified';
+          _steps.addAll(report.warnings);
         } catch (failure) {
           incomplete = true;
-          _values['$name 分类状态'] = '无充分证据';
-          _steps.add('$name 行为发现：$failure');
+          _values['$name.classificationStatus'] = 'insufficientEvidence';
+          _steps.add(
+            diagnosticToken('quickBehaviorError', [name, failure.toString()]),
+          );
         }
         notifyListeners();
       }
       final after = await _interfaces();
       if (!listEquals(before, after)) {
-        _steps.add('检测期间接口地址有变化，各项结果可能来自不同出口。');
-        _values['结束时本地地址'] = after.join('、');
+        _steps.add('diagnostic.quickInterfaceChanged');
+        _values['finalLocalAddresses'] = after.join('、');
       }
-      _values['运行状态'] = cancelled
-          ? '已中止'
+      _values['runStatus'] = cancelled
+          ? 'cancelled'
           : incomplete
-          ? '部分完成'
-          : '已结束';
+          ? 'partial'
+          : 'completed';
       final completed = makeRecord();
       record = completed;
       await DiagnosticHistory.instance.add(completed);
       saved = true;
     } catch (failure) {
-      error = '检测或保存失败：$failure';
+      error = diagnosticToken('quickScanFailed', [failure.toString()]);
     } finally {
       active = false;
       notifyListeners();

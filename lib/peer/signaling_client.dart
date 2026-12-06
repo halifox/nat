@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -38,13 +39,21 @@ class PairingSnapshot {
   final DateTime? startAt;
 }
 
+typedef TurnCredentials = ({
+  List<String> uris,
+  String username,
+  String password,
+});
+typedef ProbeTicket = ({String token, String host, int port});
+typedef ProbeObservation = ({String status, String? address, int? port});
+
 class SignalingException implements Exception {
   const SignalingException(this.statusCode, this.code);
   final int statusCode;
   final String code;
 
   @override
-  String toString() => '信令服务 HTTP $statusCode（$code）';
+  String toString() => diagnosticToken('signalingHttpError', [statusCode.toString(), code]);
 }
 
 class SignalingClient {
@@ -58,7 +67,7 @@ class SignalingClient {
         _base.hasQuery ||
         _base.hasFragment ||
         _base.userInfo.isNotEmpty) {
-      throw const FormatException('请输入 HTTPS 服务地址，本机调试支持 HTTP。');
+      throw const FormatException('diagnostic.signalingHttpsRequired');
     }
     _client.connectionTimeout = const Duration(seconds: 8);
   }
@@ -86,22 +95,47 @@ class SignalingClient {
         await _sessionRequest('POST', session, ['ready']),
       );
 
-  Future<JsonObject> turn(PairingSession session) =>
-      _sessionRequest('GET', session, ['turn']);
+  Future<TurnCredentials> turn(PairingSession session) async {
+    final data = await _sessionRequest('GET', session, ['turn']);
+    return (
+      uris: List<String>.unmodifiable(data['uris'] as List),
+      username: data['username'] as String,
+      password: data['password'] as String,
+    );
+  }
 
-  Future<JsonObject> probeTicket(
+  Future<ProbeTicket> probeTicket(
     PairingSession session,
     int delayMs, {
     required String transport,
-  }) => _sessionRequest(
-    'POST',
-    session,
-    ['probe-ticket'],
-    {'delayMs': delayMs, 'transport': transport},
-  );
+  }) async {
+    final data = await _sessionRequest(
+      'POST',
+      session,
+      ['probe-ticket'],
+      {'delayMs': delayMs, 'transport': transport},
+    );
+    return (
+      token: data['token'] as String,
+      host: data['host'] as String,
+      port: data['port'] as int,
+    );
+  }
 
-  Future<JsonObject> probeStatus(PairingSession session, String ticket) =>
-      _sessionRequest('GET', session, ['probe-ticket', ticket]);
+  Future<ProbeObservation> probeStatus(
+    PairingSession session,
+    String ticket,
+  ) async {
+    final data = await _sessionRequest('GET', session, [
+      'probe-ticket',
+      ticket,
+    ]);
+    return (
+      status: data['status'] as String,
+      address: data['observedAddress'] as String?,
+      port: data['observedPort'] as int?,
+    );
+  }
 
   Future<void> end(PairingSession session) async {
     await _sessionRequest('DELETE', session);
@@ -146,7 +180,7 @@ class SignalingClient {
       final data = <int>[];
       await for (final chunk in response) {
         if (data.length + chunk.length > 128 * 1024) {
-          throw const FormatException('信令响应过大。');
+          throw const FormatException('diagnostic.signalingResponseTooLarge');
         }
         data.addAll(chunk);
       }

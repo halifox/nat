@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:duo_kit/duo_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
@@ -51,7 +52,7 @@ class WorkspacePanes extends StatelessWidget {
         children: [
           if (emptySupporting case final message? when supporting.isEmpty)
             WorkspaceSection(
-              '结果与证据',
+              (AppLocalizations.of(context)!).resultsAndEvidence,
               children: [
                 Text(
                   message,

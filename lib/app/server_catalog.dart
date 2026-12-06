@@ -1,3 +1,4 @@
+import 'package:nat_tester/storage/local_file.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -47,7 +48,7 @@ class ServerNode {
         node.address.substring(uri.scheme.length + 1).trim().isEmpty ||
         uri.userInfo.isNotEmpty ||
         node.address.contains('@')) {
-      throw const FormatException('请填写有效的名称和地址，地址中不能包含凭据。');
+      throw const FormatException('diagnostic.invalidServerEntry');
     }
     return node;
   }
@@ -85,14 +86,10 @@ class ServerCatalog {
     return await file.exists() ? decode(await file.readAsString()) : [];
   }
 
-  Future<void> save(List<ServerNode> nodes) async {
-    final file = await _file();
-    await file.parent.create(recursive: true);
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(
-      jsonEncode(nodes.map((node) => node.toJson()).toList()),
-      flush: true,
-    );
-    await temporary.rename(file.path);
+  static final _writes = LocalWriteQueue();
+
+  Future<void> save(List<ServerNode> nodes) {
+    final contents = jsonEncode(nodes.map((node) => node.toJson()).toList());
+    return _writes.run(() async => replaceLocalFile(await _file(), contents));
   }
 }

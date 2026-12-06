@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/tool_catalog.dart';
@@ -9,10 +10,12 @@ class SessionHub extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final colors = Theme.of(context).colorScheme;
     return WorkspacePanes(
       primary: [
-        const WorkspaceHeader('双端联测', description: '交换实际测试数据，确认两个设备之间的路径。'),
+        WorkspaceHeader(l10n.twoPeerTests, description: l10n.peerHubHelp),
         Material(
           color: colors.primaryContainer,
           borderRadius: const BorderRadius.only(
@@ -24,10 +27,10 @@ class SessionHub extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: WorkspaceSection(
-              '通过邀请连接',
+              l10n.connectByInvitation,
               children: [
                 Text(
-                  '自动协商直连或中继，也可用信令协调 UDP 直连。',
+                  l10n.peerInvitationHelp,
                   style: TextStyle(color: colors.onPrimaryContainer),
                 ),
                 Wrap(
@@ -37,12 +40,12 @@ class SessionHub extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: () => context.push('/sessions/new'),
                       icon: const Icon(Icons.add_link),
-                      label: const Text('创建联测'),
+                      label: Text(l10n.createPeerTest),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.push('/sessions/join'),
                       icon: const Icon(Icons.qr_code_scanner),
-                      label: const Text('加入联测'),
+                      label: Text(l10n.joinPeerTest),
                     ),
                   ],
                 ),
@@ -53,17 +56,17 @@ class SessionHub extends StatelessWidget {
       ],
       supporting: [
         WorkspaceSection(
-          '指定验证方式',
+          l10n.chooseVerificationMethod,
           children: [
-            for (final (link, detail) in const [
-              (direct, '已知道对端地址，用 UDP 交换探针'),
-              (inbound, '让另一端验证本机能否接收入站数据'),
-              (echo, '使用已配置的回包服务验证响应'),
+            for (final (link, label, detail) in [
+              (direct, l10n.manualUdpDirect, l10n.manualUdpDetail),
+              (inbound, l10n.inboundTest, l10n.inboundTestDetail),
+              (echo, l10n.controlledEcho, l10n.controlledEchoDetail),
             ])
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(link.icon),
-                title: Text(link.title),
+                title: Text(label),
                 subtitle: Text(detail),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(link.path),
