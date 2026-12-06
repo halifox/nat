@@ -14,7 +14,7 @@ class ControlledProbeResult {
   });
 
   final int localPort;
-  final JsonObject observation;
+  final ProbeObservation observation;
   final Duration? elapsed;
 }
 
@@ -34,9 +34,7 @@ Future<ControlledProbeResult> runControlledProbe({
     idle.inMilliseconds,
     transport: transport.name,
   );
-  final ticket = data['token'] as String;
-  final host = data['host'] as String;
-  final port = data['port'] as int;
+  final (:token, :host, :port) = data;
   final candidates = await InternetAddress.lookup(
     host,
   ).timeout(const Duration(seconds: 5));
@@ -45,7 +43,7 @@ Future<ControlledProbeResult> runControlledProbe({
     orElse: () => throw const SocketException('节点地址族与本地绑定不匹配。'),
   );
   final timeout = idle + const Duration(seconds: 5);
-  final expected = ascii.encode(ticket);
+  final expected = ascii.encode(token);
   final evidence = switch (transport) {
     ProbeTransport.udp => await _udp(
       destination,
@@ -69,7 +67,7 @@ Future<ControlledProbeResult> runControlledProbe({
   return ControlledProbeResult(
     localPort: evidence.localPort,
     elapsed: evidence.elapsed,
-    observation: await client.probeStatus(session, ticket),
+    observation: await client.probeStatus(session, token),
   );
 }
 

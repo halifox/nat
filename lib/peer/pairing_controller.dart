@@ -83,7 +83,7 @@ class PairingController extends ChangeNotifier {
         await client.ready(active);
         await _runUdp(client, active, probe);
       } else {
-        JsonObject? relay;
+        TurnCredentials? relay;
         if (policy != IcePathPolicy.direct) {
           try {
             relay = await client.turn(active);

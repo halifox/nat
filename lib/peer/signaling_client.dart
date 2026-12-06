@@ -38,6 +38,14 @@ class PairingSnapshot {
   final DateTime? startAt;
 }
 
+typedef TurnCredentials = ({
+  List<String> uris,
+  String username,
+  String password,
+});
+typedef ProbeTicket = ({String token, String host, int port});
+typedef ProbeObservation = ({String status, String? address, int? port});
+
 class SignalingException implements Exception {
   const SignalingException(this.statusCode, this.code);
   final int statusCode;
@@ -86,22 +94,47 @@ class SignalingClient {
         await _sessionRequest('POST', session, ['ready']),
       );
 
-  Future<JsonObject> turn(PairingSession session) =>
-      _sessionRequest('GET', session, ['turn']);
+  Future<TurnCredentials> turn(PairingSession session) async {
+    final data = await _sessionRequest('GET', session, ['turn']);
+    return (
+      uris: List<String>.unmodifiable(data['uris'] as List),
+      username: data['username'] as String,
+      password: data['password'] as String,
+    );
+  }
 
-  Future<JsonObject> probeTicket(
+  Future<ProbeTicket> probeTicket(
     PairingSession session,
     int delayMs, {
     required String transport,
-  }) => _sessionRequest(
-    'POST',
-    session,
-    ['probe-ticket'],
-    {'delayMs': delayMs, 'transport': transport},
-  );
+  }) async {
+    final data = await _sessionRequest(
+      'POST',
+      session,
+      ['probe-ticket'],
+      {'delayMs': delayMs, 'transport': transport},
+    );
+    return (
+      token: data['token'] as String,
+      host: data['host'] as String,
+      port: data['port'] as int,
+    );
+  }
 
-  Future<JsonObject> probeStatus(PairingSession session, String ticket) =>
-      _sessionRequest('GET', session, ['probe-ticket', ticket]);
+  Future<ProbeObservation> probeStatus(
+    PairingSession session,
+    String ticket,
+  ) async {
+    final data = await _sessionRequest('GET', session, [
+      'probe-ticket',
+      ticket,
+    ]);
+    return (
+      status: data['status'] as String,
+      address: data['observedAddress'] as String?,
+      port: data['observedPort'] as int?,
+    );
+  }
 
   Future<void> end(PairingSession session) async {
     await _sessionRequest('DELETE', session);

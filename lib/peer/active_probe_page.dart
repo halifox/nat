@@ -38,9 +38,9 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
     return {
       '传输': _transport.name.toUpperCase(),
       '本地源端口': result.localPort,
-      '节点任务状态': result.observation['status'],
-      '节点观测地址': result.observation['observedAddress'],
-      '节点观测端口': result.observation['observedPort'],
+      '节点任务状态': result.observation.status,
+      '节点观测地址': result.observation.address,
+      '节点观测端口': result.observation.port,
       '客户端收到验证回包': result.elapsed == null ? '未收到' : '已收到',
       '从发送到收到回包': switch (result.elapsed) {
         final Duration duration => '${duration.inMilliseconds} ms',

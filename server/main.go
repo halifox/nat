@@ -156,12 +156,12 @@ func (a *application) join(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
-func (a *application) transition(action string) http.HandlerFunc {
+func (a *application) transition(action sessionAction) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Code string `json:"code"`
 		}
-		if action == "candidate" {
+		if action == publishCandidate {
 			if !readJSON(w, r, &body) {
 				return
 			}
@@ -180,7 +180,7 @@ func (a *application) transition(action string) http.HandlerFunc {
 }
 
 func (a *application) activeSession(w http.ResponseWriter, r *http.Request) (snapshot, bool) {
-	view, err := a.sessions.access(r.PathValue("id"), bearer(r), "get", "", time.Now().UTC())
+	view, err := a.sessions.access(r.PathValue("id"), bearer(r), viewSession, "", time.Now().UTC())
 	if err != nil {
 		statusError(w, err)
 		return snapshot{}, false
@@ -267,10 +267,10 @@ func (a *application) router() *http.ServeMux {
 	})
 	mux.HandleFunc("POST /v1/sessions", a.create)
 	mux.HandleFunc("POST /v1/sessions/join", a.join)
-	mux.HandleFunc("GET /v1/sessions/{id}", a.transition("get"))
-	mux.HandleFunc("PUT /v1/sessions/{id}/candidate", a.transition("candidate"))
-	mux.HandleFunc("POST /v1/sessions/{id}/ready", a.transition("ready"))
-	mux.HandleFunc("DELETE /v1/sessions/{id}", a.transition("close"))
+	mux.HandleFunc("GET /v1/sessions/{id}", a.transition(viewSession))
+	mux.HandleFunc("PUT /v1/sessions/{id}/candidate", a.transition(publishCandidate))
+	mux.HandleFunc("POST /v1/sessions/{id}/ready", a.transition(markReady))
+	mux.HandleFunc("DELETE /v1/sessions/{id}", a.transition(closeSession))
 	mux.HandleFunc("GET /v1/sessions/{id}/turn", a.turn)
 	mux.HandleFunc("POST /v1/sessions/{id}/probe-ticket", a.ticket)
 	mux.HandleFunc("GET /v1/sessions/{id}/probe-ticket/{ticket}", a.ticketStatus)
@@ -312,7 +312,7 @@ func run() error {
 		return errors.New("-probe-host is required when a probe listener is enabled")
 	}
 	a.probes.isActive = func(sessionID, memberToken string) bool {
-		result, err := a.sessions.access(sessionID, memberToken, "get", "", time.Now().UTC())
+		result, err := a.sessions.access(sessionID, memberToken, viewSession, "", time.Now().UTC())
 		return err == nil && !result.Closed
 	}
 	if *udpAddr != "" {

@@ -33,7 +33,7 @@ class IceProbe {
     required IcePathPolicy policy,
     required String stunUri,
     required VoidCallback onChange,
-    JsonObject? relay,
+    TurnCredentials? relay,
   }) async {
     if (policy == IcePathPolicy.relay && relay == null) {
       throw const FormatException('仅中继模式要求 TURN 凭据。');
@@ -47,9 +47,9 @@ class IceProbe {
           },
         if (policy != IcePathPolicy.direct && relay != null)
           {
-            'urls': relay['uris'],
-            'username': relay['username'],
-            'credential': relay['password'],
+            'urls': relay.uris,
+            'username': relay.username,
+            'credential': relay.password,
           },
       ],
     });

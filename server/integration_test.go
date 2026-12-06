@@ -65,7 +65,7 @@ func testService(t *testing.T) (*application, clientFixture) {
 		joinLimiter: joinLimiter{clients: make(map[string]usage)},
 	}
 	app.probes.isActive = func(sessionID, memberToken string) bool {
-		view, err := app.sessions.access(sessionID, memberToken, "get", "", time.Now())
+		view, err := app.sessions.access(sessionID, memberToken, viewSession, "", time.Now())
 		return err == nil && !view.Closed
 	}
 
