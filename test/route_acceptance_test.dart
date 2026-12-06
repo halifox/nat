@@ -37,6 +37,9 @@ void main() {
     router.go('/tools/quick');
     await tester.pumpAndSettle();
     expect(find.byType(QuickScanPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/tools');
 
     router.go('/tools/nat/inbound');
     await tester.pumpAndSettle();

@@ -331,7 +331,7 @@ class NatDiagnosticsPage extends HookWidget {
               label: const Text('高级参数 (Advanced Settings)'),
               onPressed: isLoading.value
                   ? null
-                  : () => Navigator.of(context).push(
+                  : () => Navigator.of(context, rootNavigator: true).push(
                       MaterialPageRoute<void>(
                         settings: const RouteSettings(name: '/nat/settings'),
                         builder: (context) => Scaffold(
