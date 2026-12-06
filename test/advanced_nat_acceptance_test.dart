@@ -299,6 +299,58 @@ void main() {
     ]);
   });
 
+  test('Hairpin succeeds when both endpoints must send first', () async {
+    final loopback = InternetAddress.loopbackIPv4;
+    final server = await RawDatagramSocket.bind(loopback, 0);
+    addTearDown(server.close);
+    final firstMapping = await RawDatagramSocket.bind(loopback, 0);
+    addTearDown(firstMapping.close);
+    final secondMapping = await RawDatagramSocket.bind(loopback, 0);
+    addTearDown(secondMapping.close);
+    final mappings = [firstMapping, secondMapping];
+    final clients = <int>[];
+    final opened = <int>{};
+    var filtered = 0;
+
+    server.listen((event) {
+      if (event != RawSocketEvent.read) return;
+      final request = server.receive()!;
+      if (!clients.contains(request.port)) clients.add(request.port);
+      final index = clients.indexOf(request.port);
+      final response = _bindingReply(request, loopback, server.port);
+      ByteData.sublistView(response).setUint16(26, mappings[index].port);
+      server.send(response, loopback, request.port);
+    });
+    for (var index = 0; index < mappings.length; index++) {
+      final mapped = mappings[index];
+      final other = 1 - index;
+      mapped.listen((event) {
+        if (event != RawSocketEvent.read) return;
+        Datagram? incoming;
+        while ((incoming = mapped.receive()) != null) {
+          final packet = incoming!;
+          if (clients.length != 2 || packet.port != clients[other]) continue;
+          opened.add(other);
+          if (!opened.contains(index)) {
+            filtered++;
+            continue;
+          }
+          mappings[other].send(packet.data, loopback, clients[index]);
+        }
+      });
+    }
+
+    final logs = <String>[];
+    final report = await NatDetector.fromUri(
+      'stun:127.0.0.1:${server.port}',
+      requestTimeout: const Duration(milliseconds: 350),
+      onLog: logs.add,
+    ).detect();
+    expect(filtered, greaterThan(0));
+    expect(report.hairpinning, NatProbeStatus.yes);
+    expect(logs, contains(contains('双向回环')));
+  });
+
   for (final fixtureMode in _FixtureMode.values) {
     test(
       'RFC 5780 filtering requires confirmed evidence for ${fixtureMode.name}',

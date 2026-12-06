@@ -331,6 +331,7 @@ class _NatProbe {
           true when secondary != null => await _hairpin(
             primary,
             secondary,
+            target,
             mapped,
           ),
           false => NatProbeStatus.unsupported,
@@ -622,30 +623,94 @@ class _NatProbe {
 
   Future<NatProbeStatus> _hairpin(
     _UdpChannel primary,
-    _UdpChannel sender,
+    _UdpChannel secondary,
+    StunEndpoint target,
     StunEndpoint mapped,
   ) async {
-    final request = _packet(const {});
+    if (await _receiveHairpin(primary, secondary, mapped)) {
+      log('收到单向回环 Binding 请求。');
+      return NatProbeStatus.yes;
+    }
+
+    // Each socket must send to the other mapping before an endpoint-dependent
+    // filter can admit traffic in both directions.
+    final primaryMapping = (await _exchange(primary, target))?.reply.mapped;
+    final secondaryMapping = (await _exchange(secondary, target))?.reply.mapped;
+    if (primaryMapping != null &&
+        secondaryMapping != null &&
+        primaryMapping.address == secondaryMapping.address &&
+        primaryMapping != secondaryMapping &&
+        await _receiveHairpin(
+          primary,
+          secondary,
+          primaryMapping,
+          reverseTarget: secondaryMapping,
+        )) {
+      log('双向回环：两个套接字均收到匹配的 Binding 请求。');
+      return NatProbeStatus.yes;
+    }
+    warnings.add('未确认回环测试数据；回环、过滤或链路丢包均可能影响此次结果。');
+    return NatProbeStatus.undetermined;
+  }
+
+  Future<bool> _receiveHairpin(
+    _UdpChannel primary,
+    _UdpChannel secondary,
+    StunEndpoint target, {
+    StunEndpoint? reverseTarget,
+  }) async {
+    final inbound = _packet(const {});
+    final outbound = reverseTarget == null ? null : _packet(const {});
     final received = Completer<void>();
-    primary.receive = (datagram) {
-      if (!received.isCompleted &&
-          request.matches(datagram.data) &&
-          ByteData.sublistView(datagram.data).getUint16(0) == _bindingRequest) {
+    var primaryReceived = false;
+    var secondaryReceived = outbound == null;
+
+    bool matches(_StunRequest request, Datagram datagram) =>
+        request.matches(datagram.data) &&
+        ByteData.sublistView(datagram.data).getUint16(0) == _bindingRequest;
+
+    void completeWhenReady() {
+      if (primaryReceived && secondaryReceived && !received.isCompleted) {
         received.complete();
       }
+    }
+
+    primary.receive = (datagram) {
+      if (matches(inbound, datagram)) {
+        primaryReceived = true;
+        completeWhenReady();
+      }
     };
+    if (outbound != null) {
+      secondary.receive = (datagram) {
+        if (matches(outbound, datagram)) {
+          secondaryReceived = true;
+          completeWhenReady();
+        }
+      };
+    }
     try {
-      sender.send(request.bytes, mapped);
-      await received.future.timeout(settings.requestTimeout);
-      log('收到回环 Binding 请求。');
-      return NatProbeStatus.yes;
-    } on TimeoutException {
-      warnings.add('未收到回环测试数据；回环、过滤或链路丢包均可能影响此次结果。');
-      return NatProbeStatus.undetermined;
+      final deadline = Stopwatch()..start();
+      do {
+        secondary.send(inbound.bytes, target);
+        if (outbound != null) primary.send(outbound.bytes, reverseTarget!);
+        final remaining = settings.requestTimeout - deadline.elapsed;
+        final wait =
+            outbound != null && remaining > const Duration(milliseconds: 100)
+            ? const Duration(milliseconds: 100)
+            : remaining;
+        if (await received.future
+            .then((_) => true)
+            .timeout(wait, onTimeout: () => false)) {
+          return true;
+        }
+      } while (outbound != null && deadline.elapsed < settings.requestTimeout);
+      return false;
     } on SocketException {
-      return NatProbeStatus.undetermined;
+      return false;
     } finally {
       primary.receive = null;
+      if (outbound != null) secondary.receive = null;
     }
   }
 
