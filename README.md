@@ -301,13 +301,22 @@
 
 ### iOS
 
-新版提供 `nat-ios-unsigned.ipa`，需要通过 [SideStore](https://docs.sidestore.io/) 等工具签名后安装。旧版的 `ios.tar.gz` 内含未签名的 `Runner.app`。
+1. 从 GitHub Releases 下载未签名的 `nat-ios-unsigned.ipa`，保存到 iPhone 的「文件」App。
+2. 首次使用时，按 [SideStore 官方安装教程](https://docs.sidestore.io/docs/installation/install.html) 完成配置。
+3. 打开 SideStore，进入 **My Apps → +**，选择下载的 IPA，等待 SideStore 完成签名和安装。
 
-### macOS、Windows 与 Linux
+使用免费 Apple 账号时，签名通常有效 7 天。请在到期前到 SideStore 的 **My Apps** 刷新签名。
+
+### macOS
+
+1. 从 GitHub Releases 下载 `macos.tar.gz`，解压后将其中的 `.app` 拖到「应用程序」，再双击打开。
+2. 如果首次打开时提示无法验证开发者或无法验证 App，请先关闭提示，然后进入 **系统设置 → 隐私与安全性**，向下滚动到「安全性」。
+3. 找到对应应用的提示，点击 **仍要打开（Open Anyway）**，按系统提示完成验证并确认打开。参见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
+
+### Windows 与 Linux
 
 | 平台 | 发行文件 | 使用方式 |
 | --- | --- | --- |
-| macOS | `macos.tar.gz` | 解压并打开其中的 `.app`。 |
 | Windows x64 | `windows-x64.zip` | 解压后在原目录运行。 |
 | Linux x64 | `linux-x64.tar.gz` | 解压后在原目录运行，需 GTK 3。 |
 
