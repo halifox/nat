@@ -1,11 +1,20 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:nat_tester/app/app_router.dart';
 import 'package:nat_tester/app/preferences.dart';
+import 'package:nat_tester/protocol/dtls_socket.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isAndroid) {
+    Future<List<Uint8List>>? roots;
+    VerifiedDtlsSocket.platformSystemRoots = () =>
+        roots ??= _androidSystemRoots();
+  }
   try {
     await AppPreferences.instance.load();
   } catch (error) {
@@ -13,6 +22,12 @@ Future<void> main() async {
   }
   runApp(const ProviderScope(child: NatTesterApp()));
 }
+
+Future<List<Uint8List>> _androidSystemRoots() async =>
+    await const MethodChannel(
+      'nat_tester/trust',
+    ).invokeListMethod<Uint8List>('systemRoots') ??
+    const [];
 
 class NatTesterApp extends StatefulWidget {
   const NatTesterApp({super.key});

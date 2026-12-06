@@ -30,6 +30,16 @@ android {
         versionName = flutter.versionName
     }
 
+    providers.environmentVariable("NAT_DTLS_ANDROID_JNI_LIBS").orNull?.let { directory ->
+        val libraries = file(directory)
+        require(libraries.isDirectory) { "NAT_DTLS_ANDROID_JNI_LIBS must be a directory." }
+        val abis = libraries.listFiles()?.filter { it.isDirectory }.orEmpty()
+        require(abis.isNotEmpty() && abis.all { abi ->
+            File(abi, "libssl.so").isFile && File(abi, "libcrypto.so").isFile
+        }) { "Every supplied ABI must contain libssl.so and libcrypto.so." }
+        sourceSets.getByName("main").jniLibs.srcDir(libraries)
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

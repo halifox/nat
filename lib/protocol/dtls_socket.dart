@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:openssl_bindings/dtls.dart' as openssl;
 
@@ -15,6 +16,9 @@ class VerifiedDtlsSocket {
     );
   }
 
+  /// Trust anchors from a platform's system store when OpenSSL cannot read it.
+  static Future<List<Uint8List>> Function()? platformSystemRoots;
+
   static Future<VerifiedDtlsSocket> connect({
     required InternetAddress address,
     required int port,
@@ -22,6 +26,7 @@ class VerifiedDtlsSocket {
     InternetAddress? sourceAddress,
     int sourcePort = 0,
     Duration timeout = const Duration(seconds: 4),
+    List<String> trustedRootsPem = const [],
   }) async {
     final name = hostname.replaceFirst(RegExp(r'\.$'), '');
     if (InternetAddress.tryParse(name) != null ||
@@ -43,7 +48,10 @@ class VerifiedDtlsSocket {
       throw const FormatException('DTLS 的本地和远端地址族必须一致。');
     }
 
-    final rootCertificates = await _trustedRoots();
+    final rootCertificates = [
+      ...await _trustedRoots(),
+      ...trustedRootsPem.map(openssl.PemCertificate.new),
+    ];
     final socket = await RawDatagramSocket.bind(
       bindAddress,
       sourcePort,
@@ -149,7 +157,13 @@ String? _libraryPath(
 Future<List<openssl.Certificate>> _trustedRoots() async {
   const configured = String.fromEnvironment('NAT_DTLS_CA_FILE');
   final path = Platform.environment['NAT_DTLS_CA_FILE'] ?? configured;
-  if (path.isEmpty) return const [];
+  final platformRoots =
+      await VerifiedDtlsSocket.platformSystemRoots?.call() ?? const [];
+  final roots = [
+    for (final certificate in platformRoots)
+      openssl.DerCertificate(certificate),
+  ];
+  if (path.isEmpty) return roots;
   final file = File(path);
   if (await file.length() > 2 * 1024 * 1024) {
     throw const FormatException('DTLS CA 文件超过 2 MiB。');
@@ -163,5 +177,5 @@ Future<List<openssl.Certificate>> _trustedRoots() async {
   if (certificates.isEmpty) {
     throw const FormatException('DTLS CA 文件没有 PEM 证书。');
   }
-  return certificates;
+  return [...roots, ...certificates];
 }

@@ -6,6 +6,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.IOException
+import java.security.KeyStore
 
 class MainActivity : FlutterActivity() {
     private data class PendingExport(val bytes: ByteArray, val result: MethodChannel.Result)
@@ -14,6 +15,23 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nat_tester/trust")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "systemRoots") {
+                    result.notImplemented()
+                } else {
+                    try {
+                        val store = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
+                        result.success(
+                            store.aliases().toList()
+                                .filter { it.startsWith("system:") }
+                                .mapNotNull { store.getCertificate(it)?.encoded }
+                        )
+                    } catch (error: Exception) {
+                        result.error("trust_store_unavailable", error.message, null)
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nat_tester/reports")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -44,10 +44,15 @@ application documents directory.
   files.
 - **Windows** needs compatible OpenSSL 3 DLLs for the application
   architecture and an OpenSSL-readable CA store.
-- **Android and iOS** builds must provide compatible OpenSSL libraries for
-  their target ABI and an OpenSSL-readable CA store. The Dart import does
-  not package these binaries with the app. Platform packages without those
-  resources show a runtime error on DTLS tests.
+- **Android** derives trust anchors from the system Android CA store, excluding
+  user-added authorities. Build with `NAT_DTLS_ANDROID_JNI_LIBS` set to the
+  directory containing a matching `libssl.so` and `libcrypto.so` in each target
+  ABI folder. Use libraries built for Android with compatible ELF dependency
+  names and page alignment. Confirm them in the APK under `lib/<abi>/`. The
+  default build omits these native libraries.
+- **iOS** requires a signed OpenSSL 3 runtime and CA provisioning in the app
+  bundle. Builds without a resolvable native library report that DTLS is
+  unavailable.
 
 For a desktop installation, `OPENSSL_LIBSSL_PATH` and
 `OPENSSL_LIBCRYPTO_PATH` can select a matching library pair. The build-time

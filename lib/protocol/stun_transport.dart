@@ -118,7 +118,16 @@ class StunBindingResult {
 }
 
 class StunBindingClient {
-  const StunBindingClient();
+  const StunBindingClient({
+    this.tlsContext,
+    this.dtlsTrustedRootsPem = const [],
+  });
+
+  /// An optional trust context for private STUN deployments.
+  final SecurityContext? tlsContext;
+
+  /// Optional additional PEM trust anchors for DTLS deployments.
+  final List<String> dtlsTrustedRootsPem;
 
   Future<StunBindingResult> query(
     StunTarget target, {
@@ -289,6 +298,7 @@ class StunBindingClient {
         sourceAddress: sourceAddress,
         sourcePort: sourcePort,
         timeout: timeout,
+        trustedRootsPem: dtlsTrustedRootsPem,
       );
       try {
         final local = (address: channel.localAddress, port: channel.localPort);
@@ -339,6 +349,7 @@ class StunBindingClient {
         connection = await SecureSocket.secure(
           raw,
           host: target.host,
+          context: tlsContext,
         ).timeout(timeout);
       }
       final local = (address: connection.address, port: connection.port);
