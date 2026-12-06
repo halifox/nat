@@ -5,8 +5,12 @@ typedef ToolLink = ({String title, String path, IconData icon});
 const overview = (title: '概览', path: '/', icon: Icons.dashboard_outlined);
 const tools = (title: '工具', path: '/tools', icon: Icons.build_outlined);
 const sessions = (title: '联测', path: '/sessions', icon: Icons.device_hub);
-const reports = (title: '历史与报告', path: '/history', icon: Icons.history);
-const servers = (title: '服务器', path: '/servers', icon: Icons.dns_outlined);
+const reports = (title: '历史与报告', path: '/reports', icon: Icons.history);
+const servers = (
+  title: '服务器',
+  path: '/settings/servers',
+  icon: Icons.dns_outlined,
+);
 const settings = (
   title: '设置',
   path: '/settings',

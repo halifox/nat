@@ -55,6 +55,11 @@ class _SettingsPageState extends State<SettingsPage> {
           title: '诊断与数据',
           children: [
             ListTile(
+              title: const Text('服务器目录'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/servers'),
+            ),
+            ListTile(
               title: const Text('一键检测预设'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/settings/presets'),
@@ -67,7 +72,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ListTile(
               title: const Text('历史与导出'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/history'),
+              onTap: () => context.go('/reports'),
             ),
           ],
         ),

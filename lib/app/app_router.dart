@@ -20,7 +20,7 @@ import 'package:nat_tester/protocol/protocol_pages.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 typedef _ToolPage = ({ToolLink link, Widget page});
-const _destinations = [overview, tools, sessions, reports, servers, settings];
+const _destinations = [overview, tools, sessions, reports, settings];
 
 _ToolPage _tool(ToolLink link, Widget page) => (link: link, page: page);
 
@@ -60,18 +60,6 @@ final _toolGroups = <String, List<_ToolPage>>{
     _natTool('lifetime', AdvancedNetworkMode.lifetime),
     _natTool('hairpin', AdvancedNetworkMode.hairpin),
     _natTool('port-mapping', AdvancedNetworkMode.gatewayMapping),
-    _topic(
-      '受控回包探测',
-      'nat/controlled-echo',
-      Icons.compare_arrows,
-      const ActiveProbePage(),
-    ),
-    _topic(
-      '双端入站测试',
-      'nat/inbound',
-      Icons.call_received_outlined,
-      const InboundPairPage(),
-    ),
   ],
   'TURN 中继': [
     _tool(turn, const TurnDiagnosticsPage()),
@@ -118,15 +106,26 @@ const _join = (
   path: '/sessions/join',
   icon: Icons.qr_code_scanner,
 );
-const _pair = (title: '双端联测', path: '/sessions', icon: Icons.device_hub);
+const _inbound = (
+  title: '双端入站测试',
+  path: '/sessions/inbound',
+  icon: Icons.call_received_outlined,
+);
+const _echo = (
+  title: '受控回包探测',
+  path: '/sessions/echo',
+  icon: Icons.compare_arrows,
+);
 
 const _oldPaths = {
   '/nat': '/tools/nat',
   '/nodes': '/tools/sampling',
   '/padding': '/tools/udp-size',
   '/direct': '/sessions/direct',
+  '/servers': '/settings/servers',
+  '/tools/nat/controlled-echo': '/sessions/echo',
+  '/tools/nat/inbound': '/sessions/inbound',
   '/turn': '/tools/turn',
-  '/tools/protocol': '/tools/protocol/inspect',
   '/tools/paths': '/tools/paths/dual-stack',
   '/tools/nat/alg': '/tools/nat',
   '/tools/nat/mapping': '/tools/nat',
@@ -142,7 +141,12 @@ GoRouter createAppRouter() => GoRouter(
         queryParameters: {'invite': uri.toString()},
       ).toString();
     }
-    return _oldPaths[uri.path];
+    final oldReport =
+        uri.path == '/history' || uri.path.startsWith('/history/');
+    final target = oldReport
+        ? uri.path.replaceFirst('/history', '/reports')
+        : _oldPaths[uri.path];
+    return target == null ? null : uri.replace(path: target).toString();
   },
   routes: [
     StatefulShellRoute.indexedStack(
@@ -158,13 +162,15 @@ GoRouter createAppRouter() => GoRouter(
           routes: [
             GoRoute(
               path: '/',
-              builder: (_, _) => const CatalogPage(
-                groups: {
-                  '开始检测': [quick, nat, _network],
-                  '继续排查': [_pair, sampling, reports],
-                },
-              ),
-              routes: [_page('network', const AdvancedNetworkPage())],
+              builder: (_, _) => const QuickScanPage(home: true),
+              routes: [
+                _page('network', const AdvancedNetworkPage()),
+                GoRoute(
+                  path: 'diagnostics/run/:id',
+                  builder: (_, state) =>
+                      DiagnosticRunPage(id: state.pathParameters['id']!),
+                ),
+              ],
             ),
           ],
         ),
@@ -179,6 +185,24 @@ GoRouter createAppRouter() => GoRouter(
                 },
               ),
               routes: [
+                _page(
+                  'protocol',
+                  CatalogPage(
+                    groups: {
+                      '协议工具': _toolGroups['开发者工具']!
+                          .map((item) => item.link)
+                          .toList(),
+                    },
+                  ),
+                ),
+                _page(
+                  'udp',
+                  const CatalogPage(
+                    groups: {
+                      'UDP 检测': [sampling, udpSize],
+                    },
+                  ),
+                ),
                 for (final item in _toolGroups.values.expand((group) => group))
                   if (item.link == quick)
                     GoRoute(
@@ -200,7 +224,8 @@ GoRouter createAppRouter() => GoRouter(
               path: '/sessions',
               builder: (_, _) => const CatalogPage(
                 groups: {
-                  '双端联测': [_create, _join, direct],
+                  'ICE 连接': [_create, _join],
+                  '直连与入站': [direct, _inbound, _echo],
                 },
               ),
               routes: [
@@ -219,6 +244,8 @@ GoRouter createAppRouter() => GoRouter(
                   ),
                 ),
                 _page('direct', const DirectPage()),
+                _page('inbound', const InboundPairPage()),
+                _page('echo', const ActiveProbePage()),
                 GoRoute(
                   path: ':sessionId',
                   builder: (_, state) => PeerSessionPage(
@@ -232,7 +259,7 @@ GoRouter createAppRouter() => GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/history',
+              path: '/reports',
               builder: (_, _) => const HistoryPage(),
               routes: [
                 _page('import', const ReportImportPage()),
@@ -246,15 +273,13 @@ GoRouter createAppRouter() => GoRouter(
           ],
         ),
         StatefulShellBranch(
-          routes: [_page('/servers', const ServerCatalogPage())],
-        ),
-        StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/settings',
               builder: (_, _) => const SettingsPage(),
               routes: [
                 _page('permissions', const PermissionsPage()),
+                _page('servers', const ServerCatalogPage()),
                 _page('presets', const PresetsPage()),
               ],
             ),
@@ -307,12 +332,16 @@ GoRoute _page(String path, Widget page) =>
     GoRoute(path: path, builder: (_, _) => page);
 
 String _title(String path, int branch) {
+  if (path.startsWith('/diagnostics/run/')) return '检测结果';
   for (final link in [
     for (final group in _toolGroups.values) ...group.map((item) => item.link),
     _network,
     _create,
     _join,
     direct,
+    _inbound,
+    _echo,
+    servers,
   ]) {
     if (link.path == path) return link.title;
   }

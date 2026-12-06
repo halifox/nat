@@ -132,7 +132,7 @@ class HistoryPage extends HookWidget {
               ),
             ),
             TextButton.icon(
-              onPressed: () => context.push('/history/import'),
+              onPressed: () => context.push('/reports/import'),
               icon: const Icon(Icons.upload_file_outlined),
               label: const Text('导入报告'),
             ),
@@ -157,7 +157,7 @@ class HistoryPage extends HookWidget {
                 secondary: IconButton(
                   tooltip: '查看报告',
                   icon: const Icon(Icons.chevron_right),
-                  onPressed: () => context.push('/history/${record.id}'),
+                  onPressed: () => context.push('/reports/${record.id}'),
                 ),
                 subtitle: Text(
                   '${MaterialLocalizations.of(context).formatMediumDate(record.time.toLocal())} · ${TimeOfDay.fromDateTime(record.time.toLocal()).format(context)}',
