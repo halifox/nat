@@ -120,11 +120,26 @@ class DiagnosticValues extends StatelessWidget {
   }
 }
 
+// Dynamic SelectableText can trigger startEditing on a read-only macOS
+// accessibility node in Flutter 3.50 (flutter/flutter#196761).
+class SelectableOutput extends StatelessWidget {
+  const SelectableOutput(this.contents, {super.key, this.style, this.maxLines});
+
+  final String contents;
+  final TextStyle? style;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) => SelectionArea(
+    child: Text(contents, style: style, maxLines: maxLines),
+  );
+}
+
 class DiagnosticError extends StatelessWidget {
   const DiagnosticError(this.message, {super.key});
   final String message;
   @override
-  Widget build(BuildContext context) => SelectableText(
+  Widget build(BuildContext context) => SelectableOutput(
     message,
     style: TextStyle(color: Theme.of(context).colorScheme.error),
   );

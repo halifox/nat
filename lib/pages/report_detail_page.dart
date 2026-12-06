@@ -50,7 +50,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             title: record.title,
             children: [
               Text('${record.network} · ${record.time.toLocal()}'),
-              SelectableText(
+              SelectableOutput(
                 const JsonEncoder.withIndent('  ').convert(record.values),
               ),
               Wrap(

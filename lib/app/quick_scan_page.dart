@@ -144,7 +144,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
         if (_scan.steps.isNotEmpty)
           DiagnosticPanel(
             title: '执行记录',
-            children: [for (final step in _scan.steps) SelectableText(step)],
+            children: [for (final step in _scan.steps) SelectableOutput(step)],
           ),
       ],
     ),

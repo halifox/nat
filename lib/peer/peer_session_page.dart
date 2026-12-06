@@ -227,7 +227,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
   Widget _invitation(String code) => DiagnosticPanel(
     title: '邀请对端',
     children: [
-      SelectableText(code, style: Theme.of(context).textTheme.headlineSmall),
+      SelectableOutput(code, style: Theme.of(context).textTheme.headlineSmall),
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -346,7 +346,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: Text(label(pair)),
-              children: [SelectableText(encoder.convert(pair))],
+              children: [SelectableOutput(encoder.convert(pair))],
             ),
         ],
       ),
@@ -364,7 +364,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
         title: label,
         children: [
           if (candidates.isEmpty) const Text('暂无候选。'),
-          for (final candidate in candidates) SelectableText(candidate),
+          for (final candidate in candidates) SelectableOutput(candidate),
         ],
       );
 
@@ -406,7 +406,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           if (_controller.events.isNotEmpty)
             DiagnosticPanel(
               title: '事件时间线',
-              children: [SelectableText(_controller.events.join('\n'))],
+              children: [SelectableOutput(_controller.events.join('\n'))],
             ),
         ],
       );

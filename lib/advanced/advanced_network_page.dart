@@ -130,7 +130,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                 title: const Text('完整测试证据'),
                 maintainState: true,
                 children: [
-                  SelectableText(
+                  SelectableOutput(
                     const JsonEncoder.withIndent('  ').convert(result),
                   ),
                 ],
@@ -157,7 +157,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         if (_logs.isNotEmpty)
           DiagnosticPanel(
             title: '事件记录',
-            children: [SelectableText(_logs.join('\n'))],
+            children: [SelectableOutput(_logs.join('\n'))],
           ),
       ],
     );

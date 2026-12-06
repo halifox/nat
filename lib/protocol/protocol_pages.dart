@@ -357,7 +357,7 @@ class StunToolsPage extends HookWidget {
           DiagnosticPanel(
             title: '结果',
             children: [
-              for (final result in results.value) _SelectableOutput(result),
+              for (final result in results.value) SelectableOutput(result),
               OutlinedButton.icon(
                 onPressed: busy.value
                     ? null
@@ -388,7 +388,7 @@ class StunToolsPage extends HookWidget {
                 label: const Text('导出 PCAP'),
               ),
               if (captureResult.value case final saved?)
-                _SelectableOutput(saved),
+                SelectableOutput(saved),
             ],
           ),
       ],
@@ -664,17 +664,6 @@ class _TransportField extends StatelessWidget {
   );
 }
 
-// Dynamic SelectableText can trigger startEditing on a read-only macOS
-// accessibility node in Flutter 3.50 (flutter/flutter#196761).
-class _SelectableOutput extends StatelessWidget {
-  const _SelectableOutput(this.contents);
-
-  final String contents;
-
-  @override
-  Widget build(BuildContext context) => SelectionArea(child: Text(contents));
-}
-
 class _Evidence extends StatelessWidget {
   const _Evidence({required this.title, required this.contents});
   final String title;
@@ -684,7 +673,7 @@ class _Evidence extends StatelessWidget {
   Widget build(BuildContext context) => DiagnosticPanel(
     title: title,
     children: [
-      _SelectableOutput(contents),
+      SelectableOutput(contents),
       Align(
         alignment: AlignmentDirectional.centerEnd,
         child: TextButton.icon(

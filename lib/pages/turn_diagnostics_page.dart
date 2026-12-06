@@ -207,7 +207,9 @@ class TurnDiagnosticsPage extends HookWidget {
         if (progress.value.isNotEmpty)
           DiagnosticPanel(
             title: '协议步骤',
-            children: [for (final step in progress.value) SelectableText(step)],
+            children: [
+              for (final step in progress.value) SelectableOutput(step),
+            ],
           ),
         for (final entry in results.value.entries)
           DiagnosticPanel(

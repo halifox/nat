@@ -96,7 +96,7 @@ class DirectPage extends HookWidget {
               DiagnosticPanel(
                 title: '本机测试码',
                 children: [
-                  SelectableText(active.code, maxLines: 5),
+                  SelectableOutput(active.code, maxLines: 5),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: active.code));

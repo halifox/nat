@@ -78,7 +78,7 @@ class HistoryPage extends HookWidget {
                                   context: context,
                                   builder: (context) => AlertDialog(
                                     title: const Text('已导出报告'),
-                                    content: SelectableText(file.path),
+                                    content: SelectableOutput(file.path),
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.pop(context),
@@ -114,7 +114,7 @@ class HistoryPage extends HookWidget {
                     ExpansionTile(
                       title: const Text('完整记录'),
                       children: [
-                        SelectableText(history.encode([record])),
+                        SelectableOutput(history.encode([record])),
                       ],
                     ),
                   ],

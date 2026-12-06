@@ -517,7 +517,7 @@ class NatDiagnosticsPage extends HookWidget {
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: SelectableText(logEntries.value.join('\n')),
+                child: SelectableOutput(logEntries.value.join('\n')),
               ),
             ],
           ),
