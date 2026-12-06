@@ -11,6 +11,7 @@ import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -395,13 +396,16 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
               ? '未确认'
               : '已双向收发 · ${result.roundTrip!.inMilliseconds} ms',
       };
-      return DiagnosticLayout(
-        children: [
+      return WorkspacePanes(
+        emptySupporting: '运行后在此查看结果与证据。',
+        primary: [
           if (widget.sessionId != null && _controller.session == null)
             const Text('会话凭证保留在发起设备的当前运行中。可用配对短码重新加入。'),
           _configuration(),
           if (_inputError case final String error) DiagnosticError(error),
           if (_controller.error case final String error) DiagnosticError(error),
+        ],
+        supporting: [
           if (code != null && _controller.busy && !_controller.joined)
             _invitation(code),
           if (ice != null) ..._iceDetails(ice),

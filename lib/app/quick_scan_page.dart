@@ -14,6 +14,7 @@ import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:nat_tester/reports/diagnostic_summary.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 class QuickScanPage extends StatefulWidget {
@@ -107,39 +108,66 @@ class _QuickScanPageState extends State<QuickScanPage> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _scan,
-    builder: (context, _) => DiagnosticLayout(
-      children: [
-        DiagnosticPanel(
-          title: '检查当前网络',
-          prominent: true,
-          children: [
-            Text(
-              '验证 UDP 是否可达，并观察公网映射与 NAT 行为。',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                M3EButton.filled(
-                  size: M3EButtonSize.lg,
-                  icon: Icon(_scan.active ? Icons.timeline : Icons.play_arrow),
-                  label: Text(_scan.active ? '查看进行中的检测' : '开始检测'),
-                  onPressed: _scan.active && _scan.record != null
-                      ? () =>
-                            context.push('/diagnostics/run/${_scan.record!.id}')
-                      : _start,
-                ),
-                if (_scan.saved)
-                  TextButton(
-                    onPressed: () =>
-                        context.push('/reports/${_scan.record!.id}'),
-                    child: const Text('查看最近报告'),
+    builder: (context, _) => WorkspacePanes(
+      primary: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 20,
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.tertiaryContainer,
+                foregroundColor: Theme.of(
+                  context,
+                ).colorScheme.onTertiaryContainer,
+                child: const Icon(Icons.network_check_rounded, size: 34),
+              ),
+              Text(
+                '检查当前网络',
+                style: Theme.of(
+                  context,
+                ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              Text(
+                '验证 UDP 是否可达，并观察公网映射与 NAT 行为。',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  M3EButton.filled(
+                    size: M3EButtonSize.lg,
+                    icon: Icon(
+                      _scan.active ? Icons.timeline : Icons.play_arrow,
+                    ),
+                    label: Text(_scan.active ? '查看进行中的检测' : '开始检测'),
+                    onPressed: _scan.active && _scan.record != null
+                        ? () => context.push(
+                            '/diagnostics/run/${_scan.record!.id}',
+                          )
+                        : _start,
                   ),
-              ],
-            ),
+                  if (_scan.saved)
+                    TextButton(
+                      onPressed: () =>
+                          context.push('/reports/${_scan.record!.id}'),
+                      child: const Text('查看最近报告'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        DiagnosticPanel(
+          title: '检测配置',
+          children: [
             ExpansionTile(
-              title: const Text('检测配置'),
+              title: const Text('节点与高级选项'),
               childrenPadding: const EdgeInsets.all(12),
               children: [
                 if (AppPreferences.instance.presets.isNotEmpty)
@@ -219,6 +247,8 @@ class _QuickScanPageState extends State<QuickScanPage> {
             ),
           ],
         ),
+      ],
+      supporting: [
         if (widget.home)
           FutureBuilder<void>(
             future: _historyLoad,
@@ -290,8 +320,8 @@ class DiagnosticRunPage extends StatelessWidget {
           );
         }
         final details = scan.values;
-        return DiagnosticLayout(
-          children: [
+        return WorkspacePanes(
+          primary: [
             DiagnosticPanel(
               title: scan.active ? '正在检测' : details['运行状态'] ?? '检测结束',
               children: [
@@ -351,6 +381,8 @@ class DiagnosticRunPage extends StatelessWidget {
                     ),
               ],
             ),
+          ],
+          supporting: [
             if (!scan.active)
               DiagnosticPanel(
                 title: '继续排查',

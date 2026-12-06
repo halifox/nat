@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:nat_tester/reports/diagnostic_summary.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 class ReportDetailPage extends StatefulWidget {
@@ -45,10 +46,11 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
           ],
         );
       }
-      return DiagnosticLayout(
-        children: [
+      return WorkspacePanes(
+        primary: [
           DiagnosticPanel(
             title: record.title,
+            prominent: true,
             children: [
               Text('${record.network} · ${record.time.toLocal()}'),
               SelectableOutput(diagnosticSummary(record)),
@@ -57,6 +59,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                 icon: const Icon(Icons.copy),
                 label: const Text('复制去地址摘要'),
               ),
+            ],
+          ),
+        ],
+        supporting: [
+          DiagnosticPanel(
+            title: '证据与导出',
+            children: [
               ExpansionTile(
                 title: const Text('完整诊断证据'),
                 children: [

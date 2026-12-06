@@ -7,6 +7,7 @@ import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 enum TurnDiagnosticsMode { single, transports, lifecycle }
@@ -105,8 +106,9 @@ class TurnDiagnosticsPage extends HookWidget {
       '测试': results.value,
       '协议步骤': progress.value,
     };
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '运行后在此查看结果与证据。',
+      primary: [
         DiagnosticPanel(
           title: title,
           children: [
@@ -218,6 +220,8 @@ class TurnDiagnosticsPage extends HookWidget {
             ),
           ],
         ),
+      ],
+      supporting: [
         if (progress.value.isNotEmpty)
           DiagnosticPanel(
             title: '协议步骤',

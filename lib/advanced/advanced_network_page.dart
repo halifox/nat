@@ -11,6 +11,7 @@ import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
 import 'package:nat_tester/value_formatters.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 import 'gateway_mapping.dart';
@@ -85,8 +86,9 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '运行后在此查看结果与证据。',
+      primary: [
         DiagnosticPanel(
           title: _mode.label,
           children: [
@@ -123,6 +125,8 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
             if (_error case final error?) DiagnosticError(error),
           ],
         ),
+      ],
+      supporting: [
         if (result != null)
           DiagnosticPanel(
             title: '观测结果',

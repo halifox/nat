@@ -92,7 +92,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const NatTesterApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('NAT 诊断'));
+    final natTool = find.text('NAT 诊断');
+    await tester.ensureVisible(natTool);
+    await tester.pumpAndSettle();
+    await tester.tap(natTool);
     await tester.pumpAndSettle();
     final settings = find.text('高级参数 (Advanced Settings)');
     await tester.tap(settings);

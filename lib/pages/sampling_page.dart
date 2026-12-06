@@ -9,6 +9,7 @@ import 'package:material_3_expressive/material_3_expressive.dart'
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 class SamplingPage extends HookWidget {
@@ -139,8 +140,9 @@ class SamplingPage extends HookWidget {
       }
     }
 
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '运行后在此查看结果与证据。',
+      primary: [
         DiagnosticPanel(
           title: padding ? '报文大小阶梯' : '采样配置',
           children: [
@@ -240,6 +242,8 @@ class SamplingPage extends HookWidget {
               const Text('RTT 统计使用首次请求成功的样本。重传和最终超时单独统计。'),
           ],
         ),
+      ],
+      supporting: [
         for (final entry in errors.value.entries)
           DiagnosticError('${entry.key} · ${entry.value}'),
         DiagnosticColumns(

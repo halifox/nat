@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EProgressIndicator;
 import 'package:material_3_expressive/material_3_expressive.dart'
@@ -254,8 +255,9 @@ class StunToolsPage extends HookWidget {
       }
     }
 
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '运行后在此查看结果与证据。',
+      primary: [
         DiagnosticPanel(
           title: capabilities ? 'STUN 节点能力' : 'STUN Binding 查询',
           children: [
@@ -370,6 +372,8 @@ class StunToolsPage extends HookWidget {
                 ),
             ],
           ),
+      ],
+      supporting: [
         if (busy.value)
           const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (results.value.isNotEmpty)
@@ -519,8 +523,9 @@ class ProtocolToolsPage extends HookWidget {
       }
     }
 
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '运行后在此查看结果与证据。',
+      primary: [
         if (tool == ProtocolTool.inspect)
           DiagnosticPanel(
             title: '离线报文解析',
@@ -650,6 +655,8 @@ class ProtocolToolsPage extends HookWidget {
               ),
             ],
           ),
+      ],
+      supporting: [
         if (busy.value)
           const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (request.value case final packet?)

@@ -22,30 +22,33 @@ class AppShell extends StatelessWidget {
       final wide = constraints.maxWidth >= 780;
       final index = navigation.currentIndex;
 
+      final header = AppBar(
+        primary: !wide,
+        title: Text(title),
+        leading: canReturnToBranch
+            ? BackButton(
+                onPressed: () {
+                  final router = GoRouter.of(context);
+                  if (router.canPop()) {
+                    router.pop();
+                  } else {
+                    navigation.goBranch(index, initialLocation: true);
+                  }
+                },
+              )
+            : null,
+        actions: [
+          if (!wide)
+            IconButton(
+              tooltip: '设置',
+              onPressed: () => context.go(settings.path),
+              icon: Icon(settings.icon),
+            ),
+        ],
+      );
+
       return Scaffold(
-        appBar: AppBar(
-          title: Text(title),
-          leading: canReturnToBranch
-              ? BackButton(
-                  onPressed: () {
-                    final router = GoRouter.of(context);
-                    if (router.canPop()) {
-                      router.pop();
-                    } else {
-                      navigation.goBranch(index, initialLocation: true);
-                    }
-                  },
-                )
-              : null,
-          actions: [
-            if (!wide)
-              IconButton(
-                tooltip: '设置',
-                onPressed: () => context.go(settings.path),
-                icon: Icon(settings.icon),
-              ),
-          ],
-        ),
+        appBar: wide ? null : header,
         bottomNavigationBar: wide
             ? null
             : NavigationBar(
@@ -63,7 +66,7 @@ class AppShell extends StatelessWidget {
                 ],
               ),
         body: SafeArea(
-          top: false,
+          top: wide,
           child: Row(
             children: [
               if (wide) ...[
@@ -97,7 +100,20 @@ class AppShell extends StatelessWidget {
                 ),
                 const VerticalDivider(width: 1),
               ],
-              Expanded(child: navigation),
+              Expanded(
+                child: Column(
+                  children: [
+                    if (wide)
+                      SizedBox(
+                        height: header.preferredSize.height,
+                        child: header,
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    Expanded(child: navigation),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
