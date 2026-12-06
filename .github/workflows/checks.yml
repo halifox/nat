@@ -19,7 +19,7 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
-      - run: flutter test --no-pub
+      - run: NAT_TEST_OPENSSL="$(command -v openssl)" flutter test --no-pub
 
   service:
     runs-on: ubuntu-latest
@@ -32,6 +32,6 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache: false
-      - run: go test ./...
+      - run: go test -race ./...
       - run: go vet ./...
       - run: go build ./...

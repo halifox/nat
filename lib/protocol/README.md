@@ -75,3 +75,12 @@ with a trusted certificate. Test the matching name, a mismatched name for
 the same IP, an untrusted certificate, and an unreachable UDP port in
 separate runs. Confirm that only the trusted matching name returns a valid
 response, then repeat from each target platform's packaged app.
+
+### Local coturn interoperability
+
+Run `bash integration_test/run_coturn_loopback.sh` with coturn 4.19.2 and
+OpenSSL available. The runner creates a temporary localhost certificate and
+runs the IPv4 and IPv6 suites against separate loopback listeners. Set
+`NAT_TEST_TURNSERVER` or `NAT_TEST_OPENSSL` to use a particular executable.
+This verifies the Dart transport against coturn. Native app packaging and the
+availability of platform OpenSSL libraries are separate checks.
