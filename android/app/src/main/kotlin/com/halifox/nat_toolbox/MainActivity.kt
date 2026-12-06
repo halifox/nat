@@ -1,4 +1,4 @@
-package com.halifox.nat_tester
+package com.halifox.nat_toolbox
 
 import android.app.Activity
 import android.content.Intent

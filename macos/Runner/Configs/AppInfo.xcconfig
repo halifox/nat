@@ -8,7 +8,7 @@
 PRODUCT_NAME = NAT Toolbox
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.halifox.natTester
+PRODUCT_BUNDLE_IDENTIFIER = com.halifox.nat-toolbox
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.halifox. All rights reserved.
