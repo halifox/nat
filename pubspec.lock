@@ -98,7 +98,7 @@ packages:
     source: hosted
     version: "1.15.0"
   crypto:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: crypto
       sha256: c8ea0233063ba03258fbcf2ca4d6dadfefe14f02fab57702265467a19f27fadf
@@ -413,6 +413,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.6.4"
+  openssl_bindings:
+    dependency: "direct main"
+    description:
+      name: openssl_bindings
+      sha256: b940e82aede307af615e64f317906fccfdca8713b9a5b8bd135a7204388acd78
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.3.0"
   package_config:
     dependency: transitive
     description:
