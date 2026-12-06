@@ -449,9 +449,7 @@ class DiagnosticRunPage extends StatelessWidget {
                     liveRegion: true,
                     child: WorkspaceHeader(
                       status,
-                      description: scan.active && scan.stepIndex >= 0
-                          ? scan.plannedSteps[scan.stepIndex]
-                          : record.network,
+                      description: scan.active ? null : record.network,
                     ),
                   ),
                   if (scan.active) ...[
@@ -549,7 +547,10 @@ class _RunSteps extends StatelessWidget {
             0 => Icons.radio_button_checked,
             _ => Icons.radio_button_unchecked,
           }),
-          title: Text(step),
+          title: Semantics(
+            liveRegion: index == scan.stepIndex,
+            child: Text(step),
+          ),
           subtitle: Text(switch (index.compareTo(scan.stepIndex)) {
             -1 => '已处理',
             0 => '正在运行',

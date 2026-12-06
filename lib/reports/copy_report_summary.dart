@@ -8,14 +8,24 @@ Future<void> copyReportSummary(
   DiagnosticRecord record,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final compact = MediaQuery.sizeOf(context).width < 780;
+  String message;
   try {
     await Clipboard.setData(ClipboardData(text: diagnosticSummary(record)));
-    if (messenger.mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('已复制去地址摘要')));
-    }
+    message = '已复制去地址摘要';
   } catch (error) {
-    if (messenger.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text('复制失败：$error')));
-    }
+    message = '复制失败：$error';
   }
+  if (!messenger.mounted) return;
+
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        margin: compact ? const EdgeInsets.fromLTRB(16, 0, 16, 76) : null,
+        width: compact ? null : 420,
+      ),
+    );
 }

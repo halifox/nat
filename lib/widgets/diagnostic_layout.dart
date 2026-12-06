@@ -10,7 +10,7 @@ class DiagnosticLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      type: MaterialType.transparency,
+      color: Theme.of(context).colorScheme.surface,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final padding = constraints.maxWidth >= 800 ? 28.0 : 16.0;

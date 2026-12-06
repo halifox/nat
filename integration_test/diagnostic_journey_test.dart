@@ -27,7 +27,7 @@ void main() {
         final datagram = server.receive();
         if (datagram == null) return;
         // Leave time to capture the running UI before sending the valid reply.
-        Timer(const Duration(milliseconds: 700), () {
+        Timer(const Duration(milliseconds: 1200), () {
           try {
             server.send(
               _bindingReply(datagram),
@@ -93,8 +93,17 @@ void main() {
     final start = find.text('开始检测');
     await tester.ensureVisible(start);
     await tester.tap(start);
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('停止检测'), findsOneWidget);
+    await tester.pump();
+    final stop = find.text('停止检测');
+    for (var frame = 0; frame < 9; frame++) {
+      if (stop.evaluate().isNotEmpty &&
+          ModalRoute.of(tester.element(stop))?.animation?.isCompleted == true) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 75));
+    }
+    expect(stop.hitTestable(), findsOneWidget);
+    expect(ModalRoute.of(tester.element(stop))?.animation?.isCompleted, isTrue);
     await _capture(frames, boundary, '02-diagnosis-running');
 
     final open = find.text('查看完整报告');
@@ -120,12 +129,14 @@ void main() {
     await tester.tap(copy);
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('已复制去地址摘要'), findsOneWidget);
+    expect(copy.hitTestable(), findsOneWidget);
     final copied = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     expect(copied, contains('IPv4 公网映射 已观察到'));
     expect(copied, isNot(contains('198.51.100.7')));
     expect(copied, isNot(contains('127.0.0.1')));
     expect(copied, isNot(contains('验收')));
     await _capture(frames, boundary, '04-report-shared');
+    ScaffoldMessenger.of(tester.element(copy)).removeCurrentSnackBar();
 
     await preferences.saveTheme(ThemeMode.dark);
     await tester.pumpAndSettle();
