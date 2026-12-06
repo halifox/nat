@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nat_tester/app/tool_catalog.dart';
+
+class AppShell extends StatelessWidget {
+  const AppShell({
+    super.key,
+    required this.navigation,
+    required this.destinations,
+    required this.title,
+  });
+
+  final StatefulNavigationShell navigation;
+  final List<ToolLink> destinations;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 780;
+      final index = navigation.currentIndex;
+
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(title),
+          actions: [
+            if (!wide)
+              PopupMenuButton<String>(
+                tooltip: '更多',
+                onSelected: context.go,
+                itemBuilder: (_) => [
+                  for (final destination in destinations.skip(4))
+                    PopupMenuItem(
+                      value: destination.path,
+                      child: Text(destination.title),
+                    ),
+                ],
+              ),
+          ],
+        ),
+        bottomNavigationBar: wide
+            ? null
+            : NavigationBar(
+                selectedIndex: index < 4 ? index : 1,
+                onDestinationSelected: (selected) => navigation.goBranch(
+                  selected,
+                  initialLocation: selected == index,
+                ),
+                destinations: [
+                  for (final destination in destinations.take(4))
+                    NavigationDestination(
+                      icon: Icon(destination.icon),
+                      label: destination == reports ? '历史' : destination.title,
+                    ),
+                ],
+              ),
+        body: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              if (wide) ...[
+                NavigationRail(
+                  extended: constraints.maxWidth >= 1080,
+                  labelType: constraints.maxWidth >= 1080
+                      ? null
+                      : NavigationRailLabelType.all,
+                  scrollable: true,
+                  selectedIndex: index,
+                  onDestinationSelected: (selected) => navigation.goBranch(
+                    selected,
+                    initialLocation: selected == index,
+                  ),
+                  destinations: [
+                    for (final destination in destinations)
+                      NavigationRailDestination(
+                        icon: Icon(destination.icon),
+                        label: Text(destination.title),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+              ],
+              Expanded(child: navigation),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}

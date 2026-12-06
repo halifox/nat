@@ -22,11 +22,29 @@ void main() {
       ('TURN 诊断', 'UDP TURN 配置'),
       ('NAT 诊断', '高级参数 (Advanced Settings)'),
     ]) {
-      final railItem = find.descendant(
+      final destination = switch (label) {
+        '历史与报告' => '历史与报告',
+        '双设备直连' => '联测',
+        _ => '工具',
+      };
+      final rail = find.descendant(
         of: find.byType(NavigationRail),
-        matching: find.text(label),
+        matching: find.text(destination),
       );
-      await tester.tap(railItem);
+      await tester.tap(rail);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      if (destination != '历史与报告') {
+        final tool = find.descendant(
+          of: find.byType(ListTile),
+          matching: find.text(label == '双设备直连' ? '手工 UDP 直连' : label),
+        );
+        if (tool.evaluate().isEmpty) {
+          await tester.tap(rail);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(tool);
+      }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text(content), findsOneWidget);
@@ -42,7 +60,7 @@ void main() {
     await tester.pumpWidget(const NatTesterApp());
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.text('更多'));
+    await tester.tap(find.text('工具'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('TURN 诊断'));
     await tester.pumpAndSettle();
@@ -50,11 +68,9 @@ void main() {
       find.byType(TextField).first,
       'turn:local.example:3478',
     );
-    await tester.tap(find.text('诊断'));
+    await tester.tap(find.widgetWithText(NavigationDestination, '概览'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更多'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('TURN 诊断'));
+    await tester.tap(find.widgetWithText(NavigationDestination, '工具'));
     await tester.pumpAndSettle();
     expect(find.text('turn:local.example:3478'), findsOneWidget);
     await tester.binding.setSurfaceSize(const Size(1000, 720));
@@ -70,6 +86,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const NatTesterApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('NAT 诊断'));
     await tester.pumpAndSettle();
     final settings = find.text('高级参数 (Advanced Settings)');
     await tester.tap(settings);
