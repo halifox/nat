@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
@@ -22,6 +23,7 @@ class ServerNode {
     required this.address,
     required this.kind,
     this.favorite = false,
+    this.tags = const [],
   });
 
   factory ServerNode.fromJson(Map<String, dynamic> json) {
@@ -30,6 +32,12 @@ class ServerNode {
       address: (json['address'] as String).trim(),
       kind: NodeKind.values.byName(json['kind'] as String),
       favorite: json['favorite'] == true,
+      tags: (json['tags'] as List? ?? const [])
+          .map((tag) => (tag as String).trim())
+          .where((tag) => tag.isNotEmpty)
+          .toSet()
+          .take(12)
+          .toList(),
     );
     final uri = Uri.tryParse(node.address);
     final schemes = switch (node.kind) {
@@ -52,12 +60,14 @@ class ServerNode {
   final String address;
   final NodeKind kind;
   final bool favorite;
+  final List<String> tags;
 
   Map<String, Object> toJson() => {
     'name': name,
     'address': address,
     'kind': kind.name,
     'favorite': favorite,
+    'tags': tags,
   };
 }
 
@@ -72,6 +82,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
   late final Future<void> _loading = _load();
   List<ServerNode> _nodes = [];
   bool _writing = false;
+  String _filter = '';
 
   Future<File> _file() async {
     final directory = await getApplicationSupportDirectory();
@@ -142,6 +153,17 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
     }
   }
 
+  List<int> get _visibleIndexes =>
+      [
+        for (final (index, node) in _nodes.indexed)
+          if ('${node.name} ${node.address} ${node.tags.join(' ')}'
+              .toLowerCase()
+              .contains(_filter))
+            index,
+      ]..sort(
+        (a, b) => (_nodes[b].favorite ? 1 : 0) - (_nodes[a].favorite ? 1 : 0),
+      );
+
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
     future: _loading,
@@ -190,11 +212,13 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                     ),
                   ],
                 ),
+                TextField(
+                  decoration: const InputDecoration(labelText: '搜索名称、地址或标签'),
+                  onChanged: (value) =>
+                      setState(() => _filter = value.trim().toLowerCase()),
+                ),
                 if (_nodes.isEmpty) const Text('暂无节点。添加服务器后可复制地址到对应工具。'),
-                for (final index in List.generate(
-                  _nodes.length,
-                  (index) => index,
-                ))
+                for (final index in _visibleIndexes)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: IconButton(
@@ -212,18 +236,33 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                                 address: node.address,
                                 kind: node.kind,
                                 favorite: !node.favorite,
+                                tags: node.tags,
                               );
                               _save(nodes);
                             },
                     ),
                     title: Text(_nodes[index].name),
                     subtitle: Text(
-                      '${_nodes[index].kind.label} · ${_nodes[index].address}',
+                      '${_nodes[index].kind.label} · ${_nodes[index].address}${_nodes[index].tags.isEmpty ? '' : ' · ${_nodes[index].tags.join('、')}'}',
                     ),
                     onTap: _writing ? null : () => _edit(index),
                     trailing: PopupMenuButton<String>(
                       onSelected: (action) async {
-                        if (action == 'copy') {
+                        if (action == 'use') {
+                          final node = _nodes[index];
+                          final path = switch (node.kind) {
+                            NodeKind.stun => '/tools/stun',
+                            NodeKind.behavior => '/tools/nat',
+                            NodeKind.turn => '/tools/turn',
+                            NodeKind.signaling => '/sessions/new',
+                          };
+                          context.go(
+                            Uri(
+                              path: path,
+                              queryParameters: {'server': node.address},
+                            ).toString(),
+                          );
+                        } else if (action == 'copy') {
                           await Clipboard.setData(
                             ClipboardData(text: _nodes[index].address),
                           );
@@ -235,6 +274,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                       },
                       enabled: !_writing,
                       itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'use', child: Text('在诊断工具中打开')),
                         PopupMenuItem(value: 'copy', child: Text('复制地址')),
                         PopupMenuItem(value: 'remove', child: Text('移除节点')),
                       ],
@@ -259,6 +299,7 @@ class _NodeEditor extends StatefulWidget {
 class _NodeEditorState extends State<_NodeEditor> {
   late final _name = TextEditingController(text: widget.node?.name);
   late final _address = TextEditingController(text: widget.node?.address);
+  late final _tags = TextEditingController(text: widget.node?.tags.join(', '));
   late var _kind = widget.node?.kind ?? NodeKind.stun;
   String? _error;
 
@@ -266,6 +307,7 @@ class _NodeEditorState extends State<_NodeEditor> {
   void dispose() {
     _name.dispose();
     _address.dispose();
+    _tags.dispose();
     super.dispose();
   }
 
@@ -276,6 +318,7 @@ class _NodeEditorState extends State<_NodeEditor> {
         'address': _address.text,
         'kind': _kind.name,
         'favorite': widget.node?.favorite ?? false,
+        'tags': _tags.text.split(RegExp('[,，]')),
       });
       Navigator.pop(context, node);
     } on FormatException catch (error) {
@@ -312,6 +355,11 @@ class _NodeEditorState extends State<_NodeEditor> {
           keyboardType: TextInputType.url,
           decoration: InputDecoration(labelText: '服务器 URI', errorText: _error),
           onSubmitted: (_) => _submit(),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _tags,
+          decoration: const InputDecoration(labelText: '标签（逗号分隔）'),
         ),
       ],
     ),

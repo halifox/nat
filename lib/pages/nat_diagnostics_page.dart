@@ -30,11 +30,15 @@ enum _AddressFamilyOption {
 class NatDiagnosticsPage extends HookWidget {
   static const int _maxLogEntries = 200;
 
-  const NatDiagnosticsPage({super.key});
+  const NatDiagnosticsPage({super.key, this.initialServer});
+
+  final String? initialServer;
 
   @override
   Widget build(BuildContext context) {
-    final serverUri = useState<String>('stun:stun.hot-chilli.net:3478');
+    final serverUri = useState<String>(
+      initialServer ?? 'stun:stun.hot-chilli.net:3478',
+    );
     final localIp = useState<String>('');
     final addressFamily = useState<_AddressFamilyOption>(
       _AddressFamilyOption.auto,

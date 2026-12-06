@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
@@ -17,8 +18,12 @@ class HistoryPage extends HookWidget {
     useListenable(history);
     final selected = useState<Set<DiagnosticRecord>>({});
     final exporting = useState(false);
-    final records = history.records;
-    final compare = records.where(selected.value.contains).toList();
+    final filter = useState('');
+    final records = history.records.where((record) {
+      final query = filter.value.trim().toLowerCase();
+      return '${record.network} ${record.title}'.toLowerCase().contains(query);
+    }).toList();
+    final compare = history.records.where(selected.value.contains).toList();
 
     return DiagnosticLayout(
       children: [
@@ -119,6 +124,18 @@ class HistoryPage extends HookWidget {
         DiagnosticPanel(
           title: '诊断记录',
           children: [
+            TextField(
+              onChanged: (value) => filter.value = value,
+              decoration: const InputDecoration(
+                labelText: '搜索工具或网络名称',
+                prefixIcon: Icon(Icons.search),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => context.push('/history/import'),
+              icon: const Icon(Icons.upload_file_outlined),
+              label: const Text('导入报告'),
+            ),
             if (records.isEmpty &&
                 loaded.connectionState == ConnectionState.done &&
                 !loaded.hasError)
@@ -137,6 +154,11 @@ class HistoryPage extends HookWidget {
                   selected.value = next;
                 },
                 title: Text('${record.network} · ${record.title}'),
+                secondary: IconButton(
+                  tooltip: '查看报告',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: () => context.push('/history/${record.id}'),
+                ),
                 subtitle: Text(
                   '${MaterialLocalizations.of(context).formatMediumDate(record.time.toLocal())} · ${TimeOfDay.fromDateTime(record.time.toLocal()).format(context)}',
                 ),

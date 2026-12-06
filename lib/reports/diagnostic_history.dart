@@ -20,7 +20,16 @@ class DiagnosticRecord {
   final DateTime time;
   final Map<String, Object?> values;
 
+  String get id => base64Url
+      .encode(
+        utf8.encode(
+          jsonEncode([time.toUtc().microsecondsSinceEpoch, title, network]),
+        ),
+      )
+      .replaceAll('=', '');
+
   Map<String, Object?> toJson() => {
+    'version': 1,
     'title': title,
     'network': network,
     'time': time.toIso8601String(),
@@ -63,10 +72,34 @@ class DiagnosticHistory extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> add(DiagnosticRecord record) {
+  Future<void> add(DiagnosticRecord record) => _merge([record]);
+
+  Future<int> import(String source) async {
+    if (source.length > 8 * 1024 * 1024) {
+      throw const FormatException('报告导入上限为 8 MiB。');
+    }
+    final decoded = jsonDecode(source);
+    if (decoded is! List || decoded.length > 1000) {
+      throw const FormatException('报告必须为 JSON 数组，最多 1000 条。');
+    }
+    final records = [
+      for (final item in decoded)
+        DiagnosticRecord.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
+    await _merge(records);
+    return records.length;
+  }
+
+  Future<void> _merge(List<DiagnosticRecord> records) {
     return _write(() async {
       await load();
-      final updated = [record, ..._records].take(100).toList();
+      final byId = <String, DiagnosticRecord>{};
+      for (final record in [...records, ..._records]) {
+        byId.putIfAbsent(record.id, () => record);
+      }
+      final sorted = byId.values.toList()
+        ..sort((a, b) => b.time.compareTo(a.time));
+      final updated = sorted.take(1000).toList();
       final file = await _file('history.json');
       await file.parent.create(recursive: true);
       final pending = File('${file.path}.tmp');

@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:nat_tester/app/app_router.dart';
+import 'package:nat_tester/app/preferences.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await AppPreferences.instance.load();
+  } catch (error) {
+    debugPrint('Unable to load settings: $error');
+  }
   runApp(const ProviderScope(child: NatTesterApp()));
 }
 
@@ -34,13 +41,17 @@ class _NatTesterAppState extends State<NatTesterApp> {
   );
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    debugShowCheckedModeBanner: false,
-    title: 'PureNATCheck',
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    supportedLocales: const [Locale('zh'), Locale('en')],
-    routerConfig: _router,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppPreferences.instance,
+    builder: (context, _) => MaterialApp.router(
+      themeMode: AppPreferences.instance.theme,
+      debugShowCheckedModeBanner: false,
+      title: 'PureNATCheck',
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('zh'), Locale('en')],
+      routerConfig: _router,
+    ),
   );
 }

@@ -19,12 +19,14 @@ class PeerSessionPage extends StatefulWidget {
     this.sessionId,
     this.mode,
     this.initialInvite,
+    this.initialServer,
     this.section,
   });
 
   final String? sessionId;
   final String? mode;
   final String? initialInvite;
+  final String? initialServer;
   final String? section;
 
   @override
@@ -33,7 +35,7 @@ class PeerSessionPage extends StatefulWidget {
 
 class _PeerSessionPageState extends State<PeerSessionPage> {
   final _controller = PairingController();
-  final _server = TextEditingController();
+  late final _server = TextEditingController(text: widget.initialServer);
   final _stun = TextEditingController(text: _defaultStun);
   final _invite = TextEditingController();
   var _method = PairMethod.ice;

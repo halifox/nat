@@ -1,27 +1,149 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nat_tester/advanced/advanced_network_page.dart';
 import 'package:nat_tester/app/app_shell.dart';
 import 'package:nat_tester/app/catalog_page.dart';
-import 'package:nat_tester/app/tool_catalog.dart';
+import 'package:nat_tester/app/quick_scan_page.dart';
 import 'package:nat_tester/app/server_catalog_page.dart';
+import 'package:nat_tester/app/settings_page.dart';
+import 'package:nat_tester/app/tool_catalog.dart';
 import 'package:nat_tester/pages/history_page.dart';
 import 'package:nat_tester/pages/nat_diagnostics_page.dart';
 import 'package:nat_tester/pages/peer_pages.dart';
+import 'package:nat_tester/pages/report_detail_page.dart';
 import 'package:nat_tester/pages/sampling_page.dart';
+import 'package:nat_tester/pages/turn_diagnostics_page.dart';
+import 'package:nat_tester/peer/active_probe_page.dart';
+import 'package:nat_tester/peer/inbound_pair_page.dart';
+import 'package:nat_tester/peer/peer_session_page.dart';
+import 'package:nat_tester/protocol/protocol_pages.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
-const _destinations = [overview, tools, sessions, reports, servers];
-const _tools = [quick, nat, sampling, udpSize, turn];
+typedef _ToolPage = ({ToolLink link, Widget page});
+const _destinations = [overview, tools, sessions, reports, servers, settings];
+
+_ToolPage _tool(ToolLink link, Widget page) => (link: link, page: page);
+
+_ToolPage _topic(String title, String path, IconData icon, Widget page) =>
+    _tool((title: title, path: '/tools/$path', icon: icon), page);
+
+_ToolPage _natTool(String name, AdvancedNetworkMode mode) => _topic(
+  mode.label,
+  'nat/$name',
+  Icons.router_outlined,
+  AdvancedNetworkPage(mode: mode),
+);
+
+final _toolGroups = <String, List<_ToolPage>>{
+  'STUN 与网络': [
+    _tool(quick, const QuickScanPage()),
+    _topic('STUN 查询', 'stun', Icons.public, const StunToolsPage()),
+    _topic(
+      'STUN 节点能力',
+      'stun/capabilities',
+      Icons.dns_outlined,
+      const StunToolsPage(capabilities: true),
+    ),
+    _topic(
+      'IPv4／IPv6 双栈',
+      'paths/dual-stack',
+      Icons.alt_route,
+      const AdvancedNetworkPage(mode: AdvancedNetworkMode.dualStack),
+    ),
+    _tool(sampling, const SamplingPage()),
+    _tool(udpSize, const SamplingPage(padding: true)),
+  ],
+  'NAT 检测': [
+    _tool(nat, const NatDiagnosticsPage()),
+    _natTool('topology', AdvancedNetworkMode.topology),
+    _natTool('port-allocation', AdvancedNetworkMode.portAllocation),
+    _natTool('lifetime', AdvancedNetworkMode.lifetime),
+    _natTool('hairpin', AdvancedNetworkMode.hairpin),
+    _natTool('port-mapping', AdvancedNetworkMode.gatewayMapping),
+    _topic(
+      '受控回包探测',
+      'nat/controlled-echo',
+      Icons.compare_arrows,
+      const ActiveProbePage(),
+    ),
+    _topic(
+      '双端入站测试',
+      'nat/inbound',
+      Icons.call_received_outlined,
+      const InboundPairPage(),
+    ),
+  ],
+  'TURN 中继': [
+    _tool(turn, const TurnDiagnosticsPage()),
+    _topic(
+      'TURN 传输矩阵',
+      'turn/transports',
+      Icons.account_tree_outlined,
+      const TurnDiagnosticsPage(mode: TurnDiagnosticsMode.transports),
+    ),
+    _topic(
+      'TURN 生命周期',
+      'turn/lifecycle',
+      Icons.timer_outlined,
+      const TurnDiagnosticsPage(mode: TurnDiagnosticsMode.lifecycle),
+    ),
+    _tool(legacyTurn, const TurnPage()),
+  ],
+  '开发者工具': [
+    _topic(
+      '报文解析',
+      'protocol/inspect',
+      Icons.data_object,
+      const ProtocolToolsPage(),
+    ),
+    _topic(
+      '构造 STUN 请求',
+      'protocol/request',
+      Icons.send_outlined,
+      const ProtocolToolsPage(tool: ProtocolTool.request),
+    ),
+    _topic(
+      '本地协议自测',
+      'protocol/self-test',
+      Icons.fact_check_outlined,
+      const ProtocolToolsPage(tool: ProtocolTool.selfTest),
+    ),
+  ],
+};
+
+const _network = (title: '网络接口', path: '/network', icon: Icons.lan_outlined);
+const _create = (title: '创建联测', path: '/sessions/new', icon: Icons.add_link);
+const _join = (
+  title: '加入联测',
+  path: '/sessions/join',
+  icon: Icons.qr_code_scanner,
+);
+const _pair = (title: '双端联测', path: '/sessions', icon: Icons.device_hub);
+
 const _oldPaths = {
   '/nat': '/tools/nat',
   '/nodes': '/tools/sampling',
   '/padding': '/tools/udp-size',
   '/direct': '/sessions/direct',
   '/turn': '/tools/turn',
+  '/tools/protocol': '/tools/protocol/inspect',
+  '/tools/paths': '/tools/paths/dual-stack',
+  '/tools/nat/alg': '/tools/nat',
+  '/tools/nat/mapping': '/tools/nat',
+  '/tools/nat/filtering': '/tools/nat',
 };
 
 GoRouter createAppRouter() => GoRouter(
-  redirect: (_, state) => _oldPaths[state.uri.path],
+  redirect: (_, state) {
+    final uri = state.uri;
+    if (uri.scheme == 'purenat' && uri.host == 'join') {
+      return Uri(
+        path: _join.path,
+        queryParameters: {'invite': uri.toString()},
+      ).toString();
+    }
+    return _oldPaths[uri.path];
+  },
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigation) => AppShell(
@@ -36,10 +158,11 @@ GoRouter createAppRouter() => GoRouter(
               path: '/',
               builder: (_, _) => const CatalogPage(
                 groups: {
-                  '开始检测': [quick, nat, sampling],
-                  '继续排查': [sessions, reports],
+                  '开始检测': [quick, nat, _network],
+                  '继续排查': [_pair, sampling, reports],
                 },
               ),
+              routes: [_page('network', const AdvancedNetworkPage())],
             ),
           ],
         ),
@@ -47,13 +170,24 @@ GoRouter createAppRouter() => GoRouter(
           routes: [
             GoRoute(
               path: '/tools',
-              builder: (_, _) => const CatalogPage(groups: {'诊断工具': _tools}),
+              builder: (_, _) => CatalogPage(
+                groups: {
+                  for (final group in _toolGroups.entries)
+                    group.key: group.value.map((item) => item.link).toList(),
+                },
+              ),
               routes: [
-                _page('quick', const NatDiagnosticsPage()),
-                _page('nat', const NatDiagnosticsPage()),
-                _page('sampling', const SamplingPage()),
-                _page('udp-size', const SamplingPage(padding: true)),
-                _page('turn', const TurnPage()),
+                for (final item in _toolGroups.values.expand((group) => group))
+                  if (item.link == quick)
+                    GoRoute(
+                      path: 'quick',
+                      builder: (_, state) => QuickScanPage(
+                        key: ValueKey(state.uri.queryParameters['preset']),
+                        preset: state.uri.queryParameters['preset'],
+                      ),
+                    )
+                  else
+                    _toolRoute(item),
               ],
             ),
           ],
@@ -64,16 +198,65 @@ GoRouter createAppRouter() => GoRouter(
               path: '/sessions',
               builder: (_, _) => const CatalogPage(
                 groups: {
-                  '连接测试': [direct],
+                  '双端联测': [_create, _join, direct],
                 },
               ),
-              routes: [_page('direct', const DirectPage())],
+              routes: [
+                GoRoute(
+                  path: 'new',
+                  builder: (_, state) => PeerSessionPage(
+                    mode: 'create',
+                    initialServer: state.uri.queryParameters['server'],
+                  ),
+                ),
+                GoRoute(
+                  path: 'join',
+                  builder: (_, state) => PeerSessionPage(
+                    mode: 'join',
+                    initialInvite: state.uri.queryParameters['invite'],
+                  ),
+                ),
+                _page('direct', const DirectPage()),
+                GoRoute(
+                  path: ':sessionId',
+                  builder: (_, state) => PeerSessionPage(
+                    sessionId: state.pathParameters['sessionId'],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        StatefulShellBranch(routes: [_page('/history', const HistoryPage())]),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/history',
+              builder: (_, _) => const HistoryPage(),
+              routes: [
+                _page('import', const ReportImportPage()),
+                GoRoute(
+                  path: ':reportId',
+                  builder: (_, state) =>
+                      ReportDetailPage(id: state.pathParameters['reportId']!),
+                ),
+              ],
+            ),
+          ],
+        ),
         StatefulShellBranch(
           routes: [_page('/servers', const ServerCatalogPage())],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/settings',
+              builder: (_, _) => const SettingsPage(),
+              routes: [
+                _page('permissions', const PermissionsPage()),
+                _page('presets', const PresetsPage()),
+              ],
+            ),
+          ],
         ),
       ],
     ),
@@ -92,11 +275,43 @@ GoRouter createAppRouter() => GoRouter(
   ),
 );
 
+GoRoute _toolRoute(_ToolPage item) => GoRoute(
+  path: item.link.path.substring('/tools/'.length),
+  builder: (_, state) {
+    final server = state.uri.queryParameters['server'];
+    if (server == null) return item.page;
+    final key = ValueKey(server);
+    return switch (item.page) {
+      StunToolsPage(:final capabilities) => StunToolsPage(
+        key: key,
+        initialServer: server,
+        capabilities: capabilities,
+      ),
+      NatDiagnosticsPage() => NatDiagnosticsPage(
+        key: key,
+        initialServer: server,
+      ),
+      TurnDiagnosticsPage(:final mode) => TurnDiagnosticsPage(
+        key: key,
+        initialServer: server,
+        mode: mode,
+      ),
+      _ => item.page,
+    };
+  },
+);
+
 GoRoute _page(String path, Widget page) =>
     GoRoute(path: path, builder: (_, _) => page);
 
 String _title(String path, int branch) {
-  for (final link in [..._tools, direct]) {
+  for (final link in [
+    for (final group in _toolGroups.values) ...group.map((item) => item.link),
+    _network,
+    _create,
+    _join,
+    direct,
+  ]) {
     if (link.path == path) return link.title;
   }
   return _destinations[branch].title;

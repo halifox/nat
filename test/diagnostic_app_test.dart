@@ -19,7 +19,7 @@ void main() {
       ('UDP 大包测试', '报文大小阶梯'),
       ('历史与报告', '诊断记录'),
       ('双设备直连', '双设备测试'),
-      ('TURN 诊断', 'UDP TURN 配置'),
+      ('UDP TURN 回环', 'UDP TURN 配置'),
       ('NAT 诊断', '高级参数 (Advanced Settings)'),
     ]) {
       final destination = switch (label) {
@@ -43,6 +43,8 @@ void main() {
           await tester.tap(rail);
           await tester.pumpAndSettle();
         }
+        await tester.ensureVisible(tool);
+        await tester.pump();
         await tester.tap(tool);
       }
       await tester.pump();
@@ -62,7 +64,9 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('工具'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('TURN 诊断'));
+    await tester.ensureVisible(find.text('UDP TURN 回环'));
+    await tester.pump();
+    await tester.tap(find.text('UDP TURN 回环'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
