@@ -39,10 +39,7 @@ dependencies:
   hooks_riverpod: ^3.3.1
   flutter_hooks: ^0.21.3+1
   riverpod_annotation: ^4.0.2
-  stun:
-    git:
-      url: https://github.com/halifox/dart_stun
-      ref: 3.0.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

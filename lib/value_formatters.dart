@@ -1,4 +1,4 @@
-import 'package:stun/stun.dart';
+import 'package:nat_tester/stun.dart';
 
 final class ValueFormatters {
   const ValueFormatters._();

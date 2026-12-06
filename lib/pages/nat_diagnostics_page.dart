@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:nat_tester/stun.dart';
 import 'package:nat_tester/value_formatters.dart';
 import 'package:nat_tester/widgets/editable_combo_action_tile.dart';
 import 'package:nat_tester/widgets/expander_section.dart';
@@ -10,7 +11,6 @@ import 'package:nat_tester/widgets/read_only_value_tile.dart';
 import 'package:nat_tester/widgets/select_field_tile.dart';
 import 'package:nat_tester/widgets/switch_tile.dart';
 import 'package:nat_tester/widgets/text_field_tile.dart';
-import 'package:stun/stun.dart';
 
 enum _AddressFamilyOption {
   auto(null, '自动 (Auto)'),
