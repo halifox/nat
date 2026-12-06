@@ -40,122 +40,100 @@ iPhone 17 和 iPhone Duo 截自 iOS 27.2 模拟器，macOS 截自本机运行的
 手机竖屏使用底部导航和单列流程，检测与分享操作靠近屏幕底部。
 
 <p align="center">
-  <a href="screenshot/iphone-17/diagnosis-home.webp"><img src="screenshot/iphone-17/diagnosis-home.webp" width="32%" alt="诊断首页" /></a>
-  <a href="screenshot/iphone-17/diagnosis-running.webp"><img src="screenshot/iphone-17/diagnosis-running.webp" width="32%" alt="检测运行中" /></a>
-  <a href="screenshot/iphone-17/diagnosis-result.webp"><img src="screenshot/iphone-17/diagnosis-result.webp" width="32%" alt="检测结果 · 部分完成" /></a>
+  <a href="screenshot/iphone-17/diagnosis-home.webp"><img src="screenshot/iphone-17/diagnosis-home.webp" width="24%" alt="诊断首页" /></a>
+  <a href="screenshot/iphone-17/diagnosis-options.webp"><img src="screenshot/iphone-17/diagnosis-options.webp" width="24%" alt="节点和诊断配置" /></a>
+  <a href="screenshot/iphone-17/diagnosis-running.webp"><img src="screenshot/iphone-17/diagnosis-running.webp" width="24%" alt="检测运行中" /></a>
+  <a href="screenshot/iphone-17/diagnosis-result.webp"><img src="screenshot/iphone-17/diagnosis-result.webp" width="24%" alt="检测结果 · 部分完成" /></a>
 </p>
-<p align="center"><sub>诊断首页 · 检测运行中 · 检测结果 · 部分完成</sub></p>
+<p align="center"><sub>诊断首页 · 节点和诊断配置 · 检测运行中 · 检测结果 · 部分完成</sub></p>
 
 <details>
 <summary>展开查看更多截图</summary>
 
-#### 诊断流程
-
-<p align="center">
-  <a href="screenshot/iphone-17/diagnosis-options.webp"><img src="screenshot/iphone-17/diagnosis-options.webp" width="32%" alt="节点和诊断配置" /></a>
-</p>
-<p align="center"><sub>节点和诊断配置</sub></p>
-
 #### 工具与协议
 
 <p align="center">
-  <a href="screenshot/iphone-17/tools.webp"><img src="screenshot/iphone-17/tools.webp" width="32%" alt="工具目录" /></a>
-  <a href="screenshot/iphone-17/stun-binding.webp"><img src="screenshot/iphone-17/stun-binding.webp" width="32%" alt="STUN Binding 查询" /></a>
-  <a href="screenshot/iphone-17/stun-capabilities.webp"><img src="screenshot/iphone-17/stun-capabilities.webp" width="32%" alt="STUN 节点能力" /></a>
+  <a href="screenshot/iphone-17/tools.webp"><img src="screenshot/iphone-17/tools.webp" width="24%" alt="工具目录" /></a>
+  <a href="screenshot/iphone-17/stun-binding.webp"><img src="screenshot/iphone-17/stun-binding.webp" width="24%" alt="STUN Binding 查询" /></a>
+  <a href="screenshot/iphone-17/stun-capabilities.webp"><img src="screenshot/iphone-17/stun-capabilities.webp" width="24%" alt="STUN 节点能力" /></a>
+  <a href="screenshot/iphone-17/sampling.webp"><img src="screenshot/iphone-17/sampling.webp" width="24%" alt="节点与稳定性" /></a>
 </p>
-<p align="center"><sub>工具目录 · STUN Binding 查询 · STUN 节点能力</sub></p>
+<p align="center"><sub>工具目录 · STUN Binding 查询 · STUN 节点能力 · 节点与稳定性</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-17/sampling.webp"><img src="screenshot/iphone-17/sampling.webp" width="32%" alt="节点与稳定性" /></a>
-  <a href="screenshot/iphone-17/udp-size.webp"><img src="screenshot/iphone-17/udp-size.webp" width="32%" alt="UDP 大包测试" /></a>
-  <a href="screenshot/iphone-17/nat.webp"><img src="screenshot/iphone-17/nat.webp" width="32%" alt="NAT 诊断" /></a>
+  <a href="screenshot/iphone-17/udp-size.webp"><img src="screenshot/iphone-17/udp-size.webp" width="24%" alt="UDP 大包测试" /></a>
+  <a href="screenshot/iphone-17/nat.webp"><img src="screenshot/iphone-17/nat.webp" width="24%" alt="NAT 诊断" /></a>
+  <a href="screenshot/iphone-17/nat-topology.webp"><img src="screenshot/iphone-17/nat-topology.webp" width="24%" alt="NAT 拓扑线索" /></a>
+  <a href="screenshot/iphone-17/nat-port-allocation.webp"><img src="screenshot/iphone-17/nat-port-allocation.webp" width="24%" alt="端口分配与映射" /></a>
 </p>
-<p align="center"><sub>节点与稳定性 · UDP 大包测试 · NAT 诊断</sub></p>
+<p align="center"><sub>UDP 大包测试 · NAT 诊断 · NAT 拓扑线索 · 端口分配与映射</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-17/nat-topology.webp"><img src="screenshot/iphone-17/nat-topology.webp" width="32%" alt="NAT 拓扑线索" /></a>
-  <a href="screenshot/iphone-17/nat-port-allocation.webp"><img src="screenshot/iphone-17/nat-port-allocation.webp" width="32%" alt="端口分配与映射" /></a>
-  <a href="screenshot/iphone-17/nat-lifetime.webp"><img src="screenshot/iphone-17/nat-lifetime.webp" width="32%" alt="UDP 映射寿命" /></a>
+  <a href="screenshot/iphone-17/nat-lifetime.webp"><img src="screenshot/iphone-17/nat-lifetime.webp" width="24%" alt="UDP 映射寿命" /></a>
+  <a href="screenshot/iphone-17/nat-hairpin.webp"><img src="screenshot/iphone-17/nat-hairpin.webp" width="24%" alt="NAT 回环" /></a>
+  <a href="screenshot/iphone-17/gateway.webp"><img src="screenshot/iphone-17/gateway.webp" width="24%" alt="网关临时端口映射" /></a>
+  <a href="screenshot/iphone-17/network-interfaces.webp"><img src="screenshot/iphone-17/network-interfaces.webp" width="24%" alt="网络接口" /></a>
 </p>
-<p align="center"><sub>NAT 拓扑线索 · 端口分配与映射 · UDP 映射寿命</sub></p>
+<p align="center"><sub>UDP 映射寿命 · NAT 回环 · 网关临时端口映射 · 网络接口</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-17/nat-hairpin.webp"><img src="screenshot/iphone-17/nat-hairpin.webp" width="32%" alt="NAT 回环" /></a>
-  <a href="screenshot/iphone-17/gateway.webp"><img src="screenshot/iphone-17/gateway.webp" width="32%" alt="网关临时端口映射" /></a>
-  <a href="screenshot/iphone-17/network-interfaces.webp"><img src="screenshot/iphone-17/network-interfaces.webp" width="32%" alt="网络接口" /></a>
+  <a href="screenshot/iphone-17/dual-stack.webp"><img src="screenshot/iphone-17/dual-stack.webp" width="24%" alt="IPv4／IPv6 与 DNS64／NAT64" /></a>
+  <a href="screenshot/iphone-17/turn.webp"><img src="screenshot/iphone-17/turn.webp" width="24%" alt="TURN 诊断" /></a>
+  <a href="screenshot/iphone-17/turn-transports.webp"><img src="screenshot/iphone-17/turn-transports.webp" width="24%" alt="TURN 传输矩阵" /></a>
+  <a href="screenshot/iphone-17/turn-lifecycle.webp"><img src="screenshot/iphone-17/turn-lifecycle.webp" width="24%" alt="TURN 生命周期" /></a>
 </p>
-<p align="center"><sub>NAT 回环 · 网关临时端口映射 · 网络接口</sub></p>
+<p align="center"><sub>IPv4／IPv6 与 DNS64／NAT64 · TURN 诊断 · TURN 传输矩阵 · TURN 生命周期</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-17/dual-stack.webp"><img src="screenshot/iphone-17/dual-stack.webp" width="32%" alt="IPv4／IPv6 与 DNS64／NAT64" /></a>
-  <a href="screenshot/iphone-17/turn.webp"><img src="screenshot/iphone-17/turn.webp" width="32%" alt="TURN 诊断" /></a>
-  <a href="screenshot/iphone-17/turn-transports.webp"><img src="screenshot/iphone-17/turn-transports.webp" width="32%" alt="TURN 传输矩阵" /></a>
+  <a href="screenshot/iphone-17/turn-loopback.webp"><img src="screenshot/iphone-17/turn-loopback.webp" width="24%" alt="UDP TURN 回环" /></a>
+  <a href="screenshot/iphone-17/packet-inspect.webp"><img src="screenshot/iphone-17/packet-inspect.webp" width="24%" alt="STUN／TURN 报文解析" /></a>
+  <a href="screenshot/iphone-17/packet-request.webp"><img src="screenshot/iphone-17/packet-request.webp" width="24%" alt="构造 STUN 请求" /></a>
+  <a href="screenshot/iphone-17/protocol-self-test.webp"><img src="screenshot/iphone-17/protocol-self-test.webp" width="24%" alt="本机协议自检" /></a>
 </p>
-<p align="center"><sub>IPv4／IPv6 与 DNS64／NAT64 · TURN 诊断 · TURN 传输矩阵</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-17/turn-lifecycle.webp"><img src="screenshot/iphone-17/turn-lifecycle.webp" width="32%" alt="TURN 生命周期" /></a>
-  <a href="screenshot/iphone-17/turn-loopback.webp"><img src="screenshot/iphone-17/turn-loopback.webp" width="32%" alt="UDP TURN 回环" /></a>
-  <a href="screenshot/iphone-17/packet-inspect.webp"><img src="screenshot/iphone-17/packet-inspect.webp" width="32%" alt="STUN／TURN 报文解析" /></a>
-</p>
-<p align="center"><sub>TURN 生命周期 · UDP TURN 回环 · STUN／TURN 报文解析</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-17/packet-request.webp"><img src="screenshot/iphone-17/packet-request.webp" width="32%" alt="构造 STUN 请求" /></a>
-  <a href="screenshot/iphone-17/protocol-self-test.webp"><img src="screenshot/iphone-17/protocol-self-test.webp" width="32%" alt="本机协议自检" /></a>
-</p>
-<p align="center"><sub>构造 STUN 请求 · 本机协议自检</sub></p>
+<p align="center"><sub>UDP TURN 回环 · STUN／TURN 报文解析 · 构造 STUN 请求 · 本机协议自检</sub></p>
 
 #### 双端联测
 
 <p align="center">
-  <a href="screenshot/iphone-17/sessions.webp"><img src="screenshot/iphone-17/sessions.webp" width="32%" alt="双端联测入口" /></a>
-  <a href="screenshot/iphone-17/session-create.webp"><img src="screenshot/iphone-17/session-create.webp" width="32%" alt="创建双端联测" /></a>
-  <a href="screenshot/iphone-17/session-join.webp"><img src="screenshot/iphone-17/session-join.webp" width="32%" alt="加入双端联测" /></a>
+  <a href="screenshot/iphone-17/sessions.webp"><img src="screenshot/iphone-17/sessions.webp" width="24%" alt="双端联测入口" /></a>
+  <a href="screenshot/iphone-17/session-create.webp"><img src="screenshot/iphone-17/session-create.webp" width="24%" alt="创建双端联测" /></a>
+  <a href="screenshot/iphone-17/session-join.webp"><img src="screenshot/iphone-17/session-join.webp" width="24%" alt="加入双端联测" /></a>
+  <a href="screenshot/iphone-17/session-waiting.webp"><img src="screenshot/iphone-17/session-waiting.webp" width="24%" alt="等待对端加入" /></a>
 </p>
-<p align="center"><sub>双端联测入口 · 创建双端联测 · 加入双端联测</sub></p>
+<p align="center"><sub>双端联测入口 · 创建双端联测 · 加入双端联测 · 等待对端加入</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-17/session-waiting.webp"><img src="screenshot/iphone-17/session-waiting.webp" width="32%" alt="等待对端加入" /></a>
-  <a href="screenshot/iphone-17/session-direct.webp"><img src="screenshot/iphone-17/session-direct.webp" width="32%" alt="手工 UDP 直连" /></a>
-  <a href="screenshot/iphone-17/session-inbound.webp"><img src="screenshot/iphone-17/session-inbound.webp" width="32%" alt="双端入站" /></a>
+  <a href="screenshot/iphone-17/session-direct.webp"><img src="screenshot/iphone-17/session-direct.webp" width="24%" alt="手工 UDP 直连" /></a>
+  <a href="screenshot/iphone-17/session-inbound.webp"><img src="screenshot/iphone-17/session-inbound.webp" width="24%" alt="双端入站" /></a>
+  <a href="screenshot/iphone-17/session-echo.webp"><img src="screenshot/iphone-17/session-echo.webp" width="24%" alt="受控回包探测" /></a>
 </p>
-<p align="center"><sub>等待对端加入 · 手工 UDP 直连 · 双端入站</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-17/session-echo.webp"><img src="screenshot/iphone-17/session-echo.webp" width="32%" alt="受控回包探测" /></a>
-</p>
-<p align="center"><sub>受控回包探测</sub></p>
+<p align="center"><sub>手工 UDP 直连 · 双端入站 · 受控回包探测</sub></p>
 
 #### 历史与报告
 
 <p align="center">
-  <a href="screenshot/iphone-17/reports.webp"><img src="screenshot/iphone-17/reports.webp" width="32%" alt="诊断记录" /></a>
-  <a href="screenshot/iphone-17/report-detail.webp"><img src="screenshot/iphone-17/report-detail.webp" width="32%" alt="报告详情与工单摘要" /></a>
-  <a href="screenshot/iphone-17/report-compare.webp"><img src="screenshot/iphone-17/report-compare.webp" width="32%" alt="两个时点的报告对比" /></a>
+  <a href="screenshot/iphone-17/reports.webp"><img src="screenshot/iphone-17/reports.webp" width="24%" alt="诊断记录" /></a>
+  <a href="screenshot/iphone-17/report-detail.webp"><img src="screenshot/iphone-17/report-detail.webp" width="24%" alt="报告详情与工单摘要" /></a>
+  <a href="screenshot/iphone-17/report-compare.webp"><img src="screenshot/iphone-17/report-compare.webp" width="24%" alt="两个时点的报告对比" /></a>
+  <a href="screenshot/iphone-17/report-evidence.webp"><img src="screenshot/iphone-17/report-evidence.webp" width="24%" alt="完整诊断证据" /></a>
 </p>
-<p align="center"><sub>诊断记录 · 报告详情与工单摘要 · 两个时点的报告对比</sub></p>
+<p align="center"><sub>诊断记录 · 报告详情与工单摘要 · 两个时点的报告对比 · 完整诊断证据</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-17/report-evidence.webp"><img src="screenshot/iphone-17/report-evidence.webp" width="32%" alt="完整诊断证据" /></a>
-  <a href="screenshot/iphone-17/report-export.webp"><img src="screenshot/iphone-17/report-export.webp" width="32%" alt="报告导出操作" /></a>
-  <a href="screenshot/iphone-17/report-import.webp"><img src="screenshot/iphone-17/report-import.webp" width="32%" alt="导入已有诊断" /></a>
+  <a href="screenshot/iphone-17/report-export.webp"><img src="screenshot/iphone-17/report-export.webp" width="24%" alt="报告导出操作" /></a>
+  <a href="screenshot/iphone-17/report-import.webp"><img src="screenshot/iphone-17/report-import.webp" width="24%" alt="导入已有诊断" /></a>
 </p>
-<p align="center"><sub>完整诊断证据 · 报告导出操作 · 导入已有诊断</sub></p>
+<p align="center"><sub>报告导出操作 · 导入已有诊断</sub></p>
 
 #### 设置
 
 <p align="center">
-  <a href="screenshot/iphone-17/settings.webp"><img src="screenshot/iphone-17/settings.webp" width="32%" alt="设置与外观" /></a>
-  <a href="screenshot/iphone-17/server-catalog.webp"><img src="screenshot/iphone-17/server-catalog.webp" width="32%" alt="服务器目录" /></a>
-  <a href="screenshot/iphone-17/presets.webp"><img src="screenshot/iphone-17/presets.webp" width="32%" alt="一键检测预设" /></a>
+  <a href="screenshot/iphone-17/settings.webp"><img src="screenshot/iphone-17/settings.webp" width="24%" alt="设置与外观" /></a>
+  <a href="screenshot/iphone-17/server-catalog.webp"><img src="screenshot/iphone-17/server-catalog.webp" width="24%" alt="服务器目录" /></a>
+  <a href="screenshot/iphone-17/presets.webp"><img src="screenshot/iphone-17/presets.webp" width="24%" alt="一键检测预设" /></a>
+  <a href="screenshot/iphone-17/permissions.webp"><img src="screenshot/iphone-17/permissions.webp" width="24%" alt="网络与相机权限" /></a>
 </p>
-<p align="center"><sub>设置与外观 · 服务器目录 · 一键检测预设</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-17/permissions.webp"><img src="screenshot/iphone-17/permissions.webp" width="32%" alt="网络与相机权限" /></a>
-</p>
-<p align="center"><sub>网络与相机权限</sub></p>
+<p align="center"><sub>设置与外观 · 服务器目录 · 一键检测预设 · 网络与相机权限</sub></p>
 
 </details>
 
@@ -164,15 +142,16 @@ iPhone 17 和 iPhone Duo 截自 iOS 27.2 模拟器，macOS 截自本机运行的
 外屏在系统侧栏放置导航。半折时，主操作与辅助内容分居折痕两侧。全开后使用宽屏工作区。
 
 <p align="center">
-  <a href="screenshot/iphone-duo/cover.webp"><img src="screenshot/iphone-duo/cover.webp" width="31%" alt="合屏外屏" /></a>
-  <a href="screenshot/iphone-duo/half-open.webp"><img src="screenshot/iphone-duo/half-open.webp" width="66%" alt="半折内屏" /></a>
+  <a href="screenshot/iphone-duo/cover.webp"><img src="screenshot/iphone-duo/cover.webp" width="24%" alt="合屏外屏" /></a>
 </p>
-<p align="center"><sub>合屏外屏 · 半折内屏</sub></p>
+<p align="center"><sub>合屏外屏</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/open.webp"><img src="screenshot/iphone-duo/open.webp" width="84%" alt="全开内屏" /></a>
+  <a href="screenshot/iphone-duo/half-open.webp"><img src="screenshot/iphone-duo/half-open.webp" width="32%" alt="半折内屏" /></a>
+  <a href="screenshot/iphone-duo/open.webp"><img src="screenshot/iphone-duo/open.webp" width="32%" alt="全开内屏" /></a>
+  <a href="screenshot/iphone-duo/diagnosis-running.webp"><img src="screenshot/iphone-duo/diagnosis-running.webp" width="32%" alt="检测运行中" /></a>
 </p>
-<p align="center"><sub>全开内屏</sub></p>
+<p align="center"><sub>半折内屏 · 全开内屏 · 检测运行中</sub></p>
 
 <details>
 <summary>展开查看更多截图</summary>
@@ -180,135 +159,110 @@ iPhone 17 和 iPhone Duo 截自 iOS 27.2 模拟器，macOS 截自本机运行的
 #### 诊断流程
 
 <p align="center">
-  <a href="screenshot/iphone-duo/diagnosis-options.webp"><img src="screenshot/iphone-duo/diagnosis-options.webp" width="49%" alt="节点和诊断配置" /></a>
-  <a href="screenshot/iphone-duo/diagnosis-running.webp"><img src="screenshot/iphone-duo/diagnosis-running.webp" width="49%" alt="检测运行中" /></a>
+  <a href="screenshot/iphone-duo/diagnosis-options.webp"><img src="screenshot/iphone-duo/diagnosis-options.webp" width="32%" alt="节点和诊断配置" /></a>
+  <a href="screenshot/iphone-duo/diagnosis-result.webp"><img src="screenshot/iphone-duo/diagnosis-result.webp" width="32%" alt="检测结果 · 部分完成" /></a>
 </p>
-<p align="center"><sub>节点和诊断配置 · 检测运行中</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-duo/diagnosis-result.webp"><img src="screenshot/iphone-duo/diagnosis-result.webp" width="49%" alt="检测结果 · 部分完成" /></a>
-</p>
-<p align="center"><sub>检测结果 · 部分完成</sub></p>
+<p align="center"><sub>节点和诊断配置 · 检测结果 · 部分完成</sub></p>
 
 #### 工具与协议
 
 <p align="center">
-  <a href="screenshot/iphone-duo/tools.webp"><img src="screenshot/iphone-duo/tools.webp" width="49%" alt="工具目录" /></a>
-  <a href="screenshot/iphone-duo/stun-binding.webp"><img src="screenshot/iphone-duo/stun-binding.webp" width="49%" alt="STUN Binding 查询" /></a>
+  <a href="screenshot/iphone-duo/tools.webp"><img src="screenshot/iphone-duo/tools.webp" width="32%" alt="工具目录" /></a>
+  <a href="screenshot/iphone-duo/stun-binding.webp"><img src="screenshot/iphone-duo/stun-binding.webp" width="32%" alt="STUN Binding 查询" /></a>
+  <a href="screenshot/iphone-duo/stun-capabilities.webp"><img src="screenshot/iphone-duo/stun-capabilities.webp" width="32%" alt="STUN 节点能力" /></a>
 </p>
-<p align="center"><sub>工具目录 · STUN Binding 查询</sub></p>
+<p align="center"><sub>工具目录 · STUN Binding 查询 · STUN 节点能力</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/stun-capabilities.webp"><img src="screenshot/iphone-duo/stun-capabilities.webp" width="49%" alt="STUN 节点能力" /></a>
-  <a href="screenshot/iphone-duo/sampling.webp"><img src="screenshot/iphone-duo/sampling.webp" width="49%" alt="节点与稳定性" /></a>
+  <a href="screenshot/iphone-duo/sampling.webp"><img src="screenshot/iphone-duo/sampling.webp" width="32%" alt="节点与稳定性" /></a>
+  <a href="screenshot/iphone-duo/udp-size.webp"><img src="screenshot/iphone-duo/udp-size.webp" width="32%" alt="UDP 大包测试" /></a>
+  <a href="screenshot/iphone-duo/nat.webp"><img src="screenshot/iphone-duo/nat.webp" width="32%" alt="NAT 诊断" /></a>
 </p>
-<p align="center"><sub>STUN 节点能力 · 节点与稳定性</sub></p>
+<p align="center"><sub>节点与稳定性 · UDP 大包测试 · NAT 诊断</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/udp-size.webp"><img src="screenshot/iphone-duo/udp-size.webp" width="49%" alt="UDP 大包测试" /></a>
-  <a href="screenshot/iphone-duo/nat.webp"><img src="screenshot/iphone-duo/nat.webp" width="49%" alt="NAT 诊断" /></a>
+  <a href="screenshot/iphone-duo/nat-topology.webp"><img src="screenshot/iphone-duo/nat-topology.webp" width="32%" alt="NAT 拓扑线索" /></a>
+  <a href="screenshot/iphone-duo/nat-port-allocation.webp"><img src="screenshot/iphone-duo/nat-port-allocation.webp" width="32%" alt="端口分配与映射" /></a>
+  <a href="screenshot/iphone-duo/nat-lifetime.webp"><img src="screenshot/iphone-duo/nat-lifetime.webp" width="32%" alt="UDP 映射寿命" /></a>
 </p>
-<p align="center"><sub>UDP 大包测试 · NAT 诊断</sub></p>
+<p align="center"><sub>NAT 拓扑线索 · 端口分配与映射 · UDP 映射寿命</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/nat-topology.webp"><img src="screenshot/iphone-duo/nat-topology.webp" width="49%" alt="NAT 拓扑线索" /></a>
-  <a href="screenshot/iphone-duo/nat-port-allocation.webp"><img src="screenshot/iphone-duo/nat-port-allocation.webp" width="49%" alt="端口分配与映射" /></a>
+  <a href="screenshot/iphone-duo/nat-hairpin.webp"><img src="screenshot/iphone-duo/nat-hairpin.webp" width="32%" alt="NAT 回环" /></a>
+  <a href="screenshot/iphone-duo/gateway.webp"><img src="screenshot/iphone-duo/gateway.webp" width="32%" alt="网关临时端口映射" /></a>
+  <a href="screenshot/iphone-duo/network-interfaces.webp"><img src="screenshot/iphone-duo/network-interfaces.webp" width="32%" alt="网络接口" /></a>
 </p>
-<p align="center"><sub>NAT 拓扑线索 · 端口分配与映射</sub></p>
+<p align="center"><sub>NAT 回环 · 网关临时端口映射 · 网络接口</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/nat-lifetime.webp"><img src="screenshot/iphone-duo/nat-lifetime.webp" width="49%" alt="UDP 映射寿命" /></a>
-  <a href="screenshot/iphone-duo/nat-hairpin.webp"><img src="screenshot/iphone-duo/nat-hairpin.webp" width="49%" alt="NAT 回环" /></a>
+  <a href="screenshot/iphone-duo/dual-stack.webp"><img src="screenshot/iphone-duo/dual-stack.webp" width="32%" alt="IPv4／IPv6 与 DNS64／NAT64" /></a>
+  <a href="screenshot/iphone-duo/turn.webp"><img src="screenshot/iphone-duo/turn.webp" width="32%" alt="TURN 诊断" /></a>
+  <a href="screenshot/iphone-duo/turn-transports.webp"><img src="screenshot/iphone-duo/turn-transports.webp" width="32%" alt="TURN 传输矩阵" /></a>
 </p>
-<p align="center"><sub>UDP 映射寿命 · NAT 回环</sub></p>
+<p align="center"><sub>IPv4／IPv6 与 DNS64／NAT64 · TURN 诊断 · TURN 传输矩阵</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/gateway.webp"><img src="screenshot/iphone-duo/gateway.webp" width="49%" alt="网关临时端口映射" /></a>
-  <a href="screenshot/iphone-duo/network-interfaces.webp"><img src="screenshot/iphone-duo/network-interfaces.webp" width="49%" alt="网络接口" /></a>
+  <a href="screenshot/iphone-duo/turn-lifecycle.webp"><img src="screenshot/iphone-duo/turn-lifecycle.webp" width="32%" alt="TURN 生命周期" /></a>
+  <a href="screenshot/iphone-duo/turn-loopback.webp"><img src="screenshot/iphone-duo/turn-loopback.webp" width="32%" alt="UDP TURN 回环" /></a>
+  <a href="screenshot/iphone-duo/packet-inspect.webp"><img src="screenshot/iphone-duo/packet-inspect.webp" width="32%" alt="STUN／TURN 报文解析" /></a>
 </p>
-<p align="center"><sub>网关临时端口映射 · 网络接口</sub></p>
+<p align="center"><sub>TURN 生命周期 · UDP TURN 回环 · STUN／TURN 报文解析</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/dual-stack.webp"><img src="screenshot/iphone-duo/dual-stack.webp" width="49%" alt="IPv4／IPv6 与 DNS64／NAT64" /></a>
-  <a href="screenshot/iphone-duo/turn.webp"><img src="screenshot/iphone-duo/turn.webp" width="49%" alt="TURN 诊断" /></a>
-</p>
-<p align="center"><sub>IPv4／IPv6 与 DNS64／NAT64 · TURN 诊断</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-duo/turn-transports.webp"><img src="screenshot/iphone-duo/turn-transports.webp" width="49%" alt="TURN 传输矩阵" /></a>
-  <a href="screenshot/iphone-duo/turn-lifecycle.webp"><img src="screenshot/iphone-duo/turn-lifecycle.webp" width="49%" alt="TURN 生命周期" /></a>
-</p>
-<p align="center"><sub>TURN 传输矩阵 · TURN 生命周期</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-duo/turn-loopback.webp"><img src="screenshot/iphone-duo/turn-loopback.webp" width="49%" alt="UDP TURN 回环" /></a>
-  <a href="screenshot/iphone-duo/packet-inspect.webp"><img src="screenshot/iphone-duo/packet-inspect.webp" width="49%" alt="STUN／TURN 报文解析" /></a>
-</p>
-<p align="center"><sub>UDP TURN 回环 · STUN／TURN 报文解析</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-duo/packet-request.webp"><img src="screenshot/iphone-duo/packet-request.webp" width="49%" alt="构造 STUN 请求" /></a>
-  <a href="screenshot/iphone-duo/protocol-self-test.webp"><img src="screenshot/iphone-duo/protocol-self-test.webp" width="49%" alt="本机协议自检" /></a>
+  <a href="screenshot/iphone-duo/packet-request.webp"><img src="screenshot/iphone-duo/packet-request.webp" width="32%" alt="构造 STUN 请求" /></a>
+  <a href="screenshot/iphone-duo/protocol-self-test.webp"><img src="screenshot/iphone-duo/protocol-self-test.webp" width="32%" alt="本机协议自检" /></a>
 </p>
 <p align="center"><sub>构造 STUN 请求 · 本机协议自检</sub></p>
 
 #### 双端联测
 
 <p align="center">
-  <a href="screenshot/iphone-duo/sessions.webp"><img src="screenshot/iphone-duo/sessions.webp" width="49%" alt="双端联测入口" /></a>
-  <a href="screenshot/iphone-duo/session-create.webp"><img src="screenshot/iphone-duo/session-create.webp" width="49%" alt="创建双端联测" /></a>
+  <a href="screenshot/iphone-duo/sessions.webp"><img src="screenshot/iphone-duo/sessions.webp" width="32%" alt="双端联测入口" /></a>
+  <a href="screenshot/iphone-duo/session-create.webp"><img src="screenshot/iphone-duo/session-create.webp" width="32%" alt="创建双端联测" /></a>
+  <a href="screenshot/iphone-duo/session-join.webp"><img src="screenshot/iphone-duo/session-join.webp" width="32%" alt="加入双端联测" /></a>
 </p>
-<p align="center"><sub>双端联测入口 · 创建双端联测</sub></p>
+<p align="center"><sub>双端联测入口 · 创建双端联测 · 加入双端联测</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/session-join.webp"><img src="screenshot/iphone-duo/session-join.webp" width="49%" alt="加入双端联测" /></a>
-  <a href="screenshot/iphone-duo/session-waiting.webp"><img src="screenshot/iphone-duo/session-waiting.webp" width="49%" alt="等待对端加入" /></a>
+  <a href="screenshot/iphone-duo/session-waiting.webp"><img src="screenshot/iphone-duo/session-waiting.webp" width="32%" alt="等待对端加入" /></a>
+  <a href="screenshot/iphone-duo/session-direct.webp"><img src="screenshot/iphone-duo/session-direct.webp" width="32%" alt="手工 UDP 直连" /></a>
+  <a href="screenshot/iphone-duo/session-inbound.webp"><img src="screenshot/iphone-duo/session-inbound.webp" width="32%" alt="双端入站" /></a>
 </p>
-<p align="center"><sub>加入双端联测 · 等待对端加入</sub></p>
+<p align="center"><sub>等待对端加入 · 手工 UDP 直连 · 双端入站</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/session-direct.webp"><img src="screenshot/iphone-duo/session-direct.webp" width="49%" alt="手工 UDP 直连" /></a>
-  <a href="screenshot/iphone-duo/session-inbound.webp"><img src="screenshot/iphone-duo/session-inbound.webp" width="49%" alt="双端入站" /></a>
-</p>
-<p align="center"><sub>手工 UDP 直连 · 双端入站</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-duo/session-echo.webp"><img src="screenshot/iphone-duo/session-echo.webp" width="49%" alt="受控回包探测" /></a>
+  <a href="screenshot/iphone-duo/session-echo.webp"><img src="screenshot/iphone-duo/session-echo.webp" width="32%" alt="受控回包探测" /></a>
 </p>
 <p align="center"><sub>受控回包探测</sub></p>
 
 #### 历史与报告
 
 <p align="center">
-  <a href="screenshot/iphone-duo/reports.webp"><img src="screenshot/iphone-duo/reports.webp" width="49%" alt="诊断记录" /></a>
-  <a href="screenshot/iphone-duo/report-detail.webp"><img src="screenshot/iphone-duo/report-detail.webp" width="49%" alt="报告详情与导出" /></a>
+  <a href="screenshot/iphone-duo/reports.webp"><img src="screenshot/iphone-duo/reports.webp" width="32%" alt="诊断记录" /></a>
+  <a href="screenshot/iphone-duo/report-detail.webp"><img src="screenshot/iphone-duo/report-detail.webp" width="32%" alt="报告详情与导出" /></a>
+  <a href="screenshot/iphone-duo/report-compare.webp"><img src="screenshot/iphone-duo/report-compare.webp" width="32%" alt="两个时点的报告对比" /></a>
 </p>
-<p align="center"><sub>诊断记录 · 报告详情与导出</sub></p>
+<p align="center"><sub>诊断记录 · 报告详情与导出 · 两个时点的报告对比</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/report-compare.webp"><img src="screenshot/iphone-duo/report-compare.webp" width="49%" alt="两个时点的报告对比" /></a>
-  <a href="screenshot/iphone-duo/report-evidence.webp"><img src="screenshot/iphone-duo/report-evidence.webp" width="49%" alt="完整诊断证据" /></a>
+  <a href="screenshot/iphone-duo/report-evidence.webp"><img src="screenshot/iphone-duo/report-evidence.webp" width="32%" alt="完整诊断证据" /></a>
+  <a href="screenshot/iphone-duo/report-import.webp"><img src="screenshot/iphone-duo/report-import.webp" width="32%" alt="导入已有诊断" /></a>
 </p>
-<p align="center"><sub>两个时点的报告对比 · 完整诊断证据</sub></p>
-
-<p align="center">
-  <a href="screenshot/iphone-duo/report-import.webp"><img src="screenshot/iphone-duo/report-import.webp" width="49%" alt="导入已有诊断" /></a>
-</p>
-<p align="center"><sub>导入已有诊断</sub></p>
+<p align="center"><sub>完整诊断证据 · 导入已有诊断</sub></p>
 
 #### 设置
 
 <p align="center">
-  <a href="screenshot/iphone-duo/settings.webp"><img src="screenshot/iphone-duo/settings.webp" width="49%" alt="设置与外观" /></a>
-  <a href="screenshot/iphone-duo/server-catalog.webp"><img src="screenshot/iphone-duo/server-catalog.webp" width="49%" alt="服务器目录" /></a>
+  <a href="screenshot/iphone-duo/settings.webp"><img src="screenshot/iphone-duo/settings.webp" width="32%" alt="设置与外观" /></a>
+  <a href="screenshot/iphone-duo/server-catalog.webp"><img src="screenshot/iphone-duo/server-catalog.webp" width="32%" alt="服务器目录" /></a>
+  <a href="screenshot/iphone-duo/presets.webp"><img src="screenshot/iphone-duo/presets.webp" width="32%" alt="一键检测预设" /></a>
 </p>
-<p align="center"><sub>设置与外观 · 服务器目录</sub></p>
+<p align="center"><sub>设置与外观 · 服务器目录 · 一键检测预设</sub></p>
 
 <p align="center">
-  <a href="screenshot/iphone-duo/presets.webp"><img src="screenshot/iphone-duo/presets.webp" width="49%" alt="一键检测预设" /></a>
-  <a href="screenshot/iphone-duo/permissions.webp"><img src="screenshot/iphone-duo/permissions.webp" width="49%" alt="网络与相机权限" /></a>
+  <a href="screenshot/iphone-duo/permissions.webp"><img src="screenshot/iphone-duo/permissions.webp" width="32%" alt="网络与相机权限" /></a>
 </p>
-<p align="center"><sub>一键检测预设 · 网络与相机权限</sub></p>
+<p align="center"><sub>网络与相机权限</sub></p>
 
 </details>
 
@@ -317,15 +271,11 @@ iPhone 17 和 iPhone Duo 截自 iOS 27.2 模拟器，macOS 截自本机运行的
 桌面使用侧边导航，宽窗口可以同时浏览配置、结果和证据。
 
 <p align="center">
-  <a href="screenshot/macos/diagnosis-home.webp"><img src="screenshot/macos/diagnosis-home.webp" width="49%" alt="诊断首页" /></a>
-  <a href="screenshot/macos/tools.webp"><img src="screenshot/macos/tools.webp" width="49%" alt="工具目录" /></a>
+  <a href="screenshot/macos/diagnosis-home.webp"><img src="screenshot/macos/diagnosis-home.webp" width="32%" alt="诊断首页" /></a>
+  <a href="screenshot/macos/tools.webp"><img src="screenshot/macos/tools.webp" width="32%" alt="工具目录" /></a>
+  <a href="screenshot/macos/report-compare.webp"><img src="screenshot/macos/report-compare.webp" width="32%" alt="两个时点的报告对比" /></a>
 </p>
-<p align="center"><sub>诊断首页 · 工具目录</sub></p>
-
-<p align="center">
-  <a href="screenshot/macos/report-compare.webp"><img src="screenshot/macos/report-compare.webp" width="84%" alt="两个时点的报告对比" /></a>
-</p>
-<p align="center"><sub>两个时点的报告对比</sub></p>
+<p align="center"><sub>诊断首页 · 工具目录 · 两个时点的报告对比</sub></p>
 
 <details>
 <summary>展开查看更多截图</summary>
@@ -333,129 +283,109 @@ iPhone 17 和 iPhone Duo 截自 iOS 27.2 模拟器，macOS 截自本机运行的
 #### 诊断流程
 
 <p align="center">
-  <a href="screenshot/macos/diagnosis-options.webp"><img src="screenshot/macos/diagnosis-options.webp" width="49%" alt="节点和诊断配置" /></a>
-  <a href="screenshot/macos/diagnosis-running.webp"><img src="screenshot/macos/diagnosis-running.webp" width="49%" alt="检测运行中" /></a>
+  <a href="screenshot/macos/diagnosis-options.webp"><img src="screenshot/macos/diagnosis-options.webp" width="32%" alt="节点和诊断配置" /></a>
+  <a href="screenshot/macos/diagnosis-running.webp"><img src="screenshot/macos/diagnosis-running.webp" width="32%" alt="检测运行中" /></a>
+  <a href="screenshot/macos/diagnosis-result.webp"><img src="screenshot/macos/diagnosis-result.webp" width="32%" alt="检测结果 · 部分完成" /></a>
 </p>
-<p align="center"><sub>节点和诊断配置 · 检测运行中</sub></p>
-
-<p align="center">
-  <a href="screenshot/macos/diagnosis-result.webp"><img src="screenshot/macos/diagnosis-result.webp" width="49%" alt="检测结果 · 部分完成" /></a>
-</p>
-<p align="center"><sub>检测结果 · 部分完成</sub></p>
+<p align="center"><sub>节点和诊断配置 · 检测运行中 · 检测结果 · 部分完成</sub></p>
 
 #### 工具与协议
 
 <p align="center">
-  <a href="screenshot/macos/stun-binding.webp"><img src="screenshot/macos/stun-binding.webp" width="49%" alt="STUN Binding 查询" /></a>
-  <a href="screenshot/macos/stun-capabilities.webp"><img src="screenshot/macos/stun-capabilities.webp" width="49%" alt="STUN 节点能力" /></a>
+  <a href="screenshot/macos/stun-binding.webp"><img src="screenshot/macos/stun-binding.webp" width="32%" alt="STUN Binding 查询" /></a>
+  <a href="screenshot/macos/stun-capabilities.webp"><img src="screenshot/macos/stun-capabilities.webp" width="32%" alt="STUN 节点能力" /></a>
+  <a href="screenshot/macos/sampling.webp"><img src="screenshot/macos/sampling.webp" width="32%" alt="节点与稳定性" /></a>
 </p>
-<p align="center"><sub>STUN Binding 查询 · STUN 节点能力</sub></p>
+<p align="center"><sub>STUN Binding 查询 · STUN 节点能力 · 节点与稳定性</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/sampling.webp"><img src="screenshot/macos/sampling.webp" width="49%" alt="节点与稳定性" /></a>
-  <a href="screenshot/macos/udp-size.webp"><img src="screenshot/macos/udp-size.webp" width="49%" alt="UDP 大包测试" /></a>
+  <a href="screenshot/macos/udp-size.webp"><img src="screenshot/macos/udp-size.webp" width="32%" alt="UDP 大包测试" /></a>
+  <a href="screenshot/macos/nat.webp"><img src="screenshot/macos/nat.webp" width="32%" alt="NAT 诊断" /></a>
+  <a href="screenshot/macos/nat-topology.webp"><img src="screenshot/macos/nat-topology.webp" width="32%" alt="NAT 拓扑线索" /></a>
 </p>
-<p align="center"><sub>节点与稳定性 · UDP 大包测试</sub></p>
+<p align="center"><sub>UDP 大包测试 · NAT 诊断 · NAT 拓扑线索</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/nat.webp"><img src="screenshot/macos/nat.webp" width="49%" alt="NAT 诊断" /></a>
-  <a href="screenshot/macos/nat-topology.webp"><img src="screenshot/macos/nat-topology.webp" width="49%" alt="NAT 拓扑线索" /></a>
+  <a href="screenshot/macos/nat-port-allocation.webp"><img src="screenshot/macos/nat-port-allocation.webp" width="32%" alt="端口分配与映射" /></a>
+  <a href="screenshot/macos/nat-lifetime.webp"><img src="screenshot/macos/nat-lifetime.webp" width="32%" alt="UDP 映射寿命" /></a>
+  <a href="screenshot/macos/nat-hairpin.webp"><img src="screenshot/macos/nat-hairpin.webp" width="32%" alt="NAT 回环" /></a>
 </p>
-<p align="center"><sub>NAT 诊断 · NAT 拓扑线索</sub></p>
+<p align="center"><sub>端口分配与映射 · UDP 映射寿命 · NAT 回环</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/nat-port-allocation.webp"><img src="screenshot/macos/nat-port-allocation.webp" width="49%" alt="端口分配与映射" /></a>
-  <a href="screenshot/macos/nat-lifetime.webp"><img src="screenshot/macos/nat-lifetime.webp" width="49%" alt="UDP 映射寿命" /></a>
+  <a href="screenshot/macos/gateway.webp"><img src="screenshot/macos/gateway.webp" width="32%" alt="网关临时端口映射" /></a>
+  <a href="screenshot/macos/network-interfaces.webp"><img src="screenshot/macos/network-interfaces.webp" width="32%" alt="网络接口" /></a>
+  <a href="screenshot/macos/dual-stack.webp"><img src="screenshot/macos/dual-stack.webp" width="32%" alt="IPv4／IPv6 与 DNS64／NAT64" /></a>
 </p>
-<p align="center"><sub>端口分配与映射 · UDP 映射寿命</sub></p>
+<p align="center"><sub>网关临时端口映射 · 网络接口 · IPv4／IPv6 与 DNS64／NAT64</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/nat-hairpin.webp"><img src="screenshot/macos/nat-hairpin.webp" width="49%" alt="NAT 回环" /></a>
-  <a href="screenshot/macos/gateway.webp"><img src="screenshot/macos/gateway.webp" width="49%" alt="网关临时端口映射" /></a>
+  <a href="screenshot/macos/turn.webp"><img src="screenshot/macos/turn.webp" width="32%" alt="TURN 诊断" /></a>
+  <a href="screenshot/macos/turn-transports.webp"><img src="screenshot/macos/turn-transports.webp" width="32%" alt="TURN 传输矩阵" /></a>
+  <a href="screenshot/macos/turn-lifecycle.webp"><img src="screenshot/macos/turn-lifecycle.webp" width="32%" alt="TURN 生命周期" /></a>
 </p>
-<p align="center"><sub>NAT 回环 · 网关临时端口映射</sub></p>
+<p align="center"><sub>TURN 诊断 · TURN 传输矩阵 · TURN 生命周期</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/network-interfaces.webp"><img src="screenshot/macos/network-interfaces.webp" width="49%" alt="网络接口" /></a>
-  <a href="screenshot/macos/dual-stack.webp"><img src="screenshot/macos/dual-stack.webp" width="49%" alt="IPv4／IPv6 与 DNS64／NAT64" /></a>
+  <a href="screenshot/macos/turn-loopback.webp"><img src="screenshot/macos/turn-loopback.webp" width="32%" alt="UDP TURN 回环" /></a>
+  <a href="screenshot/macos/packet-inspect.webp"><img src="screenshot/macos/packet-inspect.webp" width="32%" alt="STUN／TURN 报文解析" /></a>
+  <a href="screenshot/macos/packet-request.webp"><img src="screenshot/macos/packet-request.webp" width="32%" alt="构造 STUN 请求" /></a>
 </p>
-<p align="center"><sub>网络接口 · IPv4／IPv6 与 DNS64／NAT64</sub></p>
+<p align="center"><sub>UDP TURN 回环 · STUN／TURN 报文解析 · 构造 STUN 请求</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/turn.webp"><img src="screenshot/macos/turn.webp" width="49%" alt="TURN 诊断" /></a>
-  <a href="screenshot/macos/turn-transports.webp"><img src="screenshot/macos/turn-transports.webp" width="49%" alt="TURN 传输矩阵" /></a>
-</p>
-<p align="center"><sub>TURN 诊断 · TURN 传输矩阵</sub></p>
-
-<p align="center">
-  <a href="screenshot/macos/turn-lifecycle.webp"><img src="screenshot/macos/turn-lifecycle.webp" width="49%" alt="TURN 生命周期" /></a>
-  <a href="screenshot/macos/turn-loopback.webp"><img src="screenshot/macos/turn-loopback.webp" width="49%" alt="UDP TURN 回环" /></a>
-</p>
-<p align="center"><sub>TURN 生命周期 · UDP TURN 回环</sub></p>
-
-<p align="center">
-  <a href="screenshot/macos/packet-inspect.webp"><img src="screenshot/macos/packet-inspect.webp" width="49%" alt="STUN／TURN 报文解析" /></a>
-  <a href="screenshot/macos/packet-request.webp"><img src="screenshot/macos/packet-request.webp" width="49%" alt="构造 STUN 请求" /></a>
-</p>
-<p align="center"><sub>STUN／TURN 报文解析 · 构造 STUN 请求</sub></p>
-
-<p align="center">
-  <a href="screenshot/macos/protocol-self-test.webp"><img src="screenshot/macos/protocol-self-test.webp" width="49%" alt="本机协议自检" /></a>
+  <a href="screenshot/macos/protocol-self-test.webp"><img src="screenshot/macos/protocol-self-test.webp" width="32%" alt="本机协议自检" /></a>
 </p>
 <p align="center"><sub>本机协议自检</sub></p>
 
 #### 双端联测
 
 <p align="center">
-  <a href="screenshot/macos/sessions.webp"><img src="screenshot/macos/sessions.webp" width="49%" alt="双端联测入口" /></a>
-  <a href="screenshot/macos/session-create.webp"><img src="screenshot/macos/session-create.webp" width="49%" alt="创建双端联测" /></a>
+  <a href="screenshot/macos/sessions.webp"><img src="screenshot/macos/sessions.webp" width="32%" alt="双端联测入口" /></a>
+  <a href="screenshot/macos/session-create.webp"><img src="screenshot/macos/session-create.webp" width="32%" alt="创建双端联测" /></a>
+  <a href="screenshot/macos/session-join.webp"><img src="screenshot/macos/session-join.webp" width="32%" alt="加入双端联测" /></a>
 </p>
-<p align="center"><sub>双端联测入口 · 创建双端联测</sub></p>
+<p align="center"><sub>双端联测入口 · 创建双端联测 · 加入双端联测</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/session-join.webp"><img src="screenshot/macos/session-join.webp" width="49%" alt="加入双端联测" /></a>
-  <a href="screenshot/macos/session-waiting.webp"><img src="screenshot/macos/session-waiting.webp" width="49%" alt="等待对端加入" /></a>
+  <a href="screenshot/macos/session-waiting.webp"><img src="screenshot/macos/session-waiting.webp" width="32%" alt="等待对端加入" /></a>
+  <a href="screenshot/macos/session-direct.webp"><img src="screenshot/macos/session-direct.webp" width="32%" alt="手工 UDP 直连" /></a>
+  <a href="screenshot/macos/session-inbound.webp"><img src="screenshot/macos/session-inbound.webp" width="32%" alt="双端入站" /></a>
 </p>
-<p align="center"><sub>加入双端联测 · 等待对端加入</sub></p>
+<p align="center"><sub>等待对端加入 · 手工 UDP 直连 · 双端入站</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/session-direct.webp"><img src="screenshot/macos/session-direct.webp" width="49%" alt="手工 UDP 直连" /></a>
-  <a href="screenshot/macos/session-inbound.webp"><img src="screenshot/macos/session-inbound.webp" width="49%" alt="双端入站" /></a>
-</p>
-<p align="center"><sub>手工 UDP 直连 · 双端入站</sub></p>
-
-<p align="center">
-  <a href="screenshot/macos/session-echo.webp"><img src="screenshot/macos/session-echo.webp" width="49%" alt="受控回包探测" /></a>
+  <a href="screenshot/macos/session-echo.webp"><img src="screenshot/macos/session-echo.webp" width="32%" alt="受控回包探测" /></a>
 </p>
 <p align="center"><sub>受控回包探测</sub></p>
 
 #### 历史与报告
 
 <p align="center">
-  <a href="screenshot/macos/reports.webp"><img src="screenshot/macos/reports.webp" width="49%" alt="诊断记录" /></a>
-  <a href="screenshot/macos/report-detail.webp"><img src="screenshot/macos/report-detail.webp" width="49%" alt="报告详情与导出" /></a>
+  <a href="screenshot/macos/reports.webp"><img src="screenshot/macos/reports.webp" width="32%" alt="诊断记录" /></a>
+  <a href="screenshot/macos/report-detail.webp"><img src="screenshot/macos/report-detail.webp" width="32%" alt="报告详情与导出" /></a>
+  <a href="screenshot/macos/report-evidence.webp"><img src="screenshot/macos/report-evidence.webp" width="32%" alt="完整诊断证据" /></a>
 </p>
-<p align="center"><sub>诊断记录 · 报告详情与导出</sub></p>
+<p align="center"><sub>诊断记录 · 报告详情与导出 · 完整诊断证据</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/report-evidence.webp"><img src="screenshot/macos/report-evidence.webp" width="49%" alt="完整诊断证据" /></a>
-  <a href="screenshot/macos/report-import.webp"><img src="screenshot/macos/report-import.webp" width="49%" alt="导入已有诊断" /></a>
+  <a href="screenshot/macos/report-import.webp"><img src="screenshot/macos/report-import.webp" width="32%" alt="导入已有诊断" /></a>
 </p>
-<p align="center"><sub>完整诊断证据 · 导入已有诊断</sub></p>
+<p align="center"><sub>导入已有诊断</sub></p>
 
 #### 设置
 
 <p align="center">
-  <a href="screenshot/macos/settings.webp"><img src="screenshot/macos/settings.webp" width="49%" alt="设置与外观" /></a>
-  <a href="screenshot/macos/server-catalog.webp"><img src="screenshot/macos/server-catalog.webp" width="49%" alt="服务器目录" /></a>
+  <a href="screenshot/macos/settings.webp"><img src="screenshot/macos/settings.webp" width="32%" alt="设置与外观" /></a>
+  <a href="screenshot/macos/server-catalog.webp"><img src="screenshot/macos/server-catalog.webp" width="32%" alt="服务器目录" /></a>
+  <a href="screenshot/macos/presets.webp"><img src="screenshot/macos/presets.webp" width="32%" alt="一键检测预设" /></a>
 </p>
-<p align="center"><sub>设置与外观 · 服务器目录</sub></p>
+<p align="center"><sub>设置与外观 · 服务器目录 · 一键检测预设</sub></p>
 
 <p align="center">
-  <a href="screenshot/macos/presets.webp"><img src="screenshot/macos/presets.webp" width="49%" alt="一键检测预设" /></a>
-  <a href="screenshot/macos/permissions.webp"><img src="screenshot/macos/permissions.webp" width="49%" alt="网络与相机权限" /></a>
+  <a href="screenshot/macos/permissions.webp"><img src="screenshot/macos/permissions.webp" width="32%" alt="网络与相机权限" /></a>
 </p>
-<p align="center"><sub>一键检测预设 · 网络与相机权限</sub></p>
+<p align="center"><sub>网络与相机权限</sub></p>
 
 </details>
 
