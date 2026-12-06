@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,7 +95,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton(
+                M3EButton.filled(
                   onPressed: _running ? null : () => _run(),
                   child: Text(switch (_mode) {
                     AdvancedNetworkMode.interfaces => '读取网络接口',
@@ -114,7 +118,8 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                   ),
               ],
             ),
-            if (_running) const LinearProgressIndicator(),
+            if (_running)
+              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
             if (_error case final error?) DiagnosticError(error),
           ],
         ),

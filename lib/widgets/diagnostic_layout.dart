@@ -1,3 +1,5 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 
@@ -40,21 +42,39 @@ class DiagnosticPanel extends StatelessWidget {
   const DiagnosticPanel({
     required this.title,
     required this.children,
+    this.prominent = false,
     super.key,
   });
   final String title;
   final List<Widget> children;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
+      color: prominent ? Theme.of(context).colorScheme.primaryContainer : null,
+      shape: prominent
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(36))
+          : null,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(prominent ? 24 : 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              title,
+              style:
+                  (prominent
+                          ? Theme.of(context).textTheme.headlineMedium
+                          : Theme.of(context).textTheme.titleLarge)
+                      ?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: prominent
+                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                            : null,
+                      ),
+            ),
             const SizedBox(height: 12),
             for (final child in children)
               Padding(padding: const EdgeInsets.only(bottom: 8), child: child),
@@ -170,7 +190,7 @@ Future<void> saveDiagnostic(
           onPressed: () => Navigator.pop(context),
           child: const Text('取消'),
         ),
-        FilledButton(
+        M3EButton.filled(
           onPressed: () => Navigator.pop(context, label),
           child: const Text('保存'),
         ),

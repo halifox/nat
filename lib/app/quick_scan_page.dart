@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton, M3EButtonSize;
 import 'package:flutter/services.dart';
 
 import 'package:go_router/go_router.dart';
@@ -107,6 +111,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
       children: [
         DiagnosticPanel(
           title: '检查当前网络',
+          prominent: true,
           children: [
             Text(
               '验证 UDP 是否可达，并观察公网映射与 NAT 行为。',
@@ -116,7 +121,8 @@ class _QuickScanPageState extends State<QuickScanPage> {
               spacing: 12,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
+                M3EButton.filled(
+                  size: M3EButtonSize.lg,
                   icon: Icon(_scan.active ? Icons.timeline : Icons.play_arrow),
                   label: Text(_scan.active ? '查看进行中的检测' : '开始检测'),
                   onPressed: _scan.active && _scan.record != null
@@ -290,7 +296,7 @@ class DiagnosticRunPage extends StatelessWidget {
               title: scan.active ? '正在检测' : details['运行状态'] ?? '检测结束',
               children: [
                 if (scan.active) ...[
-                  const LinearProgressIndicator(),
+                  const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
                   if (scan.steps.isNotEmpty) Text(scan.steps.last),
                   OutlinedButton(
                     onPressed: scan.cancelled ? null : scan.cancel,
@@ -304,7 +310,7 @@ class DiagnosticRunPage extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
+                      M3EButton.filled(
                         onPressed: () async {
                           await Clipboard.setData(
                             ClipboardData(text: diagnosticSummary(record)),

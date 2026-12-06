@@ -1,3 +1,5 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/advanced/advanced_network_page.dart';
@@ -316,7 +318,7 @@ GoRouter createAppRouter() => GoRouter(
     body: DiagnosticLayout(
       children: [
         const Text('此页面已移动或地址无效。'),
-        FilledButton(
+        M3EButton.filled(
           onPressed: () => context.go('/'),
           child: const Text('返回概览'),
         ),

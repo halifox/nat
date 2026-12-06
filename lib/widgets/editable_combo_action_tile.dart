@@ -1,3 +1,5 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
@@ -67,7 +69,7 @@ class EditableComboActionTile extends HookWidget {
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton(
+                child: M3EButton.filled(
                   onPressed: onPressed,
                   child: Text(buttonText),
                 ),
@@ -82,7 +84,7 @@ class EditableComboActionTile extends HookWidget {
             children: <Widget>[
               Expanded(child: comboBox),
               const SizedBox(width: 8),
-              FilledButton(onPressed: onPressed, child: Text(buttonText)),
+              M3EButton.filled(onPressed: onPressed, child: Text(buttonText)),
             ],
           ),
         );

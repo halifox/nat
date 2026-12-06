@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
@@ -197,12 +201,13 @@ class SamplingPage extends HookWidget {
                   : (value) => family.value = value!,
             ),
             if (failure.value != null) DiagnosticError(failure.value!),
-            if (running.value) const LinearProgressIndicator(),
+            if (running.value)
+              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
             Wrap(
               spacing: 10,
               runSpacing: 8,
               children: [
-                FilledButton(
+                M3EButton.filled(
                   onPressed: running.value ? null : run,
                   child: Text(padding ? '开始阶梯测试' : '开始采样'),
                 ),

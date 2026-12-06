@@ -1,3 +1,5 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/preferences.dart';
@@ -20,7 +22,7 @@ class _SettingsPageState extends State<SettingsPage> {
     builder: (context, snapshot) => DiagnosticLayout(
       children: [
         if (snapshot.connectionState != ConnectionState.done)
-          const LinearProgressIndicator(),
+          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (snapshot.hasError) DiagnosticError('设置读取失败：${snapshot.error}'),
         if (snapshot.connectionState == ConnectionState.done &&
             !snapshot.hasError)

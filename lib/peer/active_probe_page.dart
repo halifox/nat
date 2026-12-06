@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
@@ -182,8 +186,9 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: '回包延迟（0–120 秒）'),
           ),
-          if (_busy) const LinearProgressIndicator(),
-          FilledButton(
+          if (_busy)
+            const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+          M3EButton.filled(
             onPressed: _busy ? _cancel : () => unawaited(_run()),
             child: Text(_busy ? '取消探测' : '开始探测'),
           ),

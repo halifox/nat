@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EDynamicColorHost, M3ETheme, M3EThemeData;
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/app_router.dart';
 import 'package:nat_tester/app/preferences.dart';
@@ -44,28 +46,71 @@ class _NatTesterAppState extends State<NatTesterApp> {
     super.dispose();
   }
 
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xff007c70),
+  static const _seed = Color(0xff5545a5);
+
+  ThemeData _theme(Brightness brightness, Color seed) {
+    final colors = ColorScheme.fromSeed(
+      seedColor: seed,
       brightness: brightness,
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
-    ),
-  );
+      dynamicSchemeVariant: DynamicSchemeVariant.expressive,
+    );
+    final base = ThemeData(colorScheme: colors);
+    return base.copyWith(
+      scaffoldBackgroundColor: colors.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.surface,
+        centerTitle: false,
+        titleTextStyle: base.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: colors.onSurface,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: colors.surfaceContainerLow,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colors.surfaceContainer,
+        indicatorColor: colors.secondaryContainer,
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: colors.surfaceContainerLow,
+        indicatorColor: colors.secondaryContainer,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surfaceContainerHighest,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: colors.primary, width: 2),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: AppPreferences.instance,
-    builder: (context, _) => MaterialApp.router(
-      themeMode: AppPreferences.instance.theme,
-      debugShowCheckedModeBanner: false,
-      title: 'NAT Toolbox',
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('zh'), Locale('en')],
-      routerConfig: _router,
+    builder: (context, _) => M3EDynamicColorHost(
+      builder: (light, dark) => MaterialApp.router(
+        themeMode: AppPreferences.instance.theme,
+        debugShowCheckedModeBanner: false,
+        title: 'NAT Toolbox',
+        theme: _theme(Brightness.light, light?.primary ?? _seed),
+        darkTheme: _theme(Brightness.dark, light?.primary ?? _seed),
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('zh'), Locale('en')],
+        routerConfig: _router,
+        builder: (context, child) => M3ETheme(
+          data: M3EThemeData.fromMaterial(Theme.of(context)),
+          child: child!,
+        ),
+      ),
     ),
   );
 }

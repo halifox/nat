@@ -1,3 +1,5 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/server_catalog.dart';
@@ -26,7 +28,11 @@ class ServerPicker extends StatelessWidget {
             future: loading,
             builder: (context, snapshot) {
               if (snapshot.hasError) return const Text('无法读取服务器目录。');
-              if (!snapshot.hasData) return const LinearProgressIndicator();
+              if (!snapshot.hasData) {
+                return const M3EProgressIndicator.linearWavy(
+                  semanticsLabel: '正在处理',
+                );
+              }
               final nodes =
                   snapshot.data!
                       .where((node) => kinds.contains(node.kind))

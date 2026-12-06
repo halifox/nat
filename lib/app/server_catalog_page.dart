@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,7 +98,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
         children: [
           if (snapshot.hasError) DiagnosticError('无法打开服务器目录：${snapshot.error}'),
           if (snapshot.connectionState != ConnectionState.done)
-            const LinearProgressIndicator(),
+            const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
           if (ready)
             DiagnosticPanel(
               title: '服务器目录',
@@ -103,7 +107,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    FilledButton.icon(
+                    M3EButton.filled(
                       onPressed: _writing ? null : _edit,
                       icon: const Icon(Icons.add),
                       label: const Text('添加节点'),
@@ -288,7 +292,7 @@ class _NodeEditorState extends State<_NodeEditor> {
         onPressed: () => Navigator.pop(context),
         child: const Text('取消'),
       ),
-      FilledButton(onPressed: _submit, child: const Text('保存')),
+      M3EButton.filled(onPressed: _submit, child: const Text('保存')),
     ],
   );
 }

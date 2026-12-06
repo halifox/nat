@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
@@ -223,7 +227,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
         keyboardType: TextInputType.number,
         decoration: const InputDecoration(labelText: '外部端口（留空沿用监听端口）'),
       ),
-      FilledButton(
+      M3EButton.filled(
         onPressed: _busy ? _cancel : () => unawaited(_listen()),
         child: Text(_busy ? '停止监听' : '启动监听'),
       ),
@@ -253,7 +257,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
             '传输': preview.transport.name.toUpperCase(),
             '邀请到期': preview.expiresAt.toLocal().toString(),
           }),
-        FilledButton(
+        M3EButton.filled(
           onPressed: _busy
               ? _cancel
               : preview == null
@@ -333,7 +337,8 @@ class _InboundPairPageState extends State<InboundPairPage> {
               ),
             ],
           ),
-        if (_busy) const LinearProgressIndicator(),
+        if (_busy)
+          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (_error case final String error) DiagnosticError(error),
         if (result != null)
           DiagnosticPanel(

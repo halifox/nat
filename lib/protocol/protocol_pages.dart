@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter/services.dart';
@@ -325,7 +329,7 @@ class StunToolsPage extends HookWidget {
                     ? null
                     : (value) => captureEnabled.value = value,
               ),
-            FilledButton.icon(
+            M3EButton.filled(
               onPressed: busy.value || exporting.value ? null : run,
               icon: const Icon(Icons.play_arrow),
               label: Text(busy.value ? '正在查询' : '开始查询'),
@@ -366,7 +370,8 @@ class StunToolsPage extends HookWidget {
                 ),
             ],
           ),
-        if (busy.value) const LinearProgressIndicator(),
+        if (busy.value)
+          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (results.value.isNotEmpty)
           DiagnosticPanel(
             title: '结果',
@@ -540,7 +545,7 @@ class ProtocolToolsPage extends HookWidget {
                   alignLabelWithHint: true,
                 ),
               ),
-              FilledButton(onPressed: inspect, child: const Text('解析')),
+              M3EButton.filled(onPressed: inspect, child: const Text('解析')),
             ],
           ),
         if (tool == ProtocolTool.request)
@@ -626,7 +631,7 @@ class ProtocolToolsPage extends HookWidget {
                     onPressed: busy.value ? null : generate,
                     child: const Text('离线生成'),
                   ),
-                  FilledButton(
+                  M3EButton.filled(
                     onPressed: busy.value ? null : send,
                     child: const Text('发送请求'),
                   ),
@@ -639,13 +644,14 @@ class ProtocolToolsPage extends HookWidget {
             title: '本地 UDP 回环自检',
             children: [
               const Text('在本机回环地址启动临时 STUN 响应器，验证请求、事务匹配和映射地址解析。'),
-              FilledButton(
+              M3EButton.filled(
                 onPressed: busy.value ? null : selfTest,
                 child: const Text('开始自检'),
               ),
             ],
           ),
-        if (busy.value) const LinearProgressIndicator(),
+        if (busy.value)
+          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (request.value case final packet?)
           _Evidence(title: '请求报文 Hex', contents: hexBytes(packet)),
         if (result.value case final evidence?)

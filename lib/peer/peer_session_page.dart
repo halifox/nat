@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter/services.dart';
@@ -224,8 +228,8 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
                     if (policy != null) setState(() => _policy = policy);
                   },
           ),
-        if (busy) const LinearProgressIndicator(),
-        FilledButton(
+        if (busy) const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+        M3EButton.filled(
           onPressed: busy ? () => unawaited(_controller.stop()) : _start,
           child: Text(busy ? '结束会话' : (_join ? '加入会话' : '创建会话')),
         ),

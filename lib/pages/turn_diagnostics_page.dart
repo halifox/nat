@@ -1,3 +1,7 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -190,13 +194,14 @@ class TurnDiagnosticsPage extends HookWidget {
                 ),
               ],
             ),
-            if (busy.value) const LinearProgressIndicator(),
+            if (busy.value)
+              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
             if (status.value case final message?) Text(message),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
+                M3EButton.filled(
                   onPressed: busy.value ? null : run,
                   icon: const Icon(Icons.swap_horiz),
                   label: Text(matrix ? '测试传输矩阵' : '测试 TURN 中继'),

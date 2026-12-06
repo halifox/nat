@@ -1,3 +1,7 @@
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,13 +81,14 @@ class DirectPage extends HookWidget {
             ),
             Align(
               alignment: Alignment.centerLeft,
-              child: FilledButton.tonalIcon(
+              child: M3EButton.tonal(
                 onPressed: busy.value || testing.value ? null : prepare,
                 icon: const Icon(Icons.key_outlined),
                 label: Text(active == null ? '生成测试码' : '重新生成测试码'),
               ),
             ),
-            if (busy.value || testing.value) const LinearProgressIndicator(),
+            if (busy.value || testing.value)
+              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
             if (testing.value) const Text('正在发送 UDP 测试报文，等待对方回传…'),
             if (failure.value != null) DiagnosticError(failure.value!),
             if (active != null)
@@ -122,7 +127,7 @@ class DirectPage extends HookWidget {
                     maxLength: 4096,
                     decoration: const InputDecoration(labelText: '粘贴另一台设备的测试码'),
                   ),
-                  FilledButton(
+                  M3EButton.filled(
                     onPressed: testing.value ? null : () => test(active),
                     child: const Text('开始直连测试'),
                   ),
@@ -223,11 +228,12 @@ class TurnPage extends HookWidget {
                 ),
               ],
             ),
-            if (busy.value) const LinearProgressIndicator(),
+            if (busy.value)
+              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
             if (failure.value != null) DiagnosticError(failure.value!),
             Align(
               alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
+              child: M3EButton.filled(
                 icon: const Icon(Icons.swap_horiz),
                 label: const Text('测试 TURN 中继'),
                 onPressed: busy.value

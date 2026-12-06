@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
@@ -282,7 +284,8 @@ class NatDiagnosticsPage extends HookWidget {
                     }
                   },
           ),
-          if (isLoading.value) const LinearProgressIndicator(),
+          if (isLoading.value)
+            const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
           if (result != null)
             Align(
               alignment: Alignment.centerLeft,

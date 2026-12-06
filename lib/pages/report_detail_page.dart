@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,7 +52,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             children: [
               Text('${record.network} · ${record.time.toLocal()}'),
               SelectableOutput(diagnosticSummary(record)),
-              FilledButton.icon(
+              M3EButton.filled(
                 onPressed: () => _copy(diagnosticSummary(record)),
                 icon: const Icon(Icons.copy),
                 label: const Text('复制去地址摘要'),
@@ -176,7 +178,7 @@ class _ReportImportPageState extends State<ReportImportPage> {
         title: '导入报告 JSON',
         children: [
           TextField(controller: _source, minLines: 5, maxLines: 15),
-          FilledButton(
+          M3EButton.filled(
             onPressed: _busy ? null : _import,
             child: const Text('导入报告'),
           ),

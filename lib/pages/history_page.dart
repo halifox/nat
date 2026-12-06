@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EProgressIndicator;
+import 'package:material_3_expressive/material_3_expressive.dart'
+    show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +33,7 @@ class HistoryPage extends HookWidget {
       children: [
         if (loaded.hasError) DiagnosticError('无法读取历史：${loaded.error}'),
         if (loaded.connectionState != ConnectionState.done)
-          const LinearProgressIndicator(),
+          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
         if (compare.isNotEmpty)
           DiagnosticPanel(
             title: '报告操作',
@@ -39,7 +43,7 @@ class HistoryPage extends HookWidget {
                 runSpacing: 8,
                 children: [
                   if (compare.length == 2)
-                    FilledButton.icon(
+                    M3EButton.filled(
                       icon: const Icon(Icons.compare_arrows),
                       label: const Text('对比所选报告'),
                       onPressed: () => context.push(
@@ -52,7 +56,7 @@ class HistoryPage extends HookWidget {
                         ).toString(),
                       ),
                     ),
-                  FilledButton.tonalIcon(
+                  M3EButton.tonal(
                     icon: const Icon(Icons.copy),
                     label: const Text('复制 JSON'),
                     onPressed: () async {
