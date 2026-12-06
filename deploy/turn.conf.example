@@ -10,6 +10,8 @@ listening-ip=203.0.113.20
 relay-ip=203.0.113.20
 listening-port=3478
 tls-listening-port=5349
+# Enable this on coturn releases where DTLS is opt-in.
+# dtls
 min-port=49160
 max-port=49259
 user-quota=6
