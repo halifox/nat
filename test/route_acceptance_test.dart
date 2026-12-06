@@ -78,4 +78,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TurnDiagnosticsPage), findsOneWidget);
   });
+
+  testWidgets(
+    'legacy history, server and inbound links keep their destination',
+    (tester) async {
+      final router = createAppRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      for (final (oldPath, newPath) in [
+        ('/history/import', '/reports/import'),
+        ('/history/example', '/reports/example'),
+        ('/servers', '/settings/servers'),
+        ('/tools/nat/inbound', '/sessions/inbound'),
+      ]) {
+        router.go('$oldPath?source=old');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(router.routeInformationProvider.value.uri.path, newPath);
+        expect(
+          router.routeInformationProvider.value.uri.queryParameters['source'],
+          'old',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }
