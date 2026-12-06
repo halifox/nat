@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/tool_catalog.dart';
@@ -20,12 +21,16 @@ class _CatalogPageState extends State<CatalogPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final sections = <Widget>[];
     for (final group in widget.groups.entries) {
-      if (_category != null && group.key != _category) continue;
+      if (_category != null && group.value.firstOrNull?.path != _category) {
+        continue;
+      }
       final links = group.value.where((link) {
         final text =
-            '${group.key} ${link.title} ${_descriptions[link.path] ?? ''}';
+            '${group.key} ${link.title} ${_description(l10n, link.path) ?? ''}';
         return text.toLowerCase().contains(_query);
       }).toList();
       if (links.isNotEmpty) {
@@ -35,12 +40,15 @@ class _CatalogPageState extends State<CatalogPage> {
     return DiagnosticLayout(
       children: [
         if (widget.adaptive) ...[
-          const WorkspaceHeader('诊断工具', description: '按要解决的问题选择测试。'),
+          WorkspaceHeader(
+            l10n.diagnosticTools,
+            description: l10n.diagnosticToolsHelp,
+          ),
           TextField(
-            decoration: const InputDecoration(
-              labelText: '搜索工具',
-              hintText: '例如 UDP、网关、DNS64',
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              labelText: l10n.searchTools,
+              hintText: l10n.searchToolsHint,
+              prefixIcon: const Icon(Icons.search),
             ),
             onChanged: (value) => setState(() {
               _query = value.trim().toLowerCase();
@@ -52,17 +60,20 @@ class _CatalogPageState extends State<CatalogPage> {
               spacing: 8,
               runSpacing: 4,
               children: [
-                for (final filter in [null, ...widget.groups.keys])
+                for (final filter in [null, ...widget.groups.entries])
                   FilterChip(
-                    label: Text(filter ?? '全部任务'),
-                    selected: _category == filter,
-                    onSelected: (selected) =>
-                        setState(() => _category = selected ? filter : null),
+                    label: Text(filter?.key ?? l10n.allTasks),
+                    selected: _category == filter?.value.firstOrNull?.path,
+                    onSelected: (selected) => setState(
+                      () => _category = selected
+                          ? filter?.value.firstOrNull?.path
+                          : null,
+                    ),
                   ),
               ],
             ),
         ],
-        if (sections.isEmpty) const Text('找不到匹配的工具。'),
+        if (sections.isEmpty) Text(l10n.noMatchingTools),
         if (widget.adaptive)
           for (var i = 0; i < sections.length; i += 2)
             DiagnosticColumns(children: sections.skip(i).take(2).toList())
@@ -80,6 +91,8 @@ class _ToolSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final colors = Theme.of(context).colorScheme;
     return WorkspaceSection(
       title,
@@ -91,7 +104,7 @@ class _ToolSection extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(link.icon, color: colors.primary),
                 title: Text(link.title),
-                subtitle: switch (_descriptions[link.path]) {
+                subtitle: switch (_description(l10n, link.path)) {
                   final String description => Text(description),
                   null => null,
                 },
@@ -106,24 +119,25 @@ class _ToolSection extends StatelessWidget {
   }
 }
 
-const _descriptions = {
-  '/tools/stun': '观察服务器返回的 UDP 映射，也可切换传输方式',
-  '/tools/stun/capabilities': '核对 RFC 5780 和备用端点能力',
-  '/tools/sampling': '比较多个节点或连续观测映射变化',
-  '/tools/udp-size': '寻找能够往返的报文大小',
-  '/tools/nat': '分析映射、过滤和扩展能力',
-  '/tools/nat/topology': '比较本机、网关与公网端点',
-  '/tools/nat/port-allocation': '观察外部端口是否可预测',
-  '/tools/nat/lifetime': '测量映射在无流量时的存活时间',
-  '/tools/nat/hairpin': '探测本机能否经公网映射回访',
-  '/tools/nat/port-mapping': '检查 PCP、NAT-PMP 和 UPnP IGD',
-  '/tools/paths/dual-stack': '分别验证 IPv4、IPv6 及 DNS64／NAT64',
-  '/network': '查看网络接口和本机地址',
-  '/tools/turn': '检查分配与中继数据交换',
-  '/tools/turn/transports': '对比 UDP、TCP、TLS 和 DTLS',
-  '/tools/turn/lifecycle': '观察分配、权限和通道的生命周期',
-  '/tools/turn/loopback': '用匹配的回包验证 UDP 中继',
-  '/tools/protocol/inspect': '离线解码 Hex 或 Base64',
-  '/tools/protocol/request': '构造、发送并检查 Binding 请求',
-  '/tools/protocol/self-test': '在本机运行 UDP 回环自检',
+String? _description(AppLocalizations l10n, String path) => switch (path) {
+  '/tools/stun' => l10n.stunCatalogDetail,
+  '/tools/stun/capabilities' => l10n.stunCapabilitiesCatalogDetail,
+  '/tools/sampling' => l10n.samplingCatalogDetail,
+  '/tools/udp-size' => l10n.udpSizeCatalogDetail,
+  '/tools/nat' => l10n.natCatalogDetail,
+  '/tools/nat/topology' => l10n.topologyCatalogDetail,
+  '/tools/nat/port-allocation' => l10n.portAllocationCatalogDetail,
+  '/tools/nat/lifetime' => l10n.lifetimeCatalogDetail,
+  '/tools/nat/hairpin' => l10n.hairpinCatalogDetail,
+  '/tools/nat/port-mapping' => l10n.gatewayCatalogDetail,
+  '/tools/paths/dual-stack' => l10n.dualStackCatalogDetail,
+  '/network' => l10n.interfacesCatalogDetail,
+  '/tools/turn' => l10n.turnCatalogDetail,
+  '/tools/turn/transports' => l10n.turnMatrixCatalogDetail,
+  '/tools/turn/lifecycle' => l10n.turnLifecycleCatalogDetail,
+  '/tools/turn/loopback' => l10n.turnLoopbackCatalogDetail,
+  '/tools/protocol/inspect' => l10n.inspectCatalogDetail,
+  '/tools/protocol/request' => l10n.requestCatalogDetail,
+  '/tools/protocol/self-test' => l10n.selfTestCatalogDetail,
+  _ => null,
 };

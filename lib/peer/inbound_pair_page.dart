@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -21,6 +22,8 @@ class InboundPairPage extends StatefulWidget {
 }
 
 class _InboundPairPageState extends State<InboundPairPage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   final _bindAddress = TextEditingController();
   final _bindPort = TextEditingController(text: '0');
   final _externalAddress = TextEditingController();
@@ -73,7 +76,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
               (externalPort == null ||
                   externalPort < 1 ||
                   externalPort > 65535))) {
-        throw const FormatException('请检查本地 IP、监听端口和外部端口。');
+        throw FormatException(l10n.checkInboundPorts);
       }
       final address = InboundInvite.parseAdvertisedAddress(
         _externalAddress.text,
@@ -96,7 +99,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
         setState(() {
           _result = result;
           if (result == null) {
-            _error = '邀请已过期。这段时间内未收到匹配的验证请求。';
+            _error = l10n.inboundInviteExpired;
           }
         });
       }
@@ -145,7 +148,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
       if (_isCurrent(operation)) {
         setState(() {
           _result = result;
-          if (result == null) _error = '未收到与邀请及本次请求匹配的回执。';
+          if (result == null) _error = l10n.inboundReceiptMissing;
         });
       }
     } catch (failure) {
@@ -170,7 +173,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
     _release();
     setState(() {
       _busy = false;
-      _error = '测试已取消。';
+      _error = l10n.inboundCancelled;
     });
   }
 
@@ -186,13 +189,13 @@ class _InboundPairPageState extends State<InboundPairPage> {
   }
 
   Widget _listenerFields() => DiagnosticPanel(
-    title: '监听设备',
+    title: l10n.listeningDevice,
     children: [
-      const Text('在被测设备上启动监听。若使用网关端口映射，请填写已配置的外部 IP 和端口，并在另一网络验证。'),
+      Text(l10n.inboundListenerHelp),
       DropdownButtonFormField<ProbeTransport>(
         isExpanded: true,
         initialValue: _transport,
-        decoration: const InputDecoration(labelText: '传输方式'),
+        decoration: InputDecoration(labelText: l10n.transport),
         items: [
           for (final transport in ProbeTransport.values)
             DropdownMenuItem(
@@ -209,28 +212,28 @@ class _InboundPairPageState extends State<InboundPairPage> {
       TextField(
         controller: _bindAddress,
         enabled: !_busy,
-        decoration: const InputDecoration(labelText: '本地监听 IP（留空使用通配地址）'),
+        decoration: InputDecoration(labelText: l10n.listenerIpWildcard),
       ),
       TextField(
         controller: _bindPort,
         enabled: !_busy,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: '本地监听端口（0 为自动）'),
+        decoration: InputDecoration(labelText: l10n.listenerPortAuto),
       ),
       TextField(
         controller: _externalAddress,
         enabled: !_busy,
-        decoration: const InputDecoration(labelText: '对端访问的 IPv4 或 IPv6 地址'),
+        decoration: InputDecoration(labelText: l10n.peerReachableIp),
       ),
       TextField(
         controller: _externalPort,
         enabled: !_busy,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: '外部端口（留空沿用监听端口）'),
+        decoration: InputDecoration(labelText: l10n.externalPortDefault),
       ),
       M3EButton.filled(
         onPressed: _busy ? _cancel : () => unawaited(_listen()),
-        child: Text(_busy ? '停止监听' : '启动监听'),
+        child: Text(_busy ? l10n.stopListening : l10n.startListening),
       ),
     ],
   );
@@ -238,14 +241,14 @@ class _InboundPairPageState extends State<InboundPairPage> {
   Widget _joiningFields() {
     final preview = _verifiedInvite;
     return DiagnosticPanel(
-      title: '验证设备',
+      title: l10n.verifyingDevice,
       children: [
-        const Text('粘贴监听设备发来的邀请码，核对端点后发起一次验证。'),
+        Text(l10n.inboundVerifierHelp),
         TextField(
           controller: _invite,
           enabled: !_busy,
           autocorrect: false,
-          decoration: const InputDecoration(labelText: '入站邀请码'),
+          decoration: InputDecoration(labelText: l10n.inboundInvite),
           onChanged: (_) => setState(() {
             _verifiedInvite = null;
             _result = null;
@@ -254,9 +257,9 @@ class _InboundPairPageState extends State<InboundPairPage> {
         ),
         if (preview != null)
           DiagnosticValues({
-            '目标端点': preview.endpoint,
-            '传输': preview.transport.name.toUpperCase(),
-            '邀请到期': preview.expiresAt.toLocal().toString(),
+            l10n.targetEndpoint: preview.endpoint,
+            l10n.transport: preview.transport.name.toUpperCase(),
+            l10n.inviteExpiresAt: preview.expiresAt.toLocal().toString(),
           }),
         M3EButton.filled(
           onPressed: _busy
@@ -266,10 +269,10 @@ class _InboundPairPageState extends State<InboundPairPage> {
               : () => unawaited(_connect(preview)),
           child: Text(
             _busy
-                ? '取消验证'
+                ? l10n.cancelVerification
                 : preview == null
-                ? '解析邀请码'
-                : '验证入站连接',
+                ? l10n.parseInviteCode
+                : l10n.verifyInboundConnection,
           ),
         ),
       ],
@@ -281,7 +284,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
     if (mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('已复制入站邀请码')));
+      ).showSnackBar(SnackBar(content: Text(l10n.inboundInviteCopied)));
     }
   }
 
@@ -290,27 +293,25 @@ class _InboundPairPageState extends State<InboundPairPage> {
     final listener = _listener;
     final result = _result;
     final resultValues = <String, Object?>{
-      '角色': _joining ? '验证设备' : '监听设备',
-      '传输': (_joining ? _verifiedInvite?.transport : listener?.invite.transport)
-          ?.name
-          .toUpperCase(),
-      '本地监听地址': listener?.localEndpoint,
-      '邀请目标端点': (listener?.invite ?? _verifiedInvite)?.endpoint,
-      '观测到的对端': result?.endpoint,
-      '验证时间': result?.at.toLocal().toString(),
-      '连接与验证耗时': switch (result?.elapsed) {
-        final Duration value => '${value.inMilliseconds} ms',
-        _ => null,
-      },
-      '结果': _joining ? '收到匹配的独立连接回执' : '收到匹配的请求并发送回执',
+      'role': _joining ? 'verifier' : 'listener',
+      'transport':
+          (_joining ? _verifiedInvite?.transport : listener?.invite.transport)
+              ?.name
+              .toUpperCase(),
+      'localEndpoint': listener?.localEndpoint,
+      'targetEndpoint': (listener?.invite ?? _verifiedInvite)?.endpoint,
+      'peerEndpoint': result?.endpoint,
+      'verifiedAt': result?.at.toUtc().toIso8601String(),
+      'elapsedMs': result?.elapsed?.inMilliseconds,
+      'status': _joining ? 'receiptVerified' : 'requestVerified',
     };
     return WorkspacePanes(
       primary: [
-        const WorkspaceHeader('双端入站', description: '选择本机角色，用一次性邀请验证入站。'),
+        WorkspaceHeader(l10n.inboundPair, description: l10n.inboundPairHelp),
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('监听设备')),
-            ButtonSegment(value: true, label: Text('验证设备')),
+          segments: [
+            ButtonSegment(value: false, label: Text(l10n.listeningDevice)),
+            ButtonSegment(value: true, label: Text(l10n.verifyingDevice)),
           ],
           selected: {_joining},
           onSelectionChanged: _busy
@@ -325,34 +326,47 @@ class _InboundPairPageState extends State<InboundPairPage> {
         ),
         if (_joining) _joiningFields() else _listenerFields(),
       ],
-      emptySupporting: '开始后在此查看等待状态、结果与证据。',
+      emptySupporting: l10n.probeResultsPlaceholder,
       supporting: [
         if (_busy && listener != null)
           DiagnosticPanel(
-            title: '等待独立入站验证',
+            title: l10n.waitingForInboundVerification,
             children: [
               DiagnosticValues({
-                '实际监听': listener.localEndpoint,
-                '邀请端点': listener.invite.endpoint,
-                '剩余有效期': '$_remaining 秒',
+                l10n.actualListeningEndpoint: listener.localEndpoint,
+                l10n.inviteEndpoint: listener.invite.endpoint,
+                l10n.inviteRemaining: '$_remaining s',
               }),
               OutlinedButton(
                 onPressed: () => unawaited(_copyInvite(listener)),
-                child: const Text('复制一次性邀请码'),
+                child: Text(l10n.copyOneTimeInvite),
               ),
             ],
           ),
-        if (_busy) const WorkspaceProgress(label: '正在处理'),
+        if (_busy) WorkspaceProgress(label: l10n.working),
         if (_error case final String error) DiagnosticError(error),
         if (result != null)
           DiagnosticPanel(
-            title: '入站验证证据',
+            title: l10n.inboundEvidence,
             children: [
-              DiagnosticValues(resultValues),
+              DiagnosticValues({
+                l10n.peerRole: _joining
+                    ? l10n.verifyingDevice
+                    : l10n.listeningDevice,
+                l10n.transport: resultValues['transport'],
+                l10n.listeningEndpoint: resultValues['localEndpoint'],
+                l10n.targetEndpoint: resultValues['targetEndpoint'],
+                l10n.observedPeer: resultValues['peerEndpoint'],
+                l10n.verifiedAt: resultValues['verifiedAt'],
+                l10n.inboundElapsed: resultValues['elapsedMs'],
+                l10n.status: _joining
+                    ? l10n.matchingReceipt
+                    : l10n.matchingRequest,
+              }),
               OutlinedButton(
                 onPressed: () =>
-                    saveDiagnostic(context, '双端入站验证', resultValues),
-                child: const Text('保存结果'),
+                    saveDiagnostic(context, 'inboundPair', resultValues),
+                child: Text(l10n.saveResult),
               ),
             ],
           ),

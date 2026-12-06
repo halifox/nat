@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -52,7 +53,7 @@ class SignalingException implements Exception {
   final String code;
 
   @override
-  String toString() => '信令服务 HTTP $statusCode（$code）';
+  String toString() => diagnosticToken('signalingHttpError', [statusCode.toString(), code]);
 }
 
 class SignalingClient {
@@ -66,7 +67,7 @@ class SignalingClient {
         _base.hasQuery ||
         _base.hasFragment ||
         _base.userInfo.isNotEmpty) {
-      throw const FormatException('请输入 HTTPS 服务地址，本机调试支持 HTTP。');
+      throw const FormatException('diagnostic.signalingHttpsRequired');
     }
     _client.connectionTimeout = const Duration(seconds: 8);
   }
@@ -179,7 +180,7 @@ class SignalingClient {
       final data = <int>[];
       await for (final chunk in response) {
         if (data.length + chunk.length > 128 * 1024) {
-          throw const FormatException('信令响应过大。');
+          throw const FormatException('diagnostic.signalingResponseTooLarge');
         }
         data.addAll(chunk);
       }

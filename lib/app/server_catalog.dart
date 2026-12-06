@@ -48,7 +48,7 @@ class ServerNode {
         node.address.substring(uri.scheme.length + 1).trim().isEmpty ||
         uri.userInfo.isNotEmpty ||
         node.address.contains('@')) {
-      throw const FormatException('请填写有效的名称和地址，地址中不能包含凭据。');
+      throw const FormatException('diagnostic.invalidServerEntry');
     }
     return node;
   }

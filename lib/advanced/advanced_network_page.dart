@@ -1,3 +1,6 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'gateway_trial.dart';
 import 'package:nat_tester/widgets/workspace_header.dart';
 import 'dart:async';
@@ -86,26 +89,36 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final result = _result;
     return WorkspacePanes(
-      emptySupporting: '运行后在此查看结果与证据。',
+      emptySupporting: l10n.runForEvidence,
       primary: [
         WorkspaceHeader(
-          _mode.label,
+          switch (_mode) {
+            AdvancedNetworkMode.interfaces => l10n.networkInterfaces,
+            AdvancedNetworkMode.dualStack => l10n.dualStackAndTranslation,
+            AdvancedNetworkMode.topology => l10n.natTopology,
+            AdvancedNetworkMode.portAllocation => l10n.portAllocation,
+            AdvancedNetworkMode.lifetime => l10n.udpMappingLifetime,
+            AdvancedNetworkMode.hairpin => l10n.natHairpin,
+            AdvancedNetworkMode.gatewayMapping => l10n.gatewayTemporaryMapping,
+          },
           description: switch (_mode) {
-            AdvancedNetworkMode.interfaces => '查看本机接口的地址和类型。',
-            AdvancedNetworkMode.dualStack => '分别观察双栈、DNS64 合成和 NAT64 可达性。',
-            AdvancedNetworkMode.topology => '比较不同观测点的端口和地址。',
-            AdvancedNetworkMode.portAllocation => '观察多次请求分配的外部端口。',
-            AdvancedNetworkMode.lifetime => '在一段空闲时间后检查映射是否仍有效。',
-            AdvancedNetworkMode.hairpin => '使用公网映射地址尝试返回本机。',
-            AdvancedNetworkMode.gatewayMapping => '检查网关协议或申请可释放的短时映射。',
+            AdvancedNetworkMode.interfaces => l10n.interfaceDescription,
+            AdvancedNetworkMode.dualStack => l10n.dualStackDescription,
+            AdvancedNetworkMode.topology => l10n.topologyDescription,
+            AdvancedNetworkMode.portAllocation =>
+              l10n.portAllocationDescription,
+            AdvancedNetworkMode.lifetime => l10n.lifetimeDescription,
+            AdvancedNetworkMode.hairpin => l10n.hairpinDescription,
+            AdvancedNetworkMode.gatewayMapping => l10n.gatewayDescription,
           },
         ),
         DiagnosticPanel(
-          title: '测试配置',
+          title: l10n.testConfiguration,
           children: [
-            ..._controls(),
+            ..._controls(l10n),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -113,15 +126,17 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                 M3EButton.filled(
                   onPressed: _running ? null : () => _run(),
                   child: Text(switch (_mode) {
-                    AdvancedNetworkMode.interfaces => '读取网络接口',
-                    AdvancedNetworkMode.gatewayMapping => '申请 30 秒临时映射',
-                    _ => '开始检测',
+                    AdvancedNetworkMode.interfaces =>
+                      l10n.readNetworkInterfaces,
+                    AdvancedNetworkMode.gatewayMapping =>
+                      l10n.requestTemporaryMapping,
+                    _ => l10n.startTest,
                   }),
                 ),
                 if (_mode == AdvancedNetworkMode.gatewayMapping)
                   M3EButton.outlined(
                     onPressed: _running ? null : () => _run(gatewayCheck: true),
-                    child: const Text('检查协议支持'),
+                    child: Text(l10n.checkProtocolSupport),
                   ),
                 if (_running && _activeStop != null)
                   M3EButton.outlined(
@@ -129,11 +144,11 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                       final stop = _activeStop;
                       if (stop != null && !stop.isCompleted) stop.complete();
                     },
-                    child: const Text('结束并撤销映射'),
+                    child: Text(l10n.stopAndRemoveMapping),
                   ),
               ],
             ),
-            if (_running) const WorkspaceProgress(label: '正在处理'),
+            if (_running) WorkspaceProgress(label: l10n.working),
             if (_error case final error?) DiagnosticError(error),
           ],
         ),
@@ -141,16 +156,27 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
       supporting: [
         if (result != null)
           DiagnosticPanel(
-            title: '观测结果',
+            title: l10n.observations,
             children: [
               DiagnosticValues({
                 for (final entry in result.entries)
                   if (entry.value is! List && entry.value is! Map)
-                    entry.key: entry.value,
+                    switch (entry.key) {
+                      'startedAt' => l10n.startedAt,
+                      'finishedAt' => l10n.finishedAt,
+                      'interfaceAddressesChanged' =>
+                        l10n.interfaceSnapshotChanged,
+                      _ => _advancedField(l10n, entry.key),
+                    }: _advancedValue(
+                      l10n,
+                      entry.value,
+                    ),
+                if (result['interfaceAddressesChanged'] == true)
+                  l10n.interpretationLimit: l10n.interfaceChangeNotice,
               }),
               ExpansionTile(
                 initiallyExpanded: _mode == AdvancedNetworkMode.interfaces,
-                title: const Text('完整测试证据'),
+                title: Text(l10n.fullEvidence),
                 maintainState: true,
                 children: [
                   SelectableOutput(
@@ -170,38 +196,48 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                       : () async {
                           setState(() => _saving = true);
                           try {
-                            await saveDiagnostic(context, _mode.label, result);
+                            await saveDiagnostic(
+                              context,
+                              'advanced.${_mode.name}',
+                              result,
+                            );
                           } finally {
                             if (mounted) setState(() => _saving = false);
                           }
                         },
                   icon: const Icon(Icons.save_outlined),
-                  label: const Text('保存到历史'),
+                  label: Text(l10n.saveToHistory),
                 ),
               ),
             ],
           ),
         if (_logs.isNotEmpty)
           DiagnosticPanel(
-            title: '事件记录',
-            children: [SelectableOutput(_logs.join('\n'))],
+            title: l10n.eventLog,
+            children: [
+              SelectableOutput(
+                _logs
+                    .map((entry) => diagnosticEvidenceLabel(l10n, entry))
+                    .join('\n'),
+              ),
+            ],
           ),
       ],
     );
   }
 
-  List<Widget> _controls() {
+  List<Widget> _controls(AppLocalizations l10n) {
     if (_mode == AdvancedNetworkMode.interfaces) {
-      return const [Text('读取本机接口名称、序号以及 IPv4／IPv6 地址。连续读取可比对可观察的地址变化。')];
+      return [Text(l10n.interfaceInstructions)];
     }
     if (_mode == AdvancedNetworkMode.gatewayMapping) {
       return [
-        _field(_gateway, '本地网关 IPv4'),
-        _field(_source, '本地接口 IPv4'),
+        _field(_gateway, l10n.localGatewayIpv4),
+        _field(_source, l10n.localInterfaceIpv4),
         DropdownButtonFormField<GatewayProtocol>(
           isExpanded: true,
           initialValue: _gatewayProtocol,
-          decoration: const InputDecoration(labelText: '网关协议'),
+          decoration: InputDecoration(labelText: l10n.gatewayProtocol),
           onChanged: _running
               ? null
               : (value) => setState(() => _gatewayProtocol = value!),
@@ -220,7 +256,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         DropdownButtonFormField<MappedTransport>(
           isExpanded: true,
           initialValue: _transport,
-          decoration: const InputDecoration(labelText: '应用监听协议'),
+          decoration: InputDecoration(labelText: l10n.listenerProtocol),
           onChanged: _running
               ? null
               : (value) => setState(() => _transport = value!),
@@ -232,26 +268,26 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
               ),
           ],
         ),
-        const Text('应用在随机端口临时监听，15 秒后尝试撤销。网关分配结果与外部客户端能否连接分别判定。'),
+        Text(l10n.gatewayTrialInstructions),
       ];
     }
     return [
       _field(
         _server,
-        'UDP STUN 服务器',
+        l10n.udpStunServer,
         nodes: {NodeKind.stun, NodeKind.behavior},
       ),
       if (_mode == AdvancedNetworkMode.dualStack)
-        _field(_alternate, '仅发布 A 记录的受控 STUN 主机（可选）'),
+        _field(_alternate, l10n.aOnlyStunHost),
       if (_mode == AdvancedNetworkMode.portAllocation)
-        _field(_alternate, '第二个同地址族 STUN 节点'),
+        _field(_alternate, l10n.secondStunServer),
       if (_mode != AdvancedNetworkMode.dualStack) ...[
-        _field(_source, '本地源 IP（可选）'),
+        _field(_source, l10n.localSourceIp),
         if (_mode != AdvancedNetworkMode.topology) ...[
           DropdownButtonFormField<InternetAddressType>(
             isExpanded: true,
             initialValue: _family,
-            decoration: const InputDecoration(labelText: '地址族'),
+            decoration: InputDecoration(labelText: l10n.addressFamily),
             onChanged: _running
                 ? null
                 : (value) => setState(() => _family = value!),
@@ -264,25 +300,26 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                 DropdownMenuItem(
                   value: family,
                   child: Text(
-                    family == InternetAddressType.any ? '自动' : family.name,
+                    family == InternetAddressType.any
+                        ? l10n.automatic
+                        : family.name,
                   ),
                 ),
             ],
           ),
-          _field(_port, '本地 UDP 端口（0 为随机）', number: true),
+          _field(_port, l10n.localUdpPort, number: true),
         ],
       ],
       if (_mode == AdvancedNetworkMode.topology) ...[
-        _field(_gateway, '本地网关 IPv4（可选，通过 NAT-PMP 查询）'),
-        _field(_wan, '网关 WAN 地址（可选，手工观测值）'),
-        _field(_https, 'HTTPS 公网地址服务 URL（可选，需要返回纯文本 IP）'),
+        _field(_gateway, l10n.gatewayNatPmp),
+        _field(_wan, l10n.gatewayWanAddress),
+        _field(_https, l10n.publicIpService),
       ],
       if (_mode == AdvancedNetworkMode.lifetime) ...[
-        _field(_limit, '最长空闲测试秒数（1–120）', number: true),
-        const Text('需要支持 RESPONSE-PORT 的节点。一个任务包含多个空闲样本，运行总时间可能超过单次空闲上限。'),
+        _field(_limit, l10n.maxIdleTestSeconds, number: true),
+        Text(l10n.lifetimeInstructions),
       ],
-      if (_mode == AdvancedNetworkMode.hairpin)
-        const Text('尝试通过公网映射在两个本机 UDP 套接字间传递匹配报文。单向无响应时再验证双向回环。'),
+      if (_mode == AdvancedNetworkMode.hairpin) Text(l10n.hairpinInstructions),
     ];
   }
 
@@ -336,7 +373,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
             final changed = await interfaceChangedSince(before);
             if (changed == true && timer.isActive) {
               changedDuringRun = true;
-              _log('运行期间观察到接口或地址变化。');
+              _log('diagnostic.interfacesChangedDuringRun');
             }
           } finally {
             checkingInterfaces = false;
@@ -356,10 +393,9 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         _before = before;
         _result = {
           ...values,
-          '开始时间': startedAt.toIso8601String(),
-          '结束时间': DateTime.now().toIso8601String(),
-          '接口地址在对照快照中变化': changed,
-          if (changed == true) '解释限制': '观察到接口或地址变化，请在稳定网络下复测。',
+          'startedAt': startedAt.toIso8601String(),
+          'finishedAt': DateTime.now().toIso8601String(),
+          'interfaceAddressesChanged': changed,
         };
       });
     } on Object catch (error) {
@@ -387,7 +423,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         );
       case AdvancedNetworkMode.portAllocation:
         if (_alternate.text.trim().isEmpty) {
-          throw const FormatException('请填写第二个 STUN 节点。');
+          throw const FormatException('diagnostic.secondStunServerRequired');
         }
         return comparePortAllocation(
           first: _server.text,
@@ -418,7 +454,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
             !interfaces.any(
               (interface) => interface.addresses.contains(source),
             )) {
-          throw const FormatException('请填写本地网关以及当前设备确实持有的 IPv4 地址。');
+          throw const FormatException('diagnostic.gatewayAndLocalIpv4Required');
         }
         if (gatewayCheck) return _checkGateway(gateway, source);
         return _gatewayTrial(gateway, source);
@@ -432,7 +468,10 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
     final limit = lifetime
         ? Duration(
             seconds: RangeError.checkValueInInterval(
-              ValueFormatters.parseInt(_limit.text, fieldName: '最长空闲秒数'),
+              ValueFormatters.parseInt(
+                _limit.text,
+                fieldName: 'diagnostic.maxIdleSeconds',
+              ),
               1,
               120,
             ),
@@ -458,21 +497,20 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
               : NatProbeScope.hairpin,
         );
     return {
-      '节点': report.serverEndpoint,
-      '本地端点': report.localAddress,
-      '外部端点': report.mappedAddress,
+      'serverEndpoint': report.serverEndpoint,
+      'localEndpoint': report.localAddress,
+      'mappedEndpoint': report.mappedAddress,
       if (lifetime) ...{
-        '确认可保持的空闲秒数': report.bindingLifetimeEstimate?.inMilliseconds == null
+        'confirmedIdleSeconds':
+            report.bindingLifetimeEstimate?.inMilliseconds == null
             ? null
             : report.bindingLifetimeEstimate!.inMilliseconds / 1000,
-        '最长空闲测试秒数': limit.inSeconds,
-        'RESPONSE-PORT': ValueFormatters.formatEnum(
-          report.serverCapabilities.responsePort,
-        ),
+        'maxIdleSeconds': limit.inSeconds,
+        'RESPONSE-PORT': report.serverCapabilities.responsePort.name,
       } else
-        '同机双 socket 回环': ValueFormatters.formatEnum(report.hairpinning),
-      '观测': report.warnings,
-      '证据日志': List<String>.of(_logs),
+        'localHairpin': report.hairpinning.name,
+      'observations': report.warnings,
+      'evidenceLog': List<String>.of(_logs),
     };
   }
 
@@ -483,7 +521,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
     final evidence = switch (_gatewayProtocol) {
       GatewayProtocol.pcp => await () async {
         await checkPcpGateway(gateway, source);
-        return '网关接受 PCP ANNOUNCE';
+        return 'pcpAnnounceAccepted';
       }(),
       GatewayProtocol.natPmp => (await natPmpExternalAddress(
         gateway,
@@ -498,9 +536,9 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
       }(),
     };
     return {
-      '网关': gateway.address,
-      '协议': _gatewayProtocol.name,
-      '响应证据': evidence,
+      'gateway': gateway.address,
+      'protocol': _gatewayProtocol.name,
+      'responseEvidence': evidence,
     };
   }
 
@@ -526,7 +564,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
   }
 
   int _sourcePort() => RangeError.checkValueInInterval(
-    ValueFormatters.parseInt(_port.text, fieldName: '本地 UDP 端口'),
+    ValueFormatters.parseInt(_port.text, fieldName: 'diagnostic.localUdpPort'),
     0,
     65535,
   );
@@ -534,7 +572,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
   InternetAddress? _parseAddress(String value) {
     if (value.trim().isEmpty) return null;
     return InternetAddress.tryParse(value.trim()) ??
-        (throw FormatException('无效的 IP 地址：$value'));
+        (throw FormatException(diagnosticToken('invalidIpAddress', [value])));
   }
 
   void _log(String message) {
@@ -545,3 +583,69 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
     });
   }
 }
+
+String _advancedField(AppLocalizations l10n, String key) => switch (key) {
+  'nat64UdpControl' => l10n.nat64UdpControl,
+  'localPort' => l10n.localPort,
+  'synthesizedPrefixes' => l10n.synthesizedPrefixes,
+  'conclusion' => l10n.conclusion,
+  'details' => l10n.details,
+  'localUdpPort' => l10n.localUdpPort,
+  'explicitSource' => l10n.explicitSource,
+  'firstExternalPortPreserved' => l10n.firstExternalPortPreserved,
+  'samples' => l10n.samples,
+  'localEndpoint' => l10n.localEndpoint,
+  'stunEndpoint' => l10n.stunEndpoint,
+  'stunMappedEndpoint' => l10n.stunMappedEndpoint,
+  'gatewayWan' => l10n.gatewayWan,
+  'wanSource' => l10n.wanSource,
+  'wanQueryError' => l10n.wanQueryError,
+  'independentHttpsObservation' => l10n.independentHttpsObservation,
+  'gateway' => l10n.gateway,
+  'protocol' => l10n.protocol,
+  'transport' => l10n.transport,
+  'externalAddress' => l10n.externalAddress,
+  'mappedPort' => l10n.mappedPort,
+  'listeningPort' => l10n.listeningPort,
+  'leaseSeconds' => l10n.leaseSeconds,
+  'externalReachability' => l10n.externalReachability,
+  'cleanup' => l10n.cleanup,
+  'serverEndpoint' => l10n.serverEndpoint,
+  'mappedEndpoint' => l10n.mappedEndpoint,
+  'confirmedIdleSeconds' => l10n.confirmedIdleSeconds,
+  'maxIdleSeconds' => l10n.maxIdleSeconds,
+  'localHairpin' => l10n.localHairpin,
+  'observations' => l10n.observations,
+  'evidenceLog' => l10n.evidenceLog,
+  'responseEvidence' => l10n.responseEvidence,
+  _ => key,
+};
+
+Object? _advancedValue(AppLocalizations l10n, Object? value) => switch (value) {
+  'noDns64Pair' => l10n.noDns64Pair,
+  'dns64Observed' => l10n.dns64Observed,
+  'dns64Inconclusive' => l10n.dns64Inconclusive,
+  'requiresAOnlyStun' => l10n.requiresAOnlyStun,
+  'noMatchingSynthesizedIpv6' => l10n.noMatchingSynthesizedIpv6,
+  'insufficientMappingReplies' => l10n.insufficientMappingReplies,
+  'sameStunDestination' => l10n.sameStunDestination,
+  'unstableMapping' => l10n.unstableMapping,
+  'endpointDependentMapping' => l10n.endpointDependentMapping,
+  'sameMappingForDestinations' => l10n.sameMappingForDestinations,
+  'manualInput' => l10n.manualInput,
+  'gatewayNatPmpSource' => l10n.gatewayNatPmpSource,
+  'missingGatewayWan' => l10n.missingGatewayWan,
+  'missingStunMapping' => l10n.missingStunMapping,
+  'wanAndStunFamilyMismatch' => l10n.wanAndStunFamilyMismatch,
+  'gatewayMatchesStun' => l10n.gatewayMatchesStun,
+  'cgnatEvidence' => l10n.cgnatEvidence,
+  'upstreamNatEvidence' => l10n.upstreamNatEvidence,
+  'wanAndStunDiffer' => l10n.wanAndStunDiffer,
+  'invalidHttpsObservationUrl' => l10n.invalidHttpsObservationUrl,
+  'httpsAddressNotPlainIp' => l10n.httpsAddressNotPlainIp,
+  'leaseOnly' => l10n.leaseOnly,
+  'gatewayCleanupConfirmed' => l10n.gatewayCleanupConfirmed,
+  'pcpAnnounceAccepted' => l10n.pcpAnnounceAccepted,
+  final String text => localizeDiagnosticText(l10n, text),
+  _ => value,
+};

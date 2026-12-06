@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:duo_kit/duo_kit.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:go_router/go_router.dart';
@@ -19,20 +20,24 @@ class ServerPicker extends StatelessWidget {
   final ValueChanged<String>? onSelected;
 
   Future<void> _select(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+
     final loading = const ServerCatalog().load();
     final picked = await showDialog<ServerNode>(
       context: context,
       anchorPoint: FoldAnchor.controls.resolvePoint(context),
       builder: (dialog) => AlertDialog(
-        title: const Text('从服务器目录选择'),
+        title: Text(l10n.chooseFromServerDirectory),
         content: SizedBox(
           width: 440,
           child: FutureBuilder<List<ServerNode>>(
             future: loading,
             builder: (context, snapshot) {
-              if (snapshot.hasError) return const Text('无法读取服务器目录。');
+              if (snapshot.hasError) {
+                return Text(l10n.serverDirectoryUnavailable);
+              }
               if (!snapshot.hasData) {
-                return const WorkspaceProgress(label: '正在处理');
+                return WorkspaceProgress(label: l10n.working);
               }
               final nodes =
                   snapshot.data!
@@ -45,7 +50,7 @@ class ServerPicker extends StatelessWidget {
                           ? -1
                           : 1,
                     );
-              if (nodes.isEmpty) return const Text('目录中没有适用于此任务的节点。');
+              if (nodes.isEmpty) return Text(l10n.noApplicableServers);
               return SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -68,11 +73,11 @@ class ServerPicker extends StatelessWidget {
               Navigator.pop(dialog);
               if (context.mounted) context.push('/settings/servers');
             },
-            child: const Text('管理目录'),
+            child: Text(l10n.manageServerDirectory),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('取消'),
+            child: Text(l10n.cancel),
           ),
         ],
       ),
@@ -88,9 +93,12 @@ class ServerPicker extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: '从服务器目录选择',
-    icon: const Icon(Icons.dns_outlined),
-    onPressed: enabled ? () => _select(context) : null,
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return IconButton(
+      tooltip: l10n.chooseFromServerDirectory,
+      icon: const Icon(Icons.dns_outlined),
+      onPressed: enabled ? () => _select(context) : null,
+    );
+  }
 }

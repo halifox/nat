@@ -1,3 +1,5 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:duo_kit/duo_kit.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
@@ -178,7 +180,7 @@ class DiagnosticError extends StatelessWidget {
   final String message;
   @override
   Widget build(BuildContext context) => SelectableOutput(
-    message,
+    localizeDiagnosticText(AppLocalizations.of(context)!, message),
     style: TextStyle(color: Theme.of(context).colorScheme.error),
   );
 }
@@ -188,18 +190,19 @@ Future<void> saveDiagnostic(
   String title,
   Map<String, Object?> values,
 ) async {
+  final l10n = AppLocalizations.of(context)!;
   var label = '';
   final selected = await showDialog<String>(
     context: context,
     anchorPoint: FoldAnchor.controls.resolvePoint(context),
     builder: (context) => AlertDialog(
-      title: const Text('保存诊断结果'),
+      title: Text(l10n.saveDiagnosticResult),
       content: TextField(
         autofocus: true,
         maxLength: 60,
-        decoration: const InputDecoration(
-          labelText: '网络或场景名称',
-          hintText: '例如 家中 Wi‑Fi',
+        decoration: InputDecoration(
+          labelText: l10n.networkOrScenario,
+          hintText: l10n.networkNameExample,
         ),
         onChanged: (value) => label = value.trim(),
         onSubmitted: (_) => Navigator.pop(context, label),
@@ -207,11 +210,11 @@ Future<void> saveDiagnostic(
       actions: [
         M3EButton.text(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(l10n.cancel),
         ),
         M3EButton.filled(
           onPressed: () => Navigator.pop(context, label),
-          child: const Text('保存'),
+          child: Text(l10n.save),
         ),
       ],
     ),
@@ -219,23 +222,18 @@ Future<void> saveDiagnostic(
   if (selected == null || !context.mounted) return;
   try {
     await DiagnosticHistory.instance.add(
-      DiagnosticRecord(
-        title,
-        selected.isEmpty ? '未命名网络' : selected,
-        DateTime.now(),
-        values,
-      ),
+      DiagnosticRecord(title, selected, DateTime.now(), values),
     );
     if (context.mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('已保存到历史与报告')));
+      ).showSnackBar(SnackBar(content: Text(l10n.savedToHistoryAndReports)));
     }
   } catch (error) {
     if (context.mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('保存失败：$error')));
+      ).showSnackBar(SnackBar(content: Text(l10n.settingsSaveError('$error'))));
     }
   }
 }

@@ -42,7 +42,13 @@ Object? _normalizeReportValue(String key, Object? value) {
 }
 
 class DiagnosticRecord {
-  const DiagnosticRecord(this.title, this.network, this.time, this.values);
+  const DiagnosticRecord(
+    this.title,
+    this.network,
+    this.time,
+    this.values, {
+    this.version = 2,
+  });
 
   factory DiagnosticRecord.fromJson(Map<String, dynamic> json) =>
       DiagnosticRecord(
@@ -52,8 +58,10 @@ class DiagnosticRecord {
         Map<String, Object?>.from(
           json['values'] as Map,
         ).map((key, value) => MapEntry(key, _normalizeReportValue(key, value))),
+        version: json['version'] as int? ?? 1,
       );
 
+  final int version;
   final String title;
   final String network;
   final DateTime time;
@@ -68,7 +76,7 @@ class DiagnosticRecord {
       .replaceAll('=', '');
 
   Map<String, Object?> toJson() => {
-    'version': 1,
+    'version': version,
     'title': title,
     'network': network,
     'time': time.toIso8601String(),
@@ -79,7 +87,12 @@ class DiagnosticRecord {
 class DiagnosticHistory extends ChangeNotifier {
   DiagnosticHistory({Directory? directory}) : _directory = directory;
 
-  static final instance = DiagnosticHistory();
+  static final _instance = DiagnosticHistory();
+
+  @visibleForTesting
+  static DiagnosticHistory? testInstance;
+
+  static DiagnosticHistory get instance => testInstance ?? _instance;
   static Future<bool> exportToAndroidDocuments(String json) =>
       exportAndroidReport(json);
   final Directory? _directory;
@@ -109,11 +122,11 @@ class DiagnosticHistory extends ChangeNotifier {
 
   Future<int> import(String source) async {
     if (source.length > 8 * 1024 * 1024) {
-      throw const FormatException('报告导入上限为 8 MiB。');
+      throw const FormatException('diagnostic.reportTooLarge');
     }
     final decoded = jsonDecode(source);
     if (decoded is! List || decoded.length > 1000) {
-      throw const FormatException('报告必须为 JSON 数组，最多 1000 条。');
+      throw const FormatException('diagnostic.reportArrayRequired');
     }
     final records = [
       for (final item in decoded)

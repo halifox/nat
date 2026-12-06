@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/app_router.dart';
 import 'package:nat_tester/app/preferences.dart';
 import 'package:nat_tester/protocol/dtls_socket.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -105,8 +106,12 @@ class _NatTesterAppState extends State<NatTesterApp> {
           title: 'NAT Toolbox',
           theme: _theme(Brightness.light, light?.primary ?? _seed),
           darkTheme: _theme(Brightness.dark, light?.primary ?? _seed),
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          supportedLocales: const [Locale('zh')],
+          locale: AppPreferences.instance.language.locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: _router,
           builder: (context, child) => M3ETheme(
             data: M3EThemeData.fromMaterial(Theme.of(context)),

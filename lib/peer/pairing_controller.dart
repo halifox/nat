@@ -20,8 +20,8 @@ class PairingController extends ChangeNotifier {
   bool joined = false;
   String? error;
   List<DirectProbeResult> udpResults = [];
-  final List<String> _events = [];
-  List<String> get events => List.unmodifiable(_events);
+  final List<({DateTime time, String code})> _events = [];
+  List<({DateTime time, String code})> get events => List.unmodifiable(_events);
 
   void restartIce() {
     _restartRequested = true;
@@ -33,11 +33,7 @@ class PairingController extends ChangeNotifier {
 
   void _record(String text) {
     if (_events.length == 100) _events.removeAt(0);
-    final timestamp = DateTime.now().toLocal().toIso8601String().substring(
-      11,
-      19,
-    );
-    _events.add('$timestamp  $text');
+    _events.add((time: DateTime.now(), code: text));
     _update();
   }
 
@@ -68,7 +64,7 @@ class PairingController extends ChangeNotifier {
           : await client.join(invite);
       if (_client != client) return;
       session = active;
-      _record(active.isHost ? '已创建会话，等待对端加入。' : '已加入会话。');
+      _record(active.isHost ? 'sessionCreated' : 'sessionJoined');
       if (method == PairMethod.udp) {
         final probe = await DirectProbeSession.open(stun);
         if (_client != client) {
@@ -92,7 +88,7 @@ class PairingController extends ChangeNotifier {
                 (failure.statusCode != 404 && failure.statusCode != 503)) {
               rethrow;
             }
-            _record('服务未配置 TURN，本次仅使用可用的直连候选。');
+            _record('turnUnavailable');
           }
         }
         final probe = await IceProbe.open(
@@ -113,7 +109,7 @@ class PairingController extends ChangeNotifier {
     } catch (failure) {
       if (_client == client && !_disposed) {
         error = failure.toString();
-        _record('联测中断。');
+        _record('pairInterrupted');
       }
     } finally {
       if (identical(_client, client)) {
@@ -140,10 +136,10 @@ class PairingController extends ChangeNotifier {
     final snapshot = await client.status(active);
     if (!joined && snapshot.joined) {
       joined = true;
-      _record('两台设备已配对。');
+      _record('devicesPaired');
     }
     if (snapshot.closed) {
-      _record('会话已结束。');
+      _record('pairSessionEnded');
       return null;
     }
     return snapshot;
@@ -165,17 +161,17 @@ class PairingController extends ChangeNotifier {
           await Future<void>.delayed(delay);
         }
         if (_client != client) return;
-        _record('开始协调 UDP 收发。');
+        _record('coordinatedUdpStarted');
         final results = await probe.test(code);
         if (_client == client) {
           udpResults = results;
-          _record('UDP 联测结束。');
+          _record('coordinatedUdpEnded');
         }
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 600));
     }
-    if (_client == client) _record('联测会话已过期。');
+    if (_client == client) _record('pairSessionExpired');
   }
 
   Future<void> _runIce(
@@ -194,7 +190,7 @@ class PairingController extends ChangeNotifier {
         if (_restartRequested) {
           _restartRequested = false;
           await probe.restart();
-          _record('已发起 ICE 重启。');
+          _record('iceRestartRequested');
         }
         final signal = probe.signal;
         if (signal != null && signal != local) {
@@ -216,7 +212,7 @@ class PairingController extends ChangeNotifier {
           try {
             await probe.refreshStats();
           } catch (_) {
-            if (snapshots == 1) _record('平台未返回 ICE 统计。');
+            if (snapshots == 1) _record('iceStatisticsUnavailable');
           }
           final updatedFingerprint = await _networkFingerprint();
           if (updatedFingerprint != null) {
@@ -224,12 +220,12 @@ class PairingController extends ChangeNotifier {
                 fingerprint != null &&
                 updatedFingerprint != fingerprint) {
               _restartRequested = true;
-              _record('本地地址发生变化，正在准备重新收集候选。');
+              _record('gatheringAfterAddressChange');
             }
             fingerprint = updatedFingerprint;
           }
         }
-        if (failures > 0) _record('已恢复信令连接。');
+        if (failures > 0) _record('signalingRestored');
         failures = 0;
       } on SignalingException catch (failure) {
         if (failure.statusCode < 500 || ++failures > 3) rethrow;
@@ -238,10 +234,10 @@ class PairingController extends ChangeNotifier {
       } on SocketException {
         if (++failures > 3) rethrow;
       }
-      if (failures == 1) _record('信令暂时不可用，正在重试。');
+      if (failures == 1) _record('signalingRetrying');
       await Future<void>.delayed(const Duration(milliseconds: 650));
     }
-    if (_client == client) _record('联测会话已过期。');
+    if (_client == client) _record('pairSessionExpired');
   }
 
   Future<String?> _networkFingerprint() async {
@@ -281,14 +277,14 @@ class PairingController extends ChangeNotifier {
     try {
       await _udp?.close();
     } catch (_) {
-      _record('UDP 传输清理未完成。');
+      _record('udpCleanupIncomplete');
     } finally {
       _udp = null;
     }
     try {
       await ice?.close();
     } catch (_) {
-      _record('ICE 传输清理未完成。');
+      _record('iceCleanupIncomplete');
     }
   }
 

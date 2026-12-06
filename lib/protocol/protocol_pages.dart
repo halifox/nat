@@ -1,3 +1,6 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -28,8 +31,10 @@ enum _PacketEncoding { hex, base64 }
 const _client = StunBindingClient();
 
 String _errorText(Object error) => switch (error) {
-  HandshakeException() => 'TLS 握手失败：${error.message}',
-  SocketException() => '网络错误：${error.message}',
+  HandshakeException() => diagnosticToken('tlsHandshakeFailed', [
+    error.message,
+  ]),
+  SocketException() => diagnosticToken('networkError', [error.message]),
   FormatException() => error.message,
   _ => error.toString(),
 };
@@ -46,6 +51,8 @@ class StunToolsPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final uri = useTextEditingController(
       text: initialServer ?? defaultStunServer,
     );
@@ -84,7 +91,7 @@ class StunToolsPage extends HookWidget {
               });
           if (context.mounted && saved == true) {
             captureFile.value = filename;
-            captureResult.value = '已导出 $filename';
+            captureResult.value = l10n.exportedFile(filename);
           }
         } else {
           final base = await getApplicationDocumentsDirectory();
@@ -132,7 +139,9 @@ class StunToolsPage extends HookWidget {
         );
         if (!context.mounted) return;
         records.value = matches;
-        if (matches.isEmpty) results.value = ['未找到对应的 SRV 记录。'];
+        if (matches.isEmpty) {
+          results.value = ['diagnostic.srvRecordsUnavailable'];
+        }
       } catch (error) {
         if (context.mounted) results.value = [_errorText(error)];
       } finally {
@@ -177,7 +186,7 @@ class StunToolsPage extends HookWidget {
             attempts == null ||
             attempts < 0 ||
             attempts > 6) {
-          throw const FormatException('请输入有效的绑定地址、端口、超时和重试次数。');
+          throw const FormatException('diagnostic.invalidBindingSettings');
         }
         final duration = Duration(milliseconds: timeoutMs);
         final transports = compare && !capabilities
@@ -204,8 +213,8 @@ class StunToolsPage extends HookWidget {
               final other = result.response.address(0x802c);
               final origin = result.response.address(0x802b);
               lines.addAll([
-                'OTHER-ADDRESS ${other == null ? '未提供' : endpointText(other)}',
-                'RESPONSE-ORIGIN ${origin == null ? '未提供' : endpointText(origin)}',
+                'OTHER-ADDRESS ${other == null ? 'diagnostic.notProvided' : endpointText(other)}',
+                'RESPONSE-ORIGIN ${origin == null ? 'diagnostic.notProvided' : endpointText(origin)}',
               ]);
               if (other != null &&
                   other.address != result.source.address &&
@@ -232,14 +241,20 @@ class StunToolsPage extends HookWidget {
                   );
                   lines.add(
                     alternate.response.bindingSuccess
-                        ? '已收到备用 IP 和备用端口发出的匹配成功响应。'
-                        : '备用来源返回 STUN 错误 ${alternate.response.errorCode ?? '未知'}。',
+                        ? 'diagnostic.alternateEndpointVerified'
+                        : diagnosticToken('alternateStunError', [
+                            alternate.response.errorCode?.toString() ?? '?',
+                          ]),
                   );
                 } catch (error) {
-                  lines.add('备用来源回包无法判定：${_errorText(error)}');
+                  lines.add(
+                    diagnosticToken('alternateReplyInconclusive', [
+                      _errorText(error),
+                    ]),
+                  );
                 }
               } else {
-                lines.add('没有可验证的不同 IP 与不同端口组合。');
+                lines.add('diagnostic.alternateEndpointUnavailable');
               }
             }
           } catch (error) {
@@ -257,22 +272,22 @@ class StunToolsPage extends HookWidget {
     }
 
     return WorkspacePanes(
-      emptySupporting: '运行后在此查看结果与证据。',
+      emptySupporting: l10n.runForEvidence,
       primary: [
         WorkspaceHeader(
-          capabilities ? '检查 STUN 节点能力' : '观察 STUN 响应',
+          capabilities ? l10n.checkStunCapabilities : l10n.observeStunResponse,
           description: capabilities
-              ? '核对节点能否提供 NAT 行为发现需要的属性与备用端点。'
-              : '发送 Binding 请求，核对响应来源与映射。',
+              ? l10n.stunCapabilitiesHelp
+              : l10n.stunResponseHelp,
         ),
         DiagnosticPanel(
-          title: capabilities ? 'STUN 节点能力' : 'STUN Binding 查询',
+          title: capabilities ? l10n.stunCapabilities : l10n.stunBindingQuery,
           children: [
             TextField(
               controller: uri,
               enabled: !busy.value,
               decoration: InputDecoration(
-                labelText: '服务器主机、IP 或 STUN URI',
+                labelText: l10n.stunHostIpOrUri,
                 suffixIcon: ServerPicker(
                   kinds: {NodeKind.stun, NodeKind.behavior},
                   controller: uri,
@@ -283,10 +298,10 @@ class StunToolsPage extends HookWidget {
             DropdownButtonFormField<StunFamily>(
               isExpanded: true,
               initialValue: family.value,
-              decoration: const InputDecoration(labelText: '地址族'),
+              decoration: InputDecoration(labelText: l10n.addressFamily),
               items: [
-                for (final entry in const {
-                  StunFamily.automatic: '自动',
+                for (final entry in {
+                  StunFamily.automatic: l10n.automatic,
                   StunFamily.ipv4: 'IPv4',
                   StunFamily.ipv6: 'IPv6',
                 }.entries)
@@ -302,7 +317,7 @@ class StunToolsPage extends HookWidget {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('比较所有传输'),
+                title: Text(l10n.compareAllTransports),
                 value: testMatrix.value,
                 onChanged: busy.value
                     ? null
@@ -310,29 +325,31 @@ class StunToolsPage extends HookWidget {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('旧式 RFC 3489 Binding'),
+                title: Text(l10n.legacyRfc3489Binding),
                 value: legacy.value,
                 onChanged: busy.value ? null : (value) => legacy.value = value,
               ),
             ] else
-              const Text('先观察服务器声明，再验证请求能否从不同 IP 和端口收到回包。超时属于无法判定。'),
+              Text(l10n.alternateEndpointHelp),
             DiagnosticColumns(
               children: [
                 TextField(
                   controller: bind,
                   enabled: !busy.value,
-                  decoration: const InputDecoration(labelText: '本地绑定 IP（可选）'),
+                  decoration: InputDecoration(
+                    labelText: l10n.optionalLocalBindIp,
+                  ),
                 ),
-                _NumberField(bindPort, '本地端口（0 自动）', !busy.value),
-                _NumberField(timeout, '超时（毫秒）', !busy.value),
-                _NumberField(retries, 'UDP 重试次数', !busy.value),
+                _NumberField(bindPort, l10n.localPortAuto, !busy.value),
+                _NumberField(timeout, l10n.timeoutMs, !busy.value),
+                _NumberField(retries, l10n.udpRetries, !busy.value),
               ],
             ),
             if (!capabilities)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('记录应用报文'),
-                subtitle: const Text('仅记录此次 STUN 查询的明文报文。'),
+                title: Text(l10n.captureApplicationPackets),
+                subtitle: Text(l10n.captureStunPlaintextHelp),
                 value: captureEnabled.value,
                 onChanged: busy.value || exporting.value
                     ? null
@@ -341,30 +358,30 @@ class StunToolsPage extends HookWidget {
             M3EButton.filled(
               onPressed: busy.value || exporting.value ? null : run,
               icon: const Icon(Icons.play_arrow),
-              label: Text(busy.value ? '正在查询' : '开始查询'),
+              label: Text(busy.value ? l10n.querying : l10n.startQuery),
             ),
           ],
         ),
         if (!capabilities)
           DiagnosticPanel(
-            title: 'DNS SRV 查询',
+            title: l10n.dnsSrvQuery,
             children: [
               TextField(
                 controller: resolver,
                 enabled: !busy.value,
-                decoration: const InputDecoration(
-                  labelText: 'DNS-over-HTTPS 端点',
+                decoration: InputDecoration(
+                  labelText: l10n.dnsOverHttpsEndpoint,
                   hintText: 'https://resolver.example/dns-query',
                 ),
               ),
               OutlinedButton(
                 onPressed: busy.value ? null : discover,
-                child: const Text('查询当前域名的 SRV 记录'),
+                child: Text(l10n.querySrvRecords),
               ),
               for (final match in records.value)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(match.label),
+                  title: Text(localizeDiagnosticText(l10n, match.label)),
                   trailing: const Icon(Icons.arrow_upward),
                   onTap: busy.value
                       ? null
@@ -381,46 +398,50 @@ class StunToolsPage extends HookWidget {
           ),
       ],
       supporting: [
-        if (busy.value) const WorkspaceProgress(label: '正在处理'),
+        if (busy.value) WorkspaceProgress(label: l10n.working),
         if (results.value.isNotEmpty)
           DiagnosticPanel(
-            title: '结果',
+            title: l10n.result,
             children: [
-              for (final result in results.value) SelectableOutput(result),
+              for (final result in results.value)
+                SelectableOutput(localizeDiagnosticText(l10n, result)),
               OutlinedButton.icon(
                 onPressed: busy.value
                     ? null
                     : () => saveDiagnostic(
                         context,
-                        capabilities ? 'STUN 节点能力' : 'STUN Binding 查询',
+                        capabilities ? 'stunCapabilities' : 'stunBinding',
                         {
-                          '服务器': executedTarget.value,
-                          '结果': results.value,
-                          '事件': events.value,
+                          'server': executedTarget.value,
+                          'results': results.value,
+                          'events': events.value,
                           if (captures.value.isNotEmpty)
-                            '已记录报文数': captures.value.length,
-                          'PCAP 文件': ?captureFile.value,
+                            'capturedPacketCount': captures.value.length,
+                          'pcapFile': ?captureFile.value,
                         },
                       ),
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('保存到历史'),
+                label: Text(l10n.saveToHistory),
               ),
             ],
           ),
         if (events.value.isNotEmpty)
-          _Evidence(title: '事务时间线', contents: events.value.join('\n')),
+          _Evidence(
+            title: l10n.transactionTimeline,
+            contents: events.value.join('\n'),
+          ),
         if (captures.value.isNotEmpty)
           DiagnosticPanel(
-            title: '应用报文',
+            title: l10n.applicationPackets,
             children: [
-              Text('已记录 ${captures.value.length} 个 STUN 应用报文。'),
+              Text(l10n.capturedStunPackets(captures.value.length)),
               OutlinedButton.icon(
                 onPressed: busy.value || exporting.value ? null : exportCapture,
                 icon: const Icon(Icons.file_download_outlined),
-                label: const Text('导出 PCAP'),
+                label: Text(l10n.exportPcap),
               ),
               if (captureResult.value case final saved?)
-                SelectableOutput(saved),
+                SelectableOutput(localizeDiagnosticText(l10n, saved)),
             ],
           ),
       ],
@@ -435,6 +456,8 @@ class ProtocolToolsPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final editor = useTextEditingController();
     final uri = useTextEditingController(text: defaultStunServer);
     final software = useTextEditingController();
@@ -453,7 +476,7 @@ class ProtocolToolsPage extends HookWidget {
     void inspect() {
       try {
         if (editor.text.length > 262144) {
-          throw const FormatException('输入过长，每次解析一个 STUN 或 TURN 报文。');
+          throw const FormatException('diagnostic.packetInputTooLong');
         }
         final data = encoding.value == _PacketEncoding.hex
             ? decodeHex(editor.text)
@@ -530,16 +553,16 @@ class ProtocolToolsPage extends HookWidget {
     }
 
     return WorkspacePanes(
-      emptySupporting: '运行后在此查看结果与证据。',
+      emptySupporting: l10n.runForEvidence,
       primary: [
         WorkspaceHeader(switch (tool) {
-          ProtocolTool.inspect => '解码 STUN／TURN 报文',
-          ProtocolTool.request => '构造 STUN 请求',
-          ProtocolTool.selfTest => '本机协议自检',
+          ProtocolTool.inspect => l10n.decodeStunTurn,
+          ProtocolTool.request => l10n.buildStunRequest,
+          ProtocolTool.selfTest => l10n.localProtocolSelfTest,
         }),
         if (tool == ProtocolTool.inspect)
           DiagnosticPanel(
-            title: '离线报文解析',
+            title: l10n.offlinePacketInspection,
             children: [
               SegmentedButton<_PacketEncoding>(
                 segments: const [
@@ -556,23 +579,26 @@ class ProtocolToolsPage extends HookWidget {
                 controller: editor,
                 minLines: 4,
                 maxLines: 9,
-                decoration: const InputDecoration(
-                  labelText: '粘贴完整报文',
+                decoration: InputDecoration(
+                  labelText: l10n.pasteCompletePacket,
                   alignLabelWithHint: true,
                 ),
               ),
-              M3EButton.filled(onPressed: inspect, child: const Text('解析')),
+              M3EButton.filled(
+                onPressed: inspect,
+                child: Text(l10n.decodePacket),
+              ),
             ],
           ),
         if (tool == ProtocolTool.request)
           DiagnosticPanel(
-            title: '生成或发送 Binding',
+            title: l10n.buildOrSendBinding,
             children: [
               TextField(
                 controller: uri,
                 enabled: !busy.value,
                 decoration: InputDecoration(
-                  labelText: 'STUN 服务器',
+                  labelText: l10n.stunServer,
                   suffixIcon: ServerPicker(
                     controller: uri,
                     kinds: const {NodeKind.stun, NodeKind.behavior},
@@ -588,11 +614,11 @@ class ProtocolToolsPage extends HookWidget {
               TextField(
                 controller: software,
                 enabled: !busy.value,
-                decoration: const InputDecoration(labelText: 'SOFTWARE（可选）'),
+                decoration: InputDecoration(labelText: l10n.optionalSoftware),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('旧式 RFC 3489 请求'),
+                title: Text(l10n.legacyRfc3489Request),
                 value: legacy.value,
                 onChanged: busy.value || integrity.value != null
                     ? null
@@ -609,10 +635,12 @@ class ProtocolToolsPage extends HookWidget {
               DropdownButtonFormField<StunIntegrity>(
                 isExpanded: true,
                 initialValue: integrity.value,
-                hint: const Text('无'),
-                decoration: const InputDecoration(labelText: '短期凭据认证'),
+                hint: Text(l10n.none),
+                decoration: InputDecoration(
+                  labelText: l10n.shortTermAuthentication,
+                ),
                 items: [
-                  const DropdownMenuItem(child: Text('无')),
+                  DropdownMenuItem(child: Text(l10n.none)),
                   for (final algorithm in StunIntegrity.values)
                     DropdownMenuItem(
                       value: algorithm,
@@ -634,7 +662,7 @@ class ProtocolToolsPage extends HookWidget {
                   controller: username,
                   enabled: !busy.value,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: '用户名'),
+                  decoration: InputDecoration(labelText: l10n.username),
                 ),
                 TextField(
                   controller: password,
@@ -642,9 +670,9 @@ class ProtocolToolsPage extends HookWidget {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: '密码'),
+                  decoration: InputDecoration(labelText: l10n.password),
                 ),
-                const Text('凭据只用于当前请求。已认证报文的原始内容不会显示或导出。'),
+                Text(l10n.requestCredentialHelp),
               ],
               Wrap(
                 spacing: 12,
@@ -652,11 +680,11 @@ class ProtocolToolsPage extends HookWidget {
                 children: [
                   M3EButton.outlined(
                     onPressed: busy.value ? null : generate,
-                    child: const Text('离线生成'),
+                    child: Text(l10n.generateOffline),
                   ),
                   M3EButton.filled(
                     onPressed: busy.value ? null : send,
-                    child: const Text('发送请求'),
+                    child: Text(l10n.sendRequest),
                   ),
                 ],
               ),
@@ -664,24 +692,27 @@ class ProtocolToolsPage extends HookWidget {
           ),
         if (tool == ProtocolTool.selfTest)
           DiagnosticPanel(
-            title: '本地 UDP 回环自检',
+            title: l10n.localUdpLoopbackSelfTest,
             children: [
-              const Text('在本机回环地址启动临时 STUN 响应器，验证请求、事务匹配和映射地址解析。'),
+              Text(l10n.localUdpLoopbackHelp),
               M3EButton.filled(
                 onPressed: busy.value ? null : selfTest,
-                child: const Text('开始自检'),
+                child: Text(l10n.startSelfTest),
               ),
             ],
           ),
       ],
       supporting: [
-        if (busy.value) const WorkspaceProgress(label: '正在处理'),
+        if (busy.value) WorkspaceProgress(label: l10n.working),
         if (request.value case final packet?)
-          _Evidence(title: '请求报文 Hex', contents: hexBytes(packet)),
+          _Evidence(title: l10n.requestHex, contents: hexBytes(packet)),
         if (result.value case final evidence?)
-          _Evidence(title: '解析结果', contents: evidence),
+          _Evidence(title: l10n.decodedResult, contents: evidence),
         if (trace.value.isNotEmpty)
-          _Evidence(title: '事务时间线', contents: trace.value.join('\n')),
+          _Evidence(
+            title: l10n.transactionTimeline,
+            contents: trace.value.join('\n'),
+          ),
       ],
     );
   }
@@ -699,18 +730,21 @@ class _TransportField extends StatelessWidget {
   final ValueChanged<StunTransport?> onChanged;
 
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<StunTransport>(
-    isExpanded: true,
-    initialValue: value,
-    hint: const Text('根据 URI 自动选择'),
-    decoration: const InputDecoration(labelText: '传输'),
-    items: [
-      const DropdownMenuItem(child: Text('根据 URI 自动选择')),
-      for (final transport in StunTransport.values)
-        DropdownMenuItem(value: transport, child: Text(transport.label)),
-    ],
-    onChanged: enabled ? onChanged : null,
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return DropdownButtonFormField<StunTransport>(
+      isExpanded: true,
+      initialValue: value,
+      hint: Text(l10n.autoFromUri),
+      decoration: InputDecoration(labelText: l10n.transport),
+      items: [
+        DropdownMenuItem(child: Text(l10n.autoFromUri)),
+        for (final transport in StunTransport.values)
+          DropdownMenuItem(value: transport, child: Text(transport.label)),
+      ],
+      onChanged: enabled ? onChanged : null,
+    );
+  }
 }
 
 class _Evidence extends StatelessWidget {
@@ -719,20 +753,25 @@ class _Evidence extends StatelessWidget {
   final String contents;
 
   @override
-  Widget build(BuildContext context) => DiagnosticPanel(
-    title: title,
-    children: [
-      SelectableOutput(contents),
-      Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: TextButton.icon(
-          onPressed: () => Clipboard.setData(ClipboardData(text: contents)),
-          icon: const Icon(Icons.copy),
-          label: const Text('复制'),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return DiagnosticPanel(
+      title: title,
+      children: [
+        SelectableOutput(localizeDiagnosticText(l10n, contents)),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            onPressed: () => Clipboard.setData(
+              ClipboardData(text: localizeDiagnosticText(l10n, contents)),
+            ),
+            icon: const Icon(Icons.copy),
+            label: Text(l10n.copy),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _NumberField extends StatelessWidget {

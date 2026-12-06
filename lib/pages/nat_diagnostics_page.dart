@@ -1,3 +1,6 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/reports/report_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:nat_tester/diagnostics/nat_diagnostics.dart';
 import 'dart:io';
 
@@ -38,6 +41,7 @@ class NatDiagnosticsPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final serverUri = useState<String>(
       initialServer ?? 'stun:stun.hot-chilli.net:3478',
     );
@@ -64,8 +68,8 @@ class NatDiagnosticsPage extends HookWidget {
     List<Widget> advancedSettings() => <Widget>[
       TextFieldTile(
         icon: Icons.tune,
-        title: '本地绑定 IP 地址',
-        description: '指定 UDP socket 绑定的本地地址；多网卡场景下可用于固定出口接口。',
+        title: l10n.localBindAddress,
+        description: l10n.localBindAddressHelp,
         placeholder: '',
         value: localIp.value,
         onChanged: (String value) {
@@ -74,9 +78,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       SelectFieldTile<_AddressFamilyOption>(
         icon: Icons.tune,
-        title: '地址族选择',
-        description:
-            '自动模式会跟随目标解析结果；选择 IPv4 或 IPv6 后，只使用对应地址族的 STUN 端点与 UDP socket。',
+        title: l10n.addressFamily,
+        description: l10n.addressFamilyHelp,
         options: _AddressFamilyOption.values,
         value: addressFamily.value,
         onChanged: (_AddressFamilyOption value) {
@@ -85,8 +88,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '本地绑定端口',
-        description: '设置为 0 时由系统自动分配可用端口。',
+        title: l10n.localBindPort,
+        description: l10n.localBindPortHelp,
         placeholder: 0,
         value: localPort.value,
         onChanged: (int value) {
@@ -95,8 +98,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.schedule,
-        title: '初始重传超时',
-        description: '单位为毫秒，用于控制首次 UDP 重传窗口。',
+        title: l10n.initialRetryTimeout,
+        description: l10n.initialRetryTimeoutHelp,
         placeholder: 200,
         value: initialRtoMs.value,
         onChanged: (int value) {
@@ -105,8 +108,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.sync,
-        title: '最大重传次数',
-        description: '控制单次探测在超时前允许执行的最大重传次数。',
+        title: l10n.maxRetransmits,
+        description: l10n.maxRetransmitsHelp,
         placeholder: 2,
         value: maxRetransmissions.value,
         onChanged: (int value) {
@@ -115,8 +118,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '请求超时',
-        description: '单位为毫秒，控制单次探测请求的总等待时间。',
+        title: l10n.requestTimeout,
+        description: l10n.requestTimeoutHelp,
         placeholder: 1000,
         value: requestTimeoutMs.value,
         onChanged: (int value) {
@@ -125,8 +128,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '响应超时倍数',
-        description: '用于计算 UDP 请求周期的等待上限。',
+        title: l10n.responseTimeoutMultiplier,
+        description: l10n.responseTimeoutMultiplierHelp,
         placeholder: 2,
         value: responseTimeoutMultiplier.value,
         onChanged: (int value) {
@@ -135,8 +138,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '映射存活探测初始间隔',
-        description: '单位为毫秒，用于第一次 Binding Lifetime 探测。',
+        title: l10n.initialLifetimeProbe,
+        description: l10n.initialLifetimeProbeHelp,
         placeholder: 300,
         value: initialBindingLifetimeProbeMs.value,
         onChanged: (int value) {
@@ -145,8 +148,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '映射存活探测上限',
-        description: '单位为毫秒，决定 Binding Lifetime 探测窗口上限。',
+        title: l10n.maxLifetimeProbe,
+        description: l10n.maxLifetimeProbeHelp,
         placeholder: 1000,
         value: maxBindingLifetimeProbeMs.value,
         onChanged: (int value) {
@@ -155,8 +158,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '映射存活探测精度',
-        description: '单位为毫秒，用于二分逼近生命周期估计值。',
+        title: l10n.lifetimePrecision,
+        description: l10n.lifetimePrecisionHelp,
         placeholder: 200,
         value: bindingLifetimePrecisionMs.value,
         onChanged: (int value) {
@@ -165,8 +168,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.inventory_2_outlined,
-        title: '分片探测填充字节数',
-        description: '用于测试较大 UDP 报文的分片处理能力。',
+        title: l10n.fragmentPaddingBytes,
+        description: l10n.fragmentPaddingBytesHelp,
         placeholder: 1024,
         value: fragmentPaddingBytes.value,
         onChanged: (int value) {
@@ -175,8 +178,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       SwitchTile(
         icon: Icons.fingerprint,
-        title: '包含 FINGERPRINT 属性',
-        description: '在 STUN 请求末尾附加 FINGERPRINT 属性。',
+        title: l10n.includeFingerprint,
+        description: l10n.includeFingerprintHelp,
         value: includeFingerprint.value,
         onChanged: (bool value) {
           includeFingerprint.value = value;
@@ -184,8 +187,8 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       TextFieldTile(
         icon: Icons.tune,
-        title: '客户端 SOFTWARE 属性',
-        description: '写入 STUN SOFTWARE 属性，便于服务端或日志侧识别客户端实现来源。',
+        title: l10n.clientSoftware,
+        description: l10n.clientSoftwareHelp,
         placeholder: '',
         value: software.value,
         onChanged: (String value) {
@@ -197,14 +200,14 @@ class NatDiagnosticsPage extends HookWidget {
     return LayoutBuilder(
       builder: (context, viewport) => WorkspacePanes(
         primary: [
-          const WorkspaceHeader(
-            'NAT 映射与过滤',
-            description: '使用支持行为发现的 STUN 节点验证映射与过滤条件。',
+          WorkspaceHeader(
+            l10n.natMappingAndFiltering,
+            description: l10n.natMappingAndFilteringHelp,
           ),
           EditableComboActionTile(
             icon: Icons.dns_outlined,
-            title: '目标 STUN 服务 URI',
-            description: '选择或输入本次 NAT 探测要连接的 STUN 服务端点。',
+            title: l10n.stunServerUri,
+            description: l10n.stunServerUriHelp,
             options: const <String>[
               'stun:stun.hot-chilli.net:3478',
               'stun:stun.l.google.com:19302',
@@ -226,7 +229,7 @@ class NatDiagnosticsPage extends HookWidget {
             onChanged: (String value) {
               serverUri.value = value;
             },
-            buttonText: diagnostics.running ? '执行中...' : '开始执行',
+            buttonText: diagnostics.running ? l10n.probeRunning : l10n.runProbe,
             onPressed: diagnostics.running
                 ? null
                 : () => diagnostics.run(
@@ -258,60 +261,50 @@ class NatDiagnosticsPage extends HookWidget {
                     ),
                   ),
           ),
-          if (diagnostics.running) const WorkspaceProgress(label: '正在处理'),
+          if (diagnostics.running) WorkspaceProgress(label: l10n.working),
           if (result != null)
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed: () => saveDiagnostic(context, 'NAT 诊断', {
-                  '可达性': ValueFormatters.formatEnum(result.reachability),
-                  '存在 NAT': ValueFormatters.formatBool(result.isNatted),
-                  '映射行为': ValueFormatters.formatEnum(result.mappingBehavior),
-                  '过滤行为': ValueFormatters.formatEnum(result.filteringBehavior),
-                  '传统 NAT 类型': ValueFormatters.formatEnum(result.legacyNatType),
-                  '本地端点': result.localAddress,
-                  '公网映射': result.mappedAddress,
-                  'STUN 节点': result.serverEndpoint,
-                  '映射存活时间': ValueFormatters.formatDuration(
-                    result.bindingLifetimeEstimate,
-                  ),
-                  '回环': ValueFormatters.formatEnum(result.hairpinning),
-                  'PADDING 测试': ValueFormatters.formatEnum(
-                    result.fragmentHandling,
-                  ),
-                  'ALG': ValueFormatters.formatBool(result.algDetected),
-                  'OTHER-ADDRESS': ValueFormatters.formatEnum(
-                    result.serverCapabilities.otherAddress,
-                  ),
-                  'RESPONSE-ORIGIN': ValueFormatters.formatEnum(
-                    result.serverCapabilities.responseOrigin,
-                  ),
-                  'CHANGE-REQUEST': ValueFormatters.formatEnum(
-                    result.serverCapabilities.changeRequest,
-                  ),
-                  'RESPONSE-PORT': ValueFormatters.formatEnum(
-                    result.serverCapabilities.responsePort,
-                  ),
-                  'PADDING 支持': ValueFormatters.formatEnum(
-                    result.serverCapabilities.padding,
-                  ),
-                  '告警': result.warnings,
+                onPressed: () => saveDiagnostic(context, 'nat', {
+                  'reachability': result.reachability.name,
+                  'natDetected': result.isNatted,
+                  'mappingBehavior': result.mappingBehavior.name,
+                  'filteringBehavior': result.filteringBehavior.name,
+                  'legacyNatType': result.legacyNatType.name,
+                  'localEndpoint': result.localAddress,
+                  'mappedAddress': result.mappedAddress,
+                  'serverEndpoint': result.serverEndpoint,
+                  'mappingLifetimeMs':
+                      result.bindingLifetimeEstimate?.inMilliseconds,
+                  'hairpinning': result.hairpinning.name,
+                  'fragmentHandling': result.fragmentHandling.name,
+                  'OTHER-ADDRESS': result.serverCapabilities.otherAddress.name,
+                  'RESPONSE-ORIGIN':
+                      result.serverCapabilities.responseOrigin.name,
+                  'CHANGE-REQUEST':
+                      result.serverCapabilities.changeRequest.name,
+                  'RESPONSE-PORT': result.serverCapabilities.responsePort.name,
+                  'PADDING': result.serverCapabilities.padding.name,
+                  'warnings': result.warnings,
                 }),
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('保存结果'),
+                label: Text(l10n.saveResult),
               ),
             ),
           if (viewport.maxWidth < 680)
             OutlinedButton.icon(
               icon: const Icon(Icons.tune),
-              label: const Text('高级参数'),
+              label: Text(l10n.advancedParameters),
               onPressed: diagnostics.running
                   ? null
                   : () => Navigator.of(context, rootNavigator: true).push(
                       MaterialPageRoute<void>(
                         settings: const RouteSettings(name: '/nat/settings'),
                         builder: (context) => Scaffold(
-                          appBar: AppBar(title: const Text('NAT 高级参数')),
+                          appBar: AppBar(
+                            title: Text(l10n.natAdvancedParameters),
+                          ),
                           body: SafeArea(
                             child: ListenableBuilder(
                               listenable: Listenable.merge([
@@ -321,7 +314,7 @@ class NatDiagnosticsPage extends HookWidget {
                               builder: (context, _) => DiagnosticLayout(
                                 children: [
                                   DiagnosticPanel(
-                                    title: '探测配置',
+                                    title: l10n.probeConfiguration,
                                     children: advancedSettings(),
                                   ),
                                 ],
@@ -333,183 +326,204 @@ class NatDiagnosticsPage extends HookWidget {
                     ),
             )
           else
-            ExpanderSection(title: '高级参数', children: advancedSettings()),
+            ExpanderSection(
+              title: l10n.advancedParameters,
+              children: advancedSettings(),
+            ),
         ],
         supporting: [
           if (result == null &&
               !diagnostics.running &&
               diagnostics.error == null)
-            const WorkspaceSection(
-              '结果与证据',
-              children: [Text('开始执行后，会在这里显示 UDP 可达性、映射与过滤行为。')],
+            WorkspaceSection(
+              l10n.resultsAndEvidence,
+              children: [Text(l10n.natResultsHelp)],
             ),
           if (diagnostics.running)
-            const WorkspaceSection(
-              '正在探测',
-              children: [Text('进度和节点响应可在运行日志中查看。')],
+            WorkspaceSection(
+              l10n.probing,
+              children: [Text(l10n.probeProgressHelp)],
             ),
           ExpanderSection(
             key: ValueKey(result != null),
-            title: '探测结果',
+            title: l10n.probeResults,
             initiallyExpanded: result != null,
             children: <Widget>[
               ReadOnlyValueTile(
-                '可达性',
-                ValueFormatters.formatEnum(diagnostics.report?.reachability),
+                l10n.reachability,
+                diagnosticEnumLabel(l10n, diagnostics.report?.reachability),
                 icon: Icons.wifi,
-                description: '表示当前网络是否能与 STUN 服务端完成基本 UDP 通信。',
+                description: l10n.reachabilityHelp,
               ),
               ReadOnlyValueTile(
-                '是否存在 NAT 映射',
-                ValueFormatters.formatBool(diagnostics.report?.isNatted),
+                l10n.natPresent,
+                diagnosticBoolLabel(l10n, diagnostics.report?.isNatted),
                 icon: Icons.router,
-                description: '根据本地地址与公网映射结果判断是否经过 NAT 转换。',
+                description: l10n.natPresentHelp,
               ),
               ReadOnlyValueTile(
-                '映射行为',
-                ValueFormatters.formatEnum(diagnostics.report?.mappingBehavior),
+                l10n.mappingBehavior,
+                diagnosticEnumLabel(l10n, diagnostics.report?.mappingBehavior),
                 icon: Icons.tune,
-                description: '反映 NAT 对不同目标地址是否会复用相同的外部映射端口。',
+                description: l10n.mappingBehaviorHelp,
               ),
               ReadOnlyValueTile(
-                '过滤行为',
-                ValueFormatters.formatEnum(
+                l10n.filteringBehavior,
+                diagnosticEnumLabel(
+                  l10n,
                   diagnostics.report?.filteringBehavior,
                 ),
                 icon: Icons.filter_alt_outlined,
-                description: '反映 NAT/FW 对外部来包的接收条件严格程度。',
+                description: l10n.filteringBehaviorHelp,
               ),
               ReadOnlyValueTile(
-                '传统 NAT 类型',
-                ValueFormatters.formatEnum(diagnostics.report?.legacyNatType),
+                l10n.legacyNatType,
+                diagnosticEnumLabel(l10n, diagnostics.report?.legacyNatType),
                 icon: Icons.label_outline,
-                description: '将多项探测结果映射为传统 STUN/NAT 分类名称。',
+                description: l10n.legacyNatTypeHelp,
               ),
               ReadOnlyValueTile(
-                '本地地址',
+                l10n.localAddress,
                 ValueFormatters.formatValue(diagnostics.report?.localAddress),
                 icon: Icons.location_on_outlined,
-                description: '发起探测时本地 UDP socket 使用的 IP 和端口。',
+                description: l10n.localAddressHelp,
               ),
               ReadOnlyValueTile(
-                '公网映射地址',
+                l10n.publicMappedAddress,
                 ValueFormatters.formatValue(diagnostics.report?.mappedAddress),
                 icon: Icons.public,
-                description: 'STUN 服务端观察到的公网源地址，即外部映射结果。',
+                description: l10n.publicMappedAddressHelp,
               ),
               ReadOnlyValueTile(
-                'STUN 服务端点',
+                l10n.stunServerEndpoint,
                 ValueFormatters.formatValue(diagnostics.report?.serverEndpoint),
                 icon: Icons.tune,
-                description: '本次实际响应探测请求的 STUN 服务端地址。',
+                description: l10n.stunServerEndpointHelp,
               ),
             ],
           ),
           ExpanderSection(
-            title: '扩展能力',
+            title: l10n.extendedCapabilities,
             children: <Widget>[
               ReadOnlyValueTile(
-                '映射存活时间估计',
-                ValueFormatters.formatDuration(
+                l10n.estimatedMappingLifetime,
+                diagnosticDurationLabel(
+                  l10n,
                   diagnostics.report?.bindingLifetimeEstimate,
                 ),
                 icon: Icons.history,
-                description: '估算 NAT 映射在无活动情况下可保持多久。',
+                description: l10n.estimatedMappingLifetimeHelp,
               ),
               ReadOnlyValueTile(
-                '回环支持',
-                ValueFormatters.formatEnum(diagnostics.report?.hairpinning),
+                l10n.hairpinSupport,
+                diagnosticEnumLabel(l10n, diagnostics.report?.hairpinning),
                 icon: Icons.tune,
-                description: '反映局域网内设备能否通过公网映射地址回访自身。',
+                description: l10n.hairpinSupportHelp,
               ),
               ReadOnlyValueTile(
-                '分片处理能力',
-                ValueFormatters.formatEnum(
-                  diagnostics.report?.fragmentHandling,
-                ),
+                l10n.fragmentHandling,
+                diagnosticEnumLabel(l10n, diagnostics.report?.fragmentHandling),
                 icon: Icons.inventory_2_outlined,
-                description: '显示填充后 UDP 报文的通过情况。是否实际发生 IP 分片取决于路径 MTU。',
+                description: l10n.fragmentHandlingHelp,
               ),
               ReadOnlyValueTile(
-                'ALG 检测结果',
-                ValueFormatters.formatBool(diagnostics.report?.algDetected),
+                l10n.algDetection,
+                diagnosticBoolLabel(l10n, diagnostics.report?.algDetected),
                 icon: Icons.shield_outlined,
-                description: '判断中间设备是否可能对报文内容或地址进行了 ALG 干预。',
+                description: l10n.algDetectionHelp,
               ),
             ],
           ),
           ExpanderSection(
-            title: '服务端能力',
+            title: l10n.serverCapabilities,
             children: <Widget>[
               ReadOnlyValueTile(
-                'OTHER-ADDRESS 支持',
-                ValueFormatters.formatEnum(
+                l10n.otherAddressSupport,
+                diagnosticEnumLabel(
+                  l10n,
                   diagnostics.report?.serverCapabilities.otherAddress,
                 ),
                 icon: Icons.tune,
-                description: '表示服务端是否能在响应中提供备选的地址/端口信息。',
+                description: l10n.otherAddressHelp,
               ),
               ReadOnlyValueTile(
-                'RESPONSE-ORIGIN 支持',
-                ValueFormatters.formatEnum(
+                l10n.responseOriginSupport,
+                diagnosticEnumLabel(
+                  l10n,
                   diagnostics.report?.serverCapabilities.responseOrigin,
                 ),
                 icon: Icons.tune,
-                description: '表示服务端是否会显式声明响应来自的源端点。',
+                description: l10n.responseOriginHelp,
               ),
               ReadOnlyValueTile(
-                'CHANGE-REQUEST 支持',
-                ValueFormatters.formatEnum(
+                l10n.changeRequestSupport,
+                diagnosticEnumLabel(
+                  l10n,
                   diagnostics.report?.serverCapabilities.changeRequest,
                 ),
                 icon: Icons.tune,
-                description: '表示服务端是否支持根据 CHANGE-REQUEST 切换响应地址或端口。',
+                description: l10n.changeRequestHelp,
               ),
               ReadOnlyValueTile(
-                'RESPONSE-PORT 支持',
-                ValueFormatters.formatEnum(
+                l10n.responsePortSupport,
+                diagnosticEnumLabel(
+                  l10n,
                   diagnostics.report?.serverCapabilities.responsePort,
                 ),
                 icon: Icons.cable,
-                description: '表示服务端是否支持将响应发送到客户端指定的 UDP 端口。',
+                description: l10n.responsePortHelp,
               ),
               ReadOnlyValueTile(
-                'PADDING 支持',
-                ValueFormatters.formatEnum(
+                l10n.paddingSupport,
+                diagnosticEnumLabel(
+                  l10n,
                   diagnostics.report?.serverCapabilities.padding,
                 ),
                 icon: Icons.tune,
-                description: '表示服务端是否接受或正确处理带有 PADDING 属性的请求。',
+                description: l10n.paddingSupportHelp,
               ),
             ],
           ),
           ExpanderSection(
-            title: '诊断信息',
+            title: l10n.diagnosticInformation,
             initiallyExpanded: true,
             children: <Widget>[
               ReadOnlyValueTile(
-                '错误信息',
-                diagnostics.error ?? ValueFormatters.unavailable,
+                l10n.errorDetails,
+                diagnostics.error == null
+                    ? ValueFormatters.unavailable
+                    : localizeDiagnosticText(l10n, diagnostics.error!),
                 icon: Icons.error_outline,
-                description: '探测失败时显示异常摘要或最后一次错误信息。',
+                description: l10n.errorDetailsHelp,
               ),
               ReadOnlyValueTile(
-                '告警信息',
+                l10n.warningDetails,
                 warnings.isEmpty
                     ? ValueFormatters.unavailable
-                    : warnings.join('\n'),
+                    : warnings
+                          .map(
+                            (warning) => diagnosticEvidenceLabel(l10n, warning),
+                          )
+                          .join('\n'),
                 icon: Icons.warning_amber,
-                description: '列出不阻断探测但可能影响解读结果的提示信息。',
+                description: l10n.warningDetailsHelp,
                 maxLines: warnings.isEmpty ? 1 : 8,
               ),
             ],
           ),
           ExpanderSection(
-            title: '运行日志',
+            title: l10n.runLog,
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: SelectableOutput(diagnostics.logs.join('\n')),
+                child: SelectableOutput(
+                  diagnostics.logs
+                      .map((entry) {
+                        final (time, code) = entry;
+                        return '${TimeOfDay.fromDateTime(time).format(context)}  ${diagnosticEvidenceLabel(l10n, code)}';
+                      })
+                      .join('\n'),
+                ),
               ),
             ],
           ),

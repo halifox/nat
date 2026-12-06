@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -32,12 +33,12 @@ class VerifiedDtlsSocket {
     if (InternetAddress.tryParse(name) != null ||
         name.length > 253 ||
         name.split('.').any((label) => !_dnsLabel.hasMatch(label))) {
-      throw const FormatException('DTLS 主机身份必须是证书包含的 DNS 名称。');
+      throw const FormatException('diagnostic.dtlsDnsIdentityRequired');
     }
     RangeError.checkValueInInterval(port, 1, 65535, 'port');
     RangeError.checkValueInInterval(sourcePort, 0, 65535, 'sourcePort');
     if (timeout <= Duration.zero) {
-      throw const FormatException('DTLS 超时必须大于零。');
+      throw const FormatException('diagnostic.dtlsPositiveTimeoutRequired');
     }
     final bindAddress =
         sourceAddress ??
@@ -45,7 +46,7 @@ class VerifiedDtlsSocket {
             ? InternetAddress.anyIPv6
             : InternetAddress.anyIPv4);
     if (bindAddress.type != address.type) {
-      throw const FormatException('DTLS 的本地和远端地址族必须一致。');
+      throw const FormatException('diagnostic.dtlsAddressFamiliesMismatch');
     }
 
     final rootCertificates = [
@@ -89,7 +90,9 @@ class VerifiedDtlsSocket {
       connected = true;
       return channel;
     } on openssl.OpenSslLoadException catch (error) {
-      throw UnsupportedError('无法加载 DTLS OpenSSL 3 运行库：${error.message}');
+      throw UnsupportedError(
+        diagnosticToken('dtlsLibraryFailed', [(error.message)]),
+      );
     } finally {
       if (!connected) {
         try {
@@ -117,10 +120,12 @@ class VerifiedDtlsSocket {
   int get localPort => _socket.port;
 
   Future<void> send(List<int> data) async {
-    if (_closing != null) throw const SocketException('DTLS 通道已关闭。');
+    if (_closing != null) {
+      throw const SocketException('diagnostic.dtlsChannelClosed');
+    }
     final bytesWritten = await _connection.send(data);
     if (bytesWritten != data.length) {
-      throw const SocketException('DTLS 数据发送不完整。');
+      throw const SocketException('diagnostic.dtlsPartialSend');
     }
   }
 
@@ -166,7 +171,7 @@ Future<List<openssl.Certificate>> _trustedRoots() async {
   if (path.isEmpty) return roots;
   final file = File(path);
   if (await file.length() > 2 * 1024 * 1024) {
-    throw const FormatException('DTLS CA 文件超过 2 MiB。');
+    throw const FormatException('diagnostic.dtlsCaTooLarge');
   }
   final matches = RegExp(
     r'-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----',
@@ -175,7 +180,7 @@ Future<List<openssl.Certificate>> _trustedRoots() async {
     for (final match in matches) openssl.PemCertificate(match.group(0)!),
   ];
   if (certificates.isEmpty) {
-    throw const FormatException('DTLS CA 文件没有 PEM 证书。');
+    throw const FormatException('diagnostic.dtlsCaHasNoCertificate');
   }
   return [...roots, ...certificates];
 }

@@ -348,7 +348,7 @@ void main() {
     ).detect();
     expect(filtered, greaterThan(0));
     expect(report.hairpinning, NatProbeStatus.yes);
-    expect(logs, contains(contains('双向回环')));
+    expect(logs, contains('natTwoWayHairpin'));
   });
 
   for (final fixtureMode in _FixtureMode.values) {

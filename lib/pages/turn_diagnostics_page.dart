@@ -1,3 +1,5 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:nat_tester/diagnostics/turn_diagnostics.dart';
 import 'package:nat_tester/widgets/workspace_header.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
@@ -25,6 +27,7 @@ class TurnDiagnosticsPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final server = useTextEditingController(text: initialServer);
     final username = useTextEditingController();
     final password = useTextEditingController();
@@ -43,42 +46,42 @@ class TurnDiagnosticsPage extends HookWidget {
         entry.key: switch (entry.value) {
           TurnDiagnosticSuccess(:final report) => _resultValues(report),
           TurnDiagnosticFailure(:final reason, :final unsupported) => {
-            '状态': unsupported ? '不支持' : '失败',
-            '原因': reason,
+            'status': unsupported ? 'unsupported' : 'failed',
+            'reason': reason,
           },
         },
     };
     final status = switch (diagnostics.status) {
-      TurnDiagnosticStatus.stopping => '正在停止并释放中继…',
-      TurnDiagnosticStatus.cancelled => '已取消测试。',
+      TurnDiagnosticStatus.stopping => l10n.turnStopping,
+      TurnDiagnosticStatus.cancelled => l10n.turnCancelled,
       _ => null,
     };
 
     final title = switch (mode) {
-      TurnDiagnosticsMode.single => 'TURN 中继验证',
-      TurnDiagnosticsMode.transports => 'TURN 传输矩阵',
-      TurnDiagnosticsMode.lifecycle => 'TURN 分配生命周期',
+      TurnDiagnosticsMode.single => l10n.turnRelayVerification,
+      TurnDiagnosticsMode.transports => l10n.turnTransportMatrix,
+      TurnDiagnosticsMode.lifecycle => l10n.turnAllocationLifecycle,
     };
     final saved = <String, Object?>{
-      '客户端地址族': _familyName(serverFamily.value),
-      '中继地址族': _familyName(relayFamily.value),
-      '中继传输': relayTransport.value.name.toUpperCase(),
-      '测试': results,
-      '协议步骤': progress,
+      'clientAddressFamily': serverFamily.value.name,
+      'relayAddressFamily': relayFamily.value.name,
+      'relayTransport': relayTransport.value.name.toUpperCase(),
+      'tests': results,
+      'protocolSteps': progress,
     };
     return WorkspacePanes(
-      emptySupporting: '运行后在此查看结果与证据。',
+      emptySupporting: l10n.runForEvidence,
       primary: [
-        WorkspaceHeader(title, description: '使用两个独立的 TURN 分配，验证实际中继数据。'),
+        WorkspaceHeader(title, description: l10n.turnDescription),
         DiagnosticPanel(
-          title: '中继测试配置',
+          title: l10n.turnTestConfiguration,
           children: [
-            if (matrix) const Text('输入主机名可使用各传输的默认端口。输入主机名及端口可在同一端口比较传输。'),
+            if (matrix) Text(l10n.turnMatrixHostHelp),
             TextField(
               controller: server,
               enabled: !busy,
               decoration: InputDecoration(
-                labelText: 'TURN 服务地址',
+                labelText: l10n.turnServerAddress,
                 suffixIcon: ServerPicker(
                   kinds: {NodeKind.turn},
                   controller: server,
@@ -92,7 +95,7 @@ class TurnDiagnosticsPage extends HookWidget {
                 TextField(
                   controller: username,
                   enabled: !busy,
-                  decoration: const InputDecoration(labelText: '用户名'),
+                  decoration: InputDecoration(labelText: l10n.username),
                 ),
                 TextField(
                   controller: password,
@@ -100,15 +103,15 @@ class TurnDiagnosticsPage extends HookWidget {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: '密码'),
+                  decoration: InputDecoration(labelText: l10n.password),
                 ),
                 if (!matrix)
                   DropdownButtonFormField<TurnTransport?>(
                     isExpanded: true,
                     initialValue: transport.value,
-                    decoration: const InputDecoration(labelText: '客户端到服务器'),
+                    decoration: InputDecoration(labelText: l10n.clientToServer),
                     items: [
-                      const DropdownMenuItem(child: Text('跟随地址')),
+                      DropdownMenuItem(child: Text(l10n.useAddressTransport)),
                       for (final value in TurnTransport.values)
                         DropdownMenuItem(
                           value: value,
@@ -120,7 +123,7 @@ class TurnDiagnosticsPage extends HookWidget {
                 DropdownButtonFormField<TurnRelayTransport>(
                   isExpanded: true,
                   initialValue: relayTransport.value,
-                  decoration: const InputDecoration(labelText: '服务器到中继对端'),
+                  decoration: InputDecoration(labelText: l10n.serverToPeer),
                   onChanged: busy
                       ? null
                       : (value) => relayTransport.value =
@@ -132,12 +135,13 @@ class TurnDiagnosticsPage extends HookWidget {
                     ),
                     DropdownMenuItem(
                       value: TurnRelayTransport.tcp,
-                      child: Text('TCP（RFC 6062）'),
+                      child: Text('TCP (RFC 6062)'),
                     ),
                   ],
                 ),
                 _familyField(
-                  '客户端地址族',
+                  l10n,
+                  l10n.clientAddressFamily,
                   serverFamily.value,
                   busy
                       ? null
@@ -145,7 +149,8 @@ class TurnDiagnosticsPage extends HookWidget {
                             value ?? TurnAddressFamily.auto,
                 ),
                 _familyField(
-                  '中继地址族',
+                  l10n,
+                  l10n.relayAddressFamily,
                   relayFamily.value,
                   busy
                       ? null
@@ -154,7 +159,7 @@ class TurnDiagnosticsPage extends HookWidget {
                 ),
               ],
             ),
-            if (busy) const WorkspaceProgress(label: '正在处理'),
+            if (busy) WorkspaceProgress(label: l10n.working),
             if (status case final message?) Text(message),
             Wrap(
               spacing: 8,
@@ -175,12 +180,14 @@ class TurnDiagnosticsPage extends HookWidget {
                           relayFamily: relayFamily.value,
                         ),
                   icon: const Icon(Icons.swap_horiz),
-                  label: Text(matrix ? '测试传输矩阵' : '测试 TURN 中继'),
+                  label: Text(
+                    matrix ? l10n.testTransportMatrix : l10n.testTurnRelay,
+                  ),
                 ),
                 if (busy)
                   M3EButton.outlined(
                     onPressed: diagnostics.cancel,
-                    child: const Text('停止测试'),
+                    child: Text(l10n.stopTest),
                   ),
               ],
             ),
@@ -190,21 +197,44 @@ class TurnDiagnosticsPage extends HookWidget {
       supporting: [
         if (progress.isNotEmpty)
           DiagnosticPanel(
-            title: '协议步骤',
-            children: [for (final step in progress) SelectableOutput(step)],
+            title: l10n.protocolSteps,
+            children: [
+              for (final step in progress)
+                SelectableOutput(localizeDiagnosticText(l10n, step)),
+            ],
           ),
         for (final entry in results.entries)
           DiagnosticPanel(
-            title: entry.key,
-            children: [DiagnosticValues(entry.value)],
+            title: localizeDiagnosticText(l10n, entry.key),
+            children: [
+              DiagnosticValues({
+                for (final field in entry.value.entries)
+                  _resultLabel(l10n, field.key): switch (field) {
+                    MapEntry(key: 'status', value: 'succeeded') =>
+                      l10n.relaySucceeded,
+                    MapEntry(key: 'status', value: 'unsupported') =>
+                      l10n.relayUnsupported,
+                    MapEntry(key: 'status', value: 'failed') =>
+                      l10n.relayFailed,
+                    MapEntry(key: 'releaseConfirmed', value: true) =>
+                      l10n.releaseAcknowledged,
+                    MapEntry(key: 'releaseConfirmed', value: false) =>
+                      l10n.releaseNotAcknowledged,
+                    MapEntry(key: 'reason', value: final String reason) =>
+                      localizeDiagnosticText(l10n, reason),
+                    _ => field.value,
+                  },
+              }),
+            ],
           ),
         if (results.isNotEmpty && !busy)
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
-              onPressed: () => saveDiagnostic(context, title, saved),
+              onPressed: () =>
+                  saveDiagnostic(context, 'turn.${mode.name}', saved),
               icon: const Icon(Icons.bookmark_add_outlined),
-              label: const Text('保存结果'),
+              label: Text(l10n.saveResult),
             ),
           ),
       ],
@@ -212,6 +242,7 @@ class TurnDiagnosticsPage extends HookWidget {
   }
 
   static DropdownButtonFormField<TurnAddressFamily> _familyField(
+    AppLocalizations l10n,
     String label,
     TurnAddressFamily family,
     ValueChanged<TurnAddressFamily?>? onChanged,
@@ -222,37 +253,64 @@ class TurnDiagnosticsPage extends HookWidget {
     onChanged: onChanged,
     items: [
       for (final value in TurnAddressFamily.values)
-        DropdownMenuItem(value: value, child: Text(_familyName(value))),
+        DropdownMenuItem(
+          value: value,
+          child: Text(
+            value == TurnAddressFamily.auto
+                ? l10n.automatic
+                : _familyName(value),
+          ),
+        ),
     ],
   );
 
   static String _familyName(TurnAddressFamily family) => switch (family) {
-    TurnAddressFamily.auto => '自动',
+    TurnAddressFamily.auto => 'auto',
     TurnAddressFamily.ipv4 => 'IPv4',
     TurnAddressFamily.ipv6 => 'IPv6',
   };
 
   static Map<String, Object?> _resultValues(TurnProbeResult report) => {
-    '状态': '双向中继成功',
-    '服务端点': report.server,
-    '客户端到服务器': report.transport.name.toUpperCase(),
-    '服务器到中继对端': report.relayTransport.name.toUpperCase(),
-    '中继 A': report.firstRelay,
-    '中继 B': report.secondRelay,
+    'status': 'succeeded',
+    'serverEndpoint': report.server,
+    'clientToServer': report.transport.name.toUpperCase(),
+    'serverToPeer': report.relayTransport.name.toUpperCase(),
+    'relayA': report.firstRelay,
+    'relayB': report.secondRelay,
     if (report.relayTransport == TurnRelayTransport.udp) ...{
-      'Send/Data 双向耗时': _milliseconds(report.sendDataRoundTrip),
-      'ChannelData 双向耗时': _milliseconds(report.channelDataRoundTrip),
+      'sendDataRoundTripMs': _milliseconds(report.sendDataRoundTrip),
+      'channelDataRoundTripMs': _milliseconds(report.channelDataRoundTrip),
     } else
-      'TCP 数据连接双向耗时': _milliseconds(report.tcpRelayRoundTrip),
-    '中继 A 初始租期': _seconds(report.initialLifetime),
-    '中继 A 续租后租期': _seconds(report.refreshedLifetime),
-    '释放': report.releaseConfirmed == true ? '服务端确认' : '未收到全部确认',
+      'tcpRelayRoundTripMs': _milliseconds(report.tcpRelayRoundTrip),
+    'initialLifetimeSeconds': _seconds(report.initialLifetime),
+    'refreshedLifetimeSeconds': _seconds(report.refreshedLifetime),
+    'releaseConfirmed': report.releaseConfirmed == true,
   };
 
-  static String? _milliseconds(Duration? duration) => duration == null
-      ? null
-      : '${(duration.inMicroseconds / 1000).toStringAsFixed(1)} ms';
+  static double? _milliseconds(Duration? duration) =>
+      duration == null ? null : duration.inMicroseconds / 1000;
 
-  static String? _seconds(Duration? duration) =>
-      duration == null ? null : '${duration.inSeconds} 秒';
+  static int? _seconds(Duration? duration) => duration?.inSeconds;
 }
+
+String _resultLabel(AppLocalizations l10n, String field) => switch (field) {
+  'status' => l10n.status,
+  'reason' => l10n.reason,
+  'clientAddressFamily' => l10n.clientAddressFamily,
+  'relayAddressFamily' => l10n.relayAddressFamily,
+  'relayTransport' => l10n.relayTransport,
+  'tests' => l10n.tests,
+  'protocolSteps' => l10n.protocolSteps,
+  'serverEndpoint' => l10n.serverEndpoint,
+  'clientToServer' => l10n.clientToServer,
+  'serverToPeer' => l10n.serverToPeer,
+  'relayA' => l10n.relayA,
+  'relayB' => l10n.relayB,
+  'sendDataRoundTripMs' => l10n.sendDataRoundTripMs,
+  'channelDataRoundTripMs' => l10n.channelDataRoundTripMs,
+  'tcpRelayRoundTripMs' => l10n.tcpRelayRoundTripMs,
+  'initialLifetimeSeconds' => l10n.initialLifetimeSeconds,
+  'refreshedLifetimeSeconds' => l10n.refreshedLifetimeSeconds,
+  'releaseConfirmed' => l10n.releaseConfirmed,
+  _ => field,
+};

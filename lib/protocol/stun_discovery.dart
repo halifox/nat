@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -14,7 +15,11 @@ class StunSrvRecord {
 
   String get authority => '$host:$port';
 
-  String get label => '$authority  优先级 $priority · 权重 $weight';
+  String get label => diagnosticToken('srvRecordDisplay', [
+    authority,
+    priority.toString(),
+    weight.toString(),
+  ]);
 }
 
 Future<List<StunSrvRecord>> lookupStunSrv({
@@ -27,7 +32,7 @@ Future<List<StunSrvRecord>> lookupStunSrv({
       resolver.host.isEmpty ||
       resolver.userInfo.isNotEmpty ||
       resolver.hasFragment) {
-    throw const FormatException('请输入 HTTPS DNS-over-HTTPS 端点。');
+    throw const FormatException('diagnostic.dohHttpsRequired');
   }
   final labels = host.toLowerCase().replaceFirst(RegExp(r'\.$'), '').split('.');
   if (host.length > 253 ||
@@ -36,7 +41,7 @@ Future<List<StunSrvRecord>> lookupStunSrv({
             !RegExp(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$').hasMatch(label),
       ) ||
       InternetAddress.tryParse(host) != null) {
-    throw const FormatException('SRV 查询需要域名。');
+    throw const FormatException('diagnostic.srvHostnameRequired');
   }
   final service = switch (transport) {
     StunTransport.udp => '_stun._udp.',
@@ -67,13 +72,15 @@ Future<List<StunSrvRecord>> lookupStunSrv({
       if (response.statusCode != HttpStatus.ok ||
           response.headers.contentType?.mimeType != 'application/dns-message') {
         throw HttpException(
-          'DNS-over-HTTPS 响应无效（HTTP ${response.statusCode}）。',
+          diagnosticToken('invalidDohResponse', [
+            response.statusCode.toString(),
+          ]),
         );
       }
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in response) {
         if (bytes.length + chunk.length > 65535) {
-          throw const FormatException('DNS 响应超过长度限制。');
+          throw const FormatException('diagnostic.dnsResponseTooLarge');
         }
         bytes.add(chunk);
       }
@@ -85,25 +92,31 @@ Future<List<StunSrvRecord>> lookupStunSrv({
 }
 
 List<StunSrvRecord> _parseSrv(Uint8List bytes, String owner) {
-  if (bytes.length < 12) throw const FormatException('DNS 响应头不完整。');
+  if (bytes.length < 12) {
+    throw const FormatException('diagnostic.dnsHeaderTruncated');
+  }
   final data = ByteData.sublistView(bytes);
   final flags = data.getUint16(2);
   final answerCount = data.getUint16(6);
   if (data.getUint16(0) != 0 ||
       flags & 0xfa00 != 0x8000 ||
       data.getUint16(4) != 1) {
-    throw const FormatException('DNS 响应标识、类型或完整性无效。');
+    throw const FormatException('diagnostic.invalidDnsResponse');
   }
   final question = _name(bytes, 12);
   if (question.end + 4 > bytes.length ||
       question.value != owner ||
       data.getUint16(question.end) != 33 ||
       data.getUint16(question.end + 2) != 1) {
-    throw const FormatException('DNS 响应的问题与 SRV 查询不匹配。');
+    throw const FormatException('diagnostic.dnsQuestionMismatch');
   }
   final status = flags & 0xf;
   if (status == 3) return const []; // NXDOMAIN
-  if (status != 0) throw FormatException('DNS 返回错误 $status。');
+  if (status != 0) {
+    throw FormatException(
+      diagnosticToken('dnsStatusError', [status.toString()]),
+    );
+  }
 
   final result = <StunSrvRecord>[];
   var cursor = question.end + 4;
@@ -111,20 +124,24 @@ List<StunSrvRecord> _parseSrv(Uint8List bytes, String owner) {
     final name = _name(bytes, cursor);
     final header = name.end;
     if (header + 10 > bytes.length) {
-      throw const FormatException('DNS 记录头不完整。');
+      throw const FormatException('diagnostic.dnsRecordHeaderTruncated');
     }
     final type = data.getUint16(header);
     final recordClass = data.getUint16(header + 2);
     final size = data.getUint16(header + 8);
     final start = header + 10;
     cursor = start + size;
-    if (cursor > bytes.length) throw const FormatException('DNS 记录不完整。');
+    if (cursor > bytes.length) {
+      throw const FormatException('diagnostic.dnsRecordTruncated');
+    }
     if (type != 33 || recordClass != 1 || name.value != owner) continue;
-    if (size < 7) throw const FormatException('SRV 记录不完整。');
+    if (size < 7) throw const FormatException('diagnostic.srvRecordTruncated');
     final target = _name(bytes, start + 6);
-    if (target.end != cursor) throw const FormatException('SRV 目标长度无效。');
+    if (target.end != cursor) {
+      throw const FormatException('diagnostic.invalidSrvTargetLength');
+    }
     if (target.value.isEmpty) {
-      throw const FormatException('该域的 SRV 记录明确声明服务不可用。');
+      throw const FormatException('diagnostic.srvServiceUnavailable');
     }
     final port = data.getUint16(start + 4);
     if (port > 0) {
@@ -170,5 +187,5 @@ List<StunSrvRecord> _parseSrv(Uint8List bytes, String owner) {
     labels.add(label);
     cursor += size;
   }
-  throw const FormatException('DNS 名称编码无效。');
+  throw const FormatException('diagnostic.invalidDnsNameEncoding');
 }

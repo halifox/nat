@@ -62,7 +62,7 @@ Future<Map<String, Object?>> checkDualStack({
     'IPv4 UDP': results[0],
     'IPv6 UDP': results[1],
     'DNS64': results[2],
-    if (nat64StunHost != null) 'NAT64 UDP 对照': results[3],
+    if (nat64StunHost != null) 'nat64UdpControl': results[3],
   };
 }
 
@@ -71,7 +71,7 @@ Future<Object> _bindingPath(String server, InternetAddressType family) async {
     final session = await StunSamplingSession.open(server, type: family);
     try {
       final result = await session.probe();
-      return {'本地端口': session.localPort, ...result.toJson()};
+      return {'localPort': session.localPort, ...result.toJson()};
     } on Exception catch (error) {
       return error.toString();
     } finally {
@@ -119,11 +119,11 @@ Future<Object> discoverDns64({
     }
     return {
       'AAAA': ipv6Answers.map((address) => address.address).toList(),
-      '合成前缀': prefixes.toList(),
-      '结论': prefixes.isEmpty ? '未匹配到 DNS64 的成对合成响应' : '观察到 DNS64 合成',
+      'synthesizedPrefixes': prefixes.toList(),
+      'conclusion': prefixes.isEmpty ? 'noDns64Pair' : 'dns64Observed',
     };
   } on Exception catch (error) {
-    return {'结论': 'IPv6 DNS 解析未成功，DNS64 无法判定', '详细信息': '$error'};
+    return {'conclusion': 'dns64Inconclusive', 'details': '$error'};
   }
 }
 
@@ -132,13 +132,13 @@ Future<Object> _testNat64Stun(String server) async {
     final address = server.trim().replaceFirst(RegExp(r'^stun:(?://)?'), '');
     final host = Uri.parse('udp://$address').host;
     if (host.isEmpty || InternetAddress.tryParse(host) != null) {
-      return '此项需要一个仅发布 A 记录的可控 STUN 主机名';
+      return 'requiresAOnlyStun';
     }
     final addresses = await _lookup(host, InternetAddressType.IPv4);
     final v6 = await _lookup(host, InternetAddressType.IPv6);
     final expectedIpv4 = addresses.map((address) => address.address).toSet();
     final dns = await discoverDns64();
-    final prefixes = dns is Map ? dns['合成前缀'] as List? : null;
+    final prefixes = dns is Map ? dns['synthesizedPrefixes'] as List? : null;
     final synthesized = <String>{};
     for (final address in v6) {
       for (final count in [32, 40, 48, 56, 64, 96]) {
@@ -150,7 +150,7 @@ Future<Object> _testNat64Stun(String server) async {
       }
     }
     if (synthesized.isEmpty) {
-      return '未找到与 DNS64 前缀和目标 A 记录匹配的合成 IPv6 地址';
+      return 'noMatchingSynthesizedIpv6';
     }
     final uri = Uri.parse('udp://$address');
     return {
@@ -203,20 +203,22 @@ Future<Map<String, Object?>> comparePortAllocation({
         ? null
         : int.tryParse(outboundA.mapping!.split(':').last);
     final conclusion = switch (samples) {
-      _ when samples.any((sample) => !sample.succeeded) => '响应不足，无法比较',
-      _ when outboundA.server == outboundB.server => '两个配置解析到同一端点',
-      _ when outboundA.mapping != repeatedA.mapping => '同一目的端点的重复映射发生变化',
-      _ when outboundA.mapping != outboundB.mapping => '观察到随目的端点变化的映射',
-      _ => '对这两个目的端点，观察到相同的映射',
+      _ when samples.any((sample) => !sample.succeeded) =>
+        'insufficientMappingReplies',
+      _ when outboundA.server == outboundB.server => 'sameStunDestination',
+      _ when outboundA.mapping != repeatedA.mapping => 'unstableMapping',
+      _ when outboundA.mapping != outboundB.mapping =>
+        'endpointDependentMapping',
+      _ => 'sameMappingForDestinations',
     };
     return {
-      '本地 UDP 端口': session.localPort,
-      '显式源地址': source?.address,
-      'A 的外部端口与本地端口相同': firstPort == null
+      'localUdpPort': session.localPort,
+      'explicitSource': source?.address,
+      'firstExternalPortPreserved': firstPort == null
           ? null
           : firstPort == session.localPort,
-      '结论': conclusion,
-      '样本 A → B → A': samples.map((sample) => sample.toJson()).toList(),
+      'conclusion': conclusion,
+      'samples': samples.map((sample) => sample.toJson()).toList(),
     };
   } finally {
     await session.close();
@@ -238,37 +240,36 @@ Future<Map<String, Object?>> compareTopology({
   final gateway = InternetAddress.tryParse(gatewayText.trim());
   var wan = InternetAddress.tryParse(gatewayWanText.trim());
   String? error;
-  var wanSource = wan == null ? null : '手工输入';
+  var wanSource = wan == null ? null : 'manualInput';
   if (wan == null && gateway != null) {
     try {
       wan = await natPmpExternalAddress(gateway, source: source);
-      wanSource = '网关 NAT-PMP';
+      wanSource = 'gatewayNatPmpSource';
     } on Exception catch (failure) {
       error = '$failure';
     }
   }
   final shared = wan != null && isSharedIpv4(wan);
   final natEvidence = switch ((wan, external)) {
-    (null, _) => '缺少网关 WAN 地址，无法判定 NAT 层数',
-    (_, null) => '缺少 STUN 外部映射',
+    (null, _) => 'missingGatewayWan',
+    (_, null) => 'missingStunMapping',
     (final wan?, final external?) when wan.type != external.type =>
-      'WAN 与 STUN 地址族不同，当前结果不能直接判断外层 NAT',
-    (final wan?, final external?) when wan == external =>
-      '此 STUN 路径观察到与网关 WAN 相同的地址',
-    _ when shared => '网关 WAN 位于 100.64.0.0/10，与 STUN 地址不同，存在 CGNAT 线索',
-    _ when isPrivateIpv4(wan!) => '网关 WAN 为私有 IPv4 且与 STUN 地址不同，存在上游 NAT 线索',
-    _ => '网关 WAN 与此 STUN 路径的外部地址不同，请核对接口、路由和 VPN',
+      'wanAndStunFamilyMismatch',
+    (final wan?, final external?) when wan == external => 'gatewayMatchesStun',
+    _ when shared => 'cgnatEvidence',
+    _ when isPrivateIpv4(wan!) => 'upstreamNatEvidence',
+    _ => 'wanAndStunDiffer',
   };
   return {
-    '本地端点': report.localAddress,
-    'STUN 服务端': report.serverEndpoint,
-    'STUN 外部端点': report.mappedAddress,
-    '网关 WAN': wan?.address,
-    'WAN 来源': wanSource,
-    'WAN 查询失败': ?error,
+    'localEndpoint': report.localAddress,
+    'stunEndpoint': report.serverEndpoint,
+    'stunMappedEndpoint': report.mappedAddress,
+    'gatewayWan': wan?.address,
+    'wanSource': wanSource,
+    'wanQueryError': ?error,
     if (httpsObservation != null)
-      '独立 HTTPS 出口观测': await _readHttpsAddress(httpsObservation),
-    '结论': natEvidence,
+      'independentHttpsObservation': await _readHttpsAddress(httpsObservation),
+    'conclusion': natEvidence,
   };
 }
 
@@ -283,7 +284,7 @@ Future<Object> _readHttpsAddress(Uri endpoint) async {
       endpoint.host.isEmpty ||
       endpoint.userInfo.isNotEmpty ||
       endpoint.hasFragment) {
-    return '请输入有效的 HTTPS 地址服务 URL';
+    return 'invalidHttpsObservationUrl';
   }
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
   const timeout = Duration(seconds: 5);
@@ -295,7 +296,7 @@ Future<Object> _readHttpsAddress(Uri endpoint) async {
     final bytes = await response
         .fold<List<int>>([], (buffer, chunk) {
           if (buffer.length + chunk.length > 512) {
-            throw const FormatException('HTTPS 地址服务响应超过 512 字节。');
+            throw const FormatException('diagnostic.httpsAddressTooLarge');
           }
           return buffer..addAll(chunk);
         })
@@ -303,7 +304,7 @@ Future<Object> _readHttpsAddress(Uri endpoint) async {
     return InternetAddress.tryParse(
           String.fromCharCodes(bytes).trim(),
         )?.address ??
-        'HTTPS 服务未返回纯文本 IP 地址';
+        'httpsAddressNotPlainIp';
   } on Exception catch (error) {
     return error.toString();
   } finally {

@@ -1,3 +1,6 @@
+import 'package:nat_tester/l10n/diagnostic_evidence_labels.dart';
+import 'package:nat_tester/reports/report_labels.dart';
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,6 +29,8 @@ class ReportDetailPage extends StatefulWidget {
 }
 
 class _ReportDetailPageState extends State<ReportDetailPage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   final _history = DiagnosticHistory.instance;
   late final _loading = _history.load();
 
@@ -42,21 +47,23 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       if (snapshot.hasError || record == null) {
         return DiagnosticLayout(
           children: [
-            DiagnosticError(snapshot.hasError ? '报告读取失败' : '报告不存在或已移除'),
+            DiagnosticError(
+              snapshot.hasError ? l10n.reportReadFailed : l10n.reportMissing,
+            ),
             TextButton(
               onPressed: () => context.go('/reports'),
-              child: const Text('返回历史'),
+              child: Text(l10n.backToHistory),
             ),
           ],
         );
       }
       final compact = WorkspaceViewport.usesBottomActions(context);
       final hasFindings = diagnosticFamilies(record.values).isNotEmpty;
-      final summary = diagnosticSummary(record);
+      final summary = diagnosticSummary(record, l10n);
       final action = M3EButton.filled(
         onPressed: () => copyReportSummary(context, record),
         icon: const Icon(Icons.copy),
-        label: const Text('复制去地址摘要'),
+        label: Text(l10n.copyRedactedSummary),
       );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,18 +72,49 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             child: WorkspacePanes(
               primary: [
                 WorkspaceHeader(
-                  hasFindings ? runHeadline(record) : record.title,
+                  hasFindings
+                      ? runHeadline(record, l10n)
+                      : reportTitle(l10n, record.title),
                   description:
-                      '${record.network} · ${_formatTime(context, record.time)}',
+                      '${reportNetwork(l10n, record.network)} · ${_formatTime(context, record.time)}',
                 ),
-                if (hasFindings) ReportFindings(record),
+                if (hasFindings)
+                  ReportFindings(record)
+                else if (record.values.entries.any(
+                  (field) =>
+                      field.value != null &&
+                      field.value is! List &&
+                      field.value is! Map,
+                ))
+                  WorkspaceSection(
+                    l10n.observations,
+                    children: [
+                      DiagnosticValues({
+                        for (final field in record.values.entries)
+                          if (field.value != null &&
+                              field.value is! List &&
+                              field.value is! Map)
+                            reportField(l10n, field.key): switch (field.value) {
+                              final String value => localizeDiagnosticText(
+                                l10n,
+                                reportStatus(l10n, value),
+                              ),
+                              final bool value => diagnosticBoolLabel(
+                                l10n,
+                                value,
+                              ),
+                              _ => field.value,
+                            },
+                      }),
+                    ],
+                  ),
                 WorkspaceSection(
-                  '工单摘要',
+                  l10n.supportSummary,
                   children: [
                     if (hasFindings)
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
-                        title: const Text('预览去地址文本'),
+                        title: Text(l10n.previewRedactedText),
                         children: [SelectableOutput(summary)],
                       )
                     else
@@ -91,11 +129,11 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               ],
               supporting: [
                 WorkspaceSection(
-                  '证据与导出',
+                  l10n.evidenceAndExport,
                   children: [
                     ExpansionTile(
                       tilePadding: EdgeInsets.zero,
-                      title: const Text('完整诊断证据'),
+                      title: Text(l10n.fullDiagnosticEvidence),
                       children: [
                         SelectableOutput(
                           const JsonEncoder.withIndent(
@@ -105,16 +143,16 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                         ),
                       ],
                     ),
-                    if (record.values['PCAP 文件'] case final String path)
+                    if (record.values['pcapFile'] case final String path)
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
-                        title: const Text('PCAP 文件'),
+                        title: Text(l10n.pcapFile),
                         children: [
                           SelectableOutput(path),
                           TextButton.icon(
                             onPressed: () => _copy(path),
                             icon: const Icon(Icons.copy),
-                            label: const Text('复制文件位置'),
+                            label: Text(l10n.copyFileLocation),
                           ),
                         ],
                       ),
@@ -124,19 +162,19 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                       children: [
                         OutlinedButton(
                           onPressed: () => _copy(_history.encode([record])),
-                          child: const Text('复制 JSON'),
+                          child: Text(l10n.copyJson),
                         ),
                         OutlinedButton(
                           onPressed: () => _exportJson(record),
-                          child: const Text('导出 JSON'),
+                          child: Text(l10n.exportJson),
                         ),
                         OutlinedButton(
                           onPressed: () => _copy(_csv(record)),
-                          child: const Text('复制 CSV'),
+                          child: Text(l10n.copyCsv),
                         ),
                         OutlinedButton(
                           onPressed: () => _saveCsv(record),
-                          child: const Text('导出 CSV'),
+                          child: Text(l10n.exportCsv),
                         ),
                       ],
                     ),
@@ -157,13 +195,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         final saved = await DiagnosticHistory.exportToAndroidDocuments(
           _history.encode([record]),
         );
-        if (saved && mounted) _toast('已导出 JSON');
+        if (saved && mounted) _toast(l10n.exportedJson);
       } else {
         final file = await _history.export([record]);
-        if (mounted) _toast('已导出至 ${file.path}');
+        if (mounted) _toast(l10n.reportExportedTo(file.path));
       }
     } catch (error) {
-      if (mounted) _toast('导出失败：$error');
+      if (mounted) _toast(l10n.reportExportFailed('$error'));
     }
   }
 
@@ -172,7 +210,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
     if (mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('已复制报告')));
+      ).showSnackBar(SnackBar(content: Text(l10n.reportCopied)));
     }
   }
 
@@ -200,18 +238,18 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
           'nat_tester/reports',
         ).invokeMethod<bool>('exportCsv', {'filename': filename, 'csv': csv});
         if (saved != true) return;
-        message = '已导出 CSV。';
+        message = l10n.exportedCsv;
       } else {
         final documents = await getApplicationDocumentsDirectory();
         await documents.create(recursive: true);
         final file = await File(
           '${documents.path}/$filename',
         ).writeAsString(csv, flush: true);
-        message = '已导出至 ${file.path}';
+        message = l10n.reportExportedTo(file.path);
       }
       if (mounted) _toast(message);
     } catch (error) {
-      if (mounted) _toast('导出失败：$error');
+      if (mounted) _toast(l10n.reportExportFailed('$error'));
     }
   }
 
@@ -233,6 +271,8 @@ class ReportImportPage extends StatefulWidget {
 }
 
 class _ReportImportPageState extends State<ReportImportPage> {
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+
   final _source = TextEditingController();
   bool _busy = false;
   String? _message;
@@ -247,9 +287,15 @@ class _ReportImportPageState extends State<ReportImportPage> {
     setState(() => _busy = true);
     try {
       final count = await DiagnosticHistory.instance.import(_source.text);
-      if (mounted) setState(() => _message = '已读取 $count 条报告。');
+      if (mounted) setState(() => _message = l10n.reportsImported(count));
     } catch (error) {
-      if (mounted) setState(() => _message = '导入失败：$error');
+      if (mounted) {
+        setState(
+          () => _message = l10n.reportImportFailed(
+            localizeDiagnosticText(l10n, error),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -258,22 +304,22 @@ class _ReportImportPageState extends State<ReportImportPage> {
   @override
   Widget build(BuildContext context) => DiagnosticLayout(
     children: [
-      const WorkspaceHeader(
-        '导入既有诊断',
-        description: '粘贴 NAT Toolbox 导出的 JSON 内容。',
+      WorkspaceHeader(
+        l10n.importDiagnostics,
+        description: l10n.pasteReportJson,
       ),
       WorkspaceSection(
-        '报告内容',
+        l10n.reportContents,
         children: [
           TextField(
             controller: _source,
             minLines: 5,
             maxLines: 15,
-            decoration: const InputDecoration(labelText: '报告 JSON'),
+            decoration: InputDecoration(labelText: l10n.reportJson),
           ),
           M3EButton.filled(
             onPressed: _busy ? null : _import,
-            child: const Text('导入报告'),
+            child: Text(l10n.importReport),
           ),
           if (_message != null) Text(_message!),
         ],

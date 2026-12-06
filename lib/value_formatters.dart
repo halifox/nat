@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'package:nat_tester/stun.dart';
 
 final class ValueFormatters {
@@ -94,10 +95,10 @@ final class ValueFormatters {
   static int parseInt(String raw, {required String fieldName, int min = 0}) {
     final value = int.tryParse(raw.trim());
     if (value == null) {
-      throw FormatException('$fieldName 必须为整数。');
+      throw FormatException(diagnosticToken('formatIntegerRequired', [fieldName]));
     }
     if (value < min) {
-      throw FormatException('$fieldName 必须大于或等于 $min。');
+      throw FormatException(diagnosticToken('formatIntegerMinimum', [fieldName, min.toString()]));
     }
     return value;
   }
@@ -105,7 +106,7 @@ final class ValueFormatters {
   static String requiredServerUri(String value) {
     final trimmed = value.trim();
     if (trimmed.isEmpty) {
-      throw const FormatException('STUN 服务 URI 不能为空。');
+      throw const FormatException('diagnostic.stunUriRequired');
     }
     return trimmed;
   }

@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -21,7 +22,7 @@ Future<List<StunEndpoint>> resolveStunUdp(
       uri.fragment.isNotEmpty ||
       authority.endsWith(':') ||
       (uri.hasQuery && (scheme != 'turn' || uri.query != 'transport=udp'))) {
-    throw FormatException('请输入 $scheme:host:port 形式的 UDP 服务地址。');
+    throw FormatException(diagnosticToken('udpAddressRequired', [scheme]));
   }
   final port = uri.hasPort ? uri.port : 3478;
   RangeError.checkValueInInterval(port, 1, 65535, 'port');
@@ -29,7 +30,9 @@ Future<List<StunEndpoint>> resolveStunUdp(
     uri.host,
     type: type,
   ).timeout(const Duration(seconds: 5));
-  if (addresses.isEmpty) throw const SocketException('没有可用的服务端地址。');
+  if (addresses.isEmpty) {
+    throw const SocketException('diagnostic.noUsableServerAddress');
+  }
   return [for (final address in addresses) (address: address, port: port)];
 }
 

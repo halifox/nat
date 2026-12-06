@@ -16,7 +16,7 @@ Future<Directory> reportDataDirectory() async {
   final temp = Directory.systemTemp;
   if (Platform.isAndroid) {
     final base = await _reportsChannel.invokeMethod<String>('dataDirectory');
-    if (base == null) throw const FileSystemException('无法打开应用文件目录。');
+    if (base == null) throw const FileSystemException('diagnostic.appDirectoryUnavailable');
     return Directory('$base/NatTester');
   }
   if (Platform.isIOS) {

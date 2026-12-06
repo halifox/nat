@@ -8,12 +8,12 @@ class NatDiagnostics extends ChangeNotifier {
   bool _running = false;
   NatBehaviorReport? _report;
   String? _error;
-  List<String> _logs = const [];
+  List<(DateTime, String)> _logs = const [];
 
   bool get running => _running;
   NatBehaviorReport? get report => _report;
   String? get error => _error;
-  List<String> get logs => _logs;
+  List<(DateTime, String)> get logs => _logs;
 
   Future<void> run(
     NatDetector Function(void Function(String) onLog) configure,
@@ -39,7 +39,7 @@ class NatDiagnostics extends ChangeNotifier {
     if (_disposed) return;
     _logs = List.unmodifiable([
       ..._logs.skip(_logs.length == _maxLogEntries ? 1 : 0),
-      '[${DateTime.now().toIso8601String()}] $message',
+      (DateTime.now(), message),
     ]);
     notifyListeners();
   }

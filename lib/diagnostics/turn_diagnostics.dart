@@ -52,7 +52,7 @@ class TurnDiagnostics extends ChangeNotifier {
     try {
       for (final transport in transports) {
         if (_shouldCancel) break;
-        final name = transport?.name.toUpperCase() ?? '跟随地址';
+        final name = transport?.name.toUpperCase() ?? 'diagnostic.turnAutoTransport';
         TurnDiagnosticOutcome outcome;
         try {
           final report = await probeTurn(

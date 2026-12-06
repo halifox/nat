@@ -28,9 +28,9 @@ Future<String> runStunLoopback(StunBindingClient client) async {
       timeout: const Duration(seconds: 2),
     );
     if (result.response.mapped != result.local) {
-      throw StateError('自检未能验证映射地址与本地端点一致。');
+      throw StateError('diagnostic.loopbackMappingMismatch');
     }
-    return '回环自检通过\n${result.summary()}';
+    return 'diagnostic.stunLoopbackPassed\n${result.summary()}';
   } finally {
     await subscription.cancel();
     server.close();

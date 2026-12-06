@@ -6,6 +6,13 @@ import 'package:nat_tester/main.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    final dispatcher = TestWidgetsFlutterBinding.instance.platformDispatcher;
+    dispatcher.localesTestValue = const [Locale('zh', 'CN')];
+    addTearDown(dispatcher.clearLocalesTestValue);
+  });
+
   testWidgets('desktop routes expose each tool', (tester) async {
     await tester.runAsync(DiagnosticHistory.instance.load);
     await tester.binding.setSurfaceSize(const Size(1250, 850));

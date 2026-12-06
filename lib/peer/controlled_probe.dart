@@ -40,7 +40,7 @@ Future<ControlledProbeResult> runControlledProbe({
   ).timeout(const Duration(seconds: 5));
   final destination = candidates.firstWhere(
     (address) => bindAddress == null || address.type == bindAddress.type,
-    orElse: () => throw const SocketException('节点地址族与本地绑定不匹配。'),
+    orElse: () => throw const SocketException('diagnostic.probeFamilyMismatch'),
   );
   final timeout = idle + const Duration(seconds: 5);
   final expected = ascii.encode(token);
@@ -124,7 +124,7 @@ Future<_ProbeEvidence> _udp(
     if (received.isCompleted) return (localPort: portUsed, elapsed: null);
     clock.start();
     if (socket.send(expected, destination, port) != expected.length) {
-      throw const SocketException('UDP 验证请求未发送。');
+      throw const SocketException('diagnostic.udpVerificationNotSent');
     }
     final elapsed = await received.future.timeout(
       timeout,

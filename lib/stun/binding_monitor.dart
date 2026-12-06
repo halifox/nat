@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -60,7 +61,7 @@ class StunSamplingSession {
     if (source != null &&
         type != InternetAddressType.any &&
         source.type != type) {
-      throw const FormatException('本地源地址与选择的地址族不一致。');
+      throw const FormatException('diagnostic.monitorSourceFamilyMismatch');
     }
     final endpoints = await resolveStunUdp(
       server,
@@ -87,7 +88,7 @@ class StunSamplingSession {
     int attempts = 2,
     String? alternateServer,
   }) async {
-    if (_busy) throw StateError('当前 socket 已有执行中的探测。');
+    if (_busy) throw StateError('diagnostic.monitorAlreadyBusy');
     RangeError.checkValueInInterval(attempts, 1, 4, 'attempts');
     if (padding != null) {
       RangeError.checkValueInInterval(padding, 0, 65472, 'padding');
@@ -146,11 +147,11 @@ class StunSamplingSession {
             reply: reply,
             error: reply.success && reply.mapped != null
                 ? null
-                : 'Binding 响应错误 ${reply.errorCode ?? "或缺少映射地址"}',
+                : diagnosticToken('bindingReplyError', [reply.errorCode?.toString() ?? 'diagnostic.noMappedBindingAddress']),
           );
         }
       }
-      return sample(error: '超时');
+      return sample(error: 'timeout');
     } on SocketException catch (error) {
       return sample(error: error.message);
     }

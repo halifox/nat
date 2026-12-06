@@ -20,7 +20,7 @@ Future<void> runStunSampling({
       try {
         session = await StunSamplingSession.open(node, type: family);
         for (final step in steps) {
-          final label = step == null ? node : '$step 字节 PADDING';
+          final label = step == null ? node : '$step B PADDING';
           final samples = <BindingSample>[];
           for (var i = 0; i < count && !stop.isCompleted; i++) {
             final sample = await session.probe(

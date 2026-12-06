@@ -34,7 +34,7 @@ Future<Socket> connectStunStream(
             onError: (Object _, StackTrace _) {},
           ),
         );
-        throw TimeoutException('TLS 握手超时。', timeout);
+        throw TimeoutException('diagnostic.tlsHandshakeTimeout', timeout);
       },
     );
   } catch (_) {

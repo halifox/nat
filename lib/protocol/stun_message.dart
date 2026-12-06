@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -35,7 +36,7 @@ class StunShortTermCredentials {
         !asciiProfile.hasMatch(password) ||
         username.length >= 509 ||
         password.length > 1024) {
-      throw const FormatException('短期凭据需要可打印 ASCII，用户名最多 508 字节，密码最多 1024 字节。');
+      throw const FormatException('diagnostic.invalidStunShortTermCredentials');
     }
   }
 
@@ -60,7 +61,7 @@ Uint8List decodeHex(String input) {
   if (compact.length.isOdd ||
       compact.isEmpty ||
       !RegExp(r'^[\da-fA-F]+$').hasMatch(compact)) {
-    throw const FormatException('请输入完整的十六进制字节。');
+    throw const FormatException('diagnostic.invalidHexInput');
   }
   return Uint8List.fromList([
     for (var i = 0; i < compact.length; i += 2)
@@ -129,7 +130,7 @@ class StunMessage {
   factory StunMessage.decode(Uint8List bytes) {
     final frameSize = stunFrameSize(bytes);
     if (frameSize != bytes.length) {
-      throw const FormatException('STUN 报文长度与报头不符。');
+      throw const FormatException('diagnostic.stunLengthMismatch');
     }
     final data = ByteData.sublistView(bytes);
     final modern = data.getUint32(4) == stunCookie;
@@ -140,13 +141,13 @@ class StunMessage {
       final end = offset + 4 + length;
       final next = (end + 3) & ~3;
       if (next > bytes.length) {
-        throw const FormatException('STUN 属性超出报文长度。');
+        throw const FormatException('diagnostic.stunAttributeOutOfBounds');
       }
       if (type == _fingerprintType &&
           (length != 4 ||
               next != bytes.length ||
               data.getUint32(offset + 4) != _fingerprint(bytes, offset))) {
-        throw const FormatException('FINGERPRINT 校验失败。');
+        throw const FormatException('diagnostic.stunFingerprintFailed');
       }
       attributes.add(
         StunAttribute(type, Uint8List.fromList(bytes.sublist(offset + 4, end))),
@@ -180,12 +181,16 @@ class StunMessage {
       } else if (item.type == StunIntegrity.sha1.attribute ||
           item.type == StunIntegrity.sha256.attribute ||
           (actual != null && item.type != _fingerprintType)) {
-        throw const StunIntegrityException('完整性属性重复、算法不匹配或后续属性未受保护。');
+        throw const StunIntegrityException(
+          'diagnostic.stunIntegrityAttrsInvalid',
+        );
       }
       cursor += 4 + ((item.bytes.length + 3) & ~3);
     }
     if (actual == null || actual.bytes.length != integrity.size) {
-      throw StunIntegrityException('响应缺少有效的 ${integrity.label} 属性。');
+      throw StunIntegrityException(
+        diagnosticToken('stunIntegrityMissing', [integrity.label]),
+      );
     }
     if (!stunIntegrityMatches(
       _wire,
@@ -194,7 +199,9 @@ class StunMessage {
       credentials._key,
       actual.bytes,
     )) {
-      throw StunIntegrityException('${integrity.label} 校验失败。');
+      throw StunIntegrityException(
+        diagnosticToken('stunIntegrityCheckFailed', [integrity.label]),
+      );
     }
   }
 
@@ -271,13 +278,25 @@ class StunMessage {
       hexBytes(transaction) == hexBytes(request.transaction);
 
   String summary() => [
-    '类型 0x${type.toRadixString(16).padLeft(4, '0')} · 方法 0x${method.toRadixString(16)}',
-    '类别 ${const ['请求', '指示', '成功响应', '错误响应'][messageClass]}',
-    '格式 ${modern ? 'RFC 5389 / 8489' : '旧式兼容格式'}',
-    '事务 ID ${hexBytes(transaction)}',
+    diagnosticToken('stunTypeMethod', [
+      type.toRadixString(16).padLeft(4, '0'),
+      method.toRadixString(16),
+    ]),
+    diagnosticToken('stunClass', [
+      const [
+        'diagnostic.stunRequestClass',
+        'diagnostic.stunIndicationClass',
+        'diagnostic.stunSuccessClass',
+        'diagnostic.stunErrorClass',
+      ][messageClass],
+    ]),
+    diagnosticToken('stunFormat', [
+      modern ? 'RFC 5389 / 8489' : 'diagnostic.stunLegacyFormat',
+    ]),
+    diagnosticToken('stunTransactionId', [hexBytes(transaction)]),
     for (final attribute in attributes)
       '${attribute.name} (${attribute.bytes.length} B)  '
-          '${attribute.sensitive ? '已隐藏' : _attributeValue(attribute)}',
+          '${attribute.sensitive ? 'diagnostic.stunHiddenValue' : _attributeValue(attribute)}',
   ].join('\n');
 
   String _attributeValue(StunAttribute attribute) {
@@ -299,11 +318,16 @@ String inspectProtocolPacket(Uint8List bytes) {
       final length = data.getUint16(2);
       final size = 4 + length;
       if (bytes.length != size && bytes.length != (size + 3) & ~3) {
-        throw const FormatException('TURN ChannelData 长度与报头不符。');
+        throw const FormatException('diagnostic.channelDataLengthMismatch');
       }
-      return 'TURN ChannelData\n信道 0x${channel.toRadixString(16)}'
-          '\n数据 $length 字节（内容已隐藏）'
-          '\n填充 ${bytes.length - size} 字节';
+      return [
+        'TURN ChannelData',
+        diagnosticToken('turnChannelDetails', [
+          channel.toRadixString(16),
+          length.toString(),
+          (bytes.length - size).toString(),
+        ]),
+      ].join('\n');
     }
   }
   return StunMessage.decode(bytes).summary();
@@ -311,12 +335,12 @@ String inspectProtocolPacket(Uint8List bytes) {
 
 int stunFrameSize(Uint8List header) {
   if (header.length < stunHeaderSize) {
-    throw const FormatException('STUN 报头少于 20 字节。');
+    throw const FormatException('diagnostic.stunHeaderTooShort');
   }
   final type = ByteData.sublistView(header).getUint16(0);
   final length = ByteData.sublistView(header).getUint16(2);
   return stunFrameLength(type, length) ??
-      (throw const FormatException('STUN 报头格式无效。'));
+      (throw const FormatException('diagnostic.invalidStunHeader'));
 }
 
 int? stunFrameLength(int type, int bodyLength) =>
@@ -347,7 +371,7 @@ Uint8List bindingRequest({
   StunShortTermCredentials? credentials,
 }) {
   if (legacy && credentials != null) {
-    throw const FormatException('短期凭据需要现代 STUN 格式。');
+    throw const FormatException('diagnostic.stunCredentialsNeedModernFormat');
   }
   final attrs = <int, List<int>>{
     if (software != null && software.isNotEmpty) 0x8022: utf8.encode(software),
@@ -356,7 +380,7 @@ Uint8List bindingRequest({
     if (credentials != null) ...{0x0006: utf8.encode(credentials.username)},
   };
   if ((attrs[0x8022]?.length ?? 0) > 127) {
-    throw const FormatException('SOFTWARE 最多使用 127 个 UTF-8 字节。');
+    throw const FormatException('diagnostic.stunSoftwareBytesLimit');
   }
   return encodeStunMessage(
     0x0001,
@@ -387,12 +411,12 @@ Uint8List encodeStunMessage(
     (n, value) => n + 4 + ((value.length + 3) & ~3),
   );
   if (length + stunHeaderSize > 65507) {
-    throw const FormatException('STUN 请求超过 UDP 报文大小限制。');
+    throw const FormatException('diagnostic.stunRequestTooLarge');
   }
   final transactionOffset = legacy ? 4 : 8;
   if (transaction != null &&
       transaction.length != stunHeaderSize - transactionOffset) {
-    throw const FormatException('STUN 事务 ID 长度无效。');
+    throw const FormatException('diagnostic.invalidStunTransactionId');
   }
   final packet = Uint8List(stunHeaderSize + length);
   final data = ByteData.sublistView(packet)

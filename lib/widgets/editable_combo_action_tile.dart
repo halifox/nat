@@ -1,3 +1,4 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -55,7 +56,9 @@ class EditableComboActionTile extends HookWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 PopupMenuButton<String>(
-                  tooltip: '选择常用 STUN 节点',
+                  tooltip: (AppLocalizations.of(
+                    context,
+                  )!).chooseCommonStunServer,
                   onSelected: onChanged,
                   enabled: onPressed != null,
                   itemBuilder: (context) => [

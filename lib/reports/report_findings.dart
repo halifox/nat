@@ -1,7 +1,8 @@
+import 'package:nat_tester/l10n/app_localizations.dart';
+import 'package:nat_tester/reports/report_labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 import 'package:nat_tester/stun.dart';
-import 'package:nat_tester/value_formatters.dart';
 
 import 'package:nat_tester/reports/diagnostic_findings.dart';
 
@@ -34,29 +35,34 @@ class _FamilyFindings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final reply = hasUdpReply(values, family);
-    final timedOut = values['$family 基础查询状态'] == '超时';
-    final classification = values['$family 分类状态'];
+    final timedOut = values['$family.bindingStatus'] == 'timeout';
+    final classification = values['$family.classificationStatus'];
     final udp = reply
-        ? '已收到 UDP 回复'
+        ? l10n.udpReplyReceived
         : timedOut
-        ? '查询超时'
-        : values.containsKey('$family 可达性')
-        ? '未确认 UDP 可达'
-        : '未执行';
-    final mapping = _known('映射行为', NatMappingBehavior.values);
-    final filtering = _known('过滤行为', NatFilteringBehavior.values);
+        ? l10n.queryTimedOut
+        : values.containsKey('$family.reachability')
+        ? l10n.udpUnconfirmed
+        : l10n.statusNotRun;
+    final mapping = _known(l10n, 'mappingBehavior', NatMappingBehavior.values);
+    final filtering = _known(
+      l10n,
+      'filteringBehavior',
+      NatFilteringBehavior.values,
+    );
     final openQuestions = [
-      if (!reply) 'UDP 可达性',
-      if (mapping == null) 'NAT 映射行为',
-      if (filtering == null) 'NAT 过滤行为',
+      if (!reply) l10n.udpReachability,
+      if (mapping == null) l10n.mappingBehavior,
+      if (filtering == null) l10n.filteringBehavior,
     ];
     final reason = switch (classification) {
-      nodeUnsupported => '当前节点未提供所需能力',
-      '未执行' => '行为检测未运行',
-      '无充分证据' => '现有观测不足',
+      nodeUnsupported => l10n.noRequiredCapability,
+      'notRun' => l10n.behaviorTestNotRun,
+      'insufficientEvidence' => l10n.insufficientObservations,
       _ => null,
     };
     return Column(
@@ -95,23 +101,29 @@ class _FamilyFindings extends StatelessWidget {
             ),
           ),
         ),
-        _FindingRow('公网映射', hasPublicMapping(values, family) ? '已观察到' : '未观察到'),
-        _FindingRow('NAT 映射', mapping ?? '未判定'),
-        _FindingRow('NAT 过滤', filtering ?? '未判定'),
+        _FindingRow(
+          l10n.publicMappedAddress,
+          hasPublicMapping(values, family) ? l10n.observed : l10n.notObserved,
+        ),
+        _FindingRow(l10n.natMapping, mapping ?? l10n.statusUndetermined),
+        _FindingRow(l10n.natFiltering, filtering ?? l10n.statusUndetermined),
         if (openQuestions.isNotEmpty)
-          _FindingRow('待确认', [openQuestions.join('、'), ?reason].join(' · ')),
+          _FindingRow(
+            l10n.pendingConfirmation,
+            [openQuestions.join('、'), ?reason].join(' · '),
+          ),
       ],
     );
   }
 
-  String? _known(String key, List<Enum> candidates) {
+  String? _known(AppLocalizations l10n, String key, List<Enum> candidates) {
     final value = values['$family $key'];
     for (final candidate in candidates) {
       if (candidate.name == 'undetermined' || candidate.name == 'unsupported') {
         continue;
       }
-      final label = ValueFormatters.formatEnum(candidate);
-      if (label == value) return label;
+      final label = reportStatus(l10n, candidate.name);
+      if (candidate.name == value) return label;
     }
     return null;
   }

@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -60,13 +61,13 @@ class NatDetector {
         initialBindingLifetimeProbe <= Duration.zero ||
         bindingLifetimePrecision <= Duration.zero ||
         maxBindingLifetimeProbe < initialBindingLifetimeProbe) {
-      throw const FormatException('探测超时、倍数和存活时间范围无效。');
+      throw const FormatException('diagnostic.invalidNatProbeTiming');
     }
     final name = software;
     if (name == null || name.isEmpty) return null;
     final bytes = utf8.encode(name);
     if (name.runes.length > 127 || bytes.length >= 763) {
-      throw const FormatException('STUN SOFTWARE 最多包含 127 个字符。');
+      throw const FormatException('diagnostic.natSoftwareCharacterLimit');
     }
     return Uint8List.fromList(bytes);
   }
@@ -86,7 +87,7 @@ class NatDetector {
         uri.hasQuery ||
         uri.hasFragment ||
         input.endsWith(':')) {
-      throw const FormatException('请输入 UDP STUN 地址，例如 stun:host:3478。');
+      throw const FormatException('diagnostic.natNeedsUdpStunAddress');
     }
     final port = uri.hasPort ? uri.port : 3478;
     RangeError.checkValueInInterval(port, 1, 65535, 'serverPort');
@@ -96,12 +97,12 @@ class NatDetector {
         ? null
         : InternetAddress.tryParse(bindIp.trim());
     if (bindIp != null && explicit == null) {
-      throw const FormatException('本地绑定 IP 必须是有效的 IPv4 或 IPv6 地址。');
+      throw const FormatException('diagnostic.invalidLocalBindAddress');
     }
     if (explicit != null &&
         addressType != null &&
         explicit.type != addressType) {
-      throw const FormatException('本地绑定 IP 与所选地址族不一致。');
+      throw const FormatException('diagnostic.localBindFamilyMismatch');
     }
     final family = explicit?.type ?? addressType ?? InternetAddressType.any;
     final addresses = await InternetAddress.lookup(
@@ -131,7 +132,8 @@ class NatDetector {
       }
     }
     if (failure != null) return failure;
-    throw socketError ?? const SocketException('没有可用的 STUN 服务地址。');
+    throw socketError ??
+        const SocketException('diagnostic.noUsableStunServerAddress');
   }
 }
 
@@ -240,7 +242,7 @@ class _NatProbe {
         }
         rto = min(rto * 2, budget);
       }
-      log('Binding 超时：${endpointText(target)}');
+      log(diagnosticToken('natBindingTimedOut', [endpointText(target)]));
       return null;
     } finally {
       sender.receive = null;
@@ -258,7 +260,9 @@ class _NatProbe {
     try {
       return await probe();
     } on SocketException catch (error) {
-      warnings.add('$name 探测失败：$error');
+      warnings.add(
+        diagnosticToken('natOptionalProbeFailed', [name, error.toString()]),
+      );
       return unavailable;
     }
   }
@@ -280,9 +284,11 @@ class _NatProbe {
           legacyNatType: NatLegacyType.unknown,
           warnings: [
             if (baseline == null)
-              '该目标未返回 STUN 响应，无法单凭本次超时判定 UDP 被阻断。'
+              'natNoStunResponse'
             else
-              'STUN Binding 失败，错误码 ${baseline.errorCode ?? "未知"}。',
+              diagnosticToken('natBindingError', [
+                baseline.errorCode?.toString() ?? '?',
+              ]),
           ],
         );
       }
@@ -297,10 +303,10 @@ class _NatProbe {
           alternate.port != 0;
       final full = scope == NatProbeScope.full;
       if (full && !usableAlternate) {
-        warnings.add('服务端未提供可用的 OTHER-ADDRESS，无法完整探测映射和过滤行为。');
+        warnings.add('natNoAlternateEndpoint');
       }
       if (origin != null && origin != baseline.source) {
-        warnings.add('RESPONSE-ORIGIN 与 UDP 报文源端点不一致。');
+        warnings.add('natResponseOriginMismatch');
       }
 
       final local = await _localEndpoint(target, mapped, boundEndpoint);
@@ -308,7 +314,7 @@ class _NatProbe {
           ? (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown)
           : usableAlternate
           ? await _optional(
-              '过滤行为',
+              'diagnostic.natOptionalFiltering',
               () async {
                 if (settings.localPort != 0) {
                   return _filtering(primary, target, alternate);
@@ -330,18 +336,22 @@ class _NatProbe {
           ? NatMappingBehavior.undetermined
           : usableAlternate
           ? await _optional(
-              '映射行为',
+              'diagnostic.natOptionalMapping',
               () => _mapping(primary, target, alternate, mapped),
               NatMappingBehavior.undetermined,
             )
           : NatMappingBehavior.unsupported;
 
-      final secondary = await _optional('辅助 UDP 端口', () => _bind(), null);
+      final secondary = await _optional(
+        'diagnostic.natOptionalSecondaryUdp',
+        () => _bind(),
+        null,
+      );
       try {
         final lifetime = scope == NatProbeScope.hairpin || secondary == null
             ? (null, NatCapabilitySupport.unknown)
             : await _optional(
-                '映射存活时间',
+                'diagnostic.natOptionalLifetime',
                 () => _bindingLifetime(
                   primary,
                   secondary,
@@ -363,15 +373,21 @@ class _NatProbe {
           _ => NatProbeStatus.undetermined,
         };
         final fragment = full
-            ? await _optional('分片', () => _fragment(primary, target), (
-                NatProbeStatus.undetermined,
-                NatCapabilitySupport.unknown,
-              ))
+            ? await _optional(
+                'diagnostic.natOptionalFragmentation',
+                () => _fragment(primary, target),
+                (NatProbeStatus.undetermined, NatCapabilitySupport.unknown),
+              )
             : (NatProbeStatus.undetermined, NatCapabilitySupport.unknown);
         final plain = baseline.address(stunMappedAddressType);
         final xor = baseline.address(stunXorMappedAddressType);
 
-        log('探测结束，映射 ${mapping.name}，过滤 ${filtering.$1.name}。');
+        log(
+          diagnosticToken('natProbeFinished', [
+            mapping.name,
+            filtering.$1.name,
+          ]),
+        );
         return NatBehaviorReport(
           reachability: NatReachability.reachable,
           serverEndpoint: endpointText(baseline.source),
@@ -442,13 +458,13 @@ class _NatProbe {
           natted: true,
         );
       }
-      warnings.add('UDP 使用通配地址绑定，无法确定实际出口网卡。');
+      warnings.add('natUnknownOutboundInterface');
       return (
         endpoint: bound,
         natted: bound.port != mapped.port || addresses.isNotEmpty ? true : null,
       );
     } on SocketException {
-      warnings.add('无法枚举本地接口，使用 UDP 绑定地址。');
+      warnings.add('natInterfaceEnumerationFailed');
       return (endpoint: bound, natted: bound.port != mapped.port ? true : null);
     }
   }
@@ -612,7 +628,7 @@ class _NatProbe {
     final immediate = await sample(Duration.zero);
     if (!measure) return (null, immediate.support);
     if (immediate.alive != true) {
-      warnings.add('无法确认 RESPONSE-PORT 重定向，映射存活时间未测得。');
+      warnings.add('natResponsePortUnconfirmed');
       return (null, immediate.support);
     }
 
@@ -621,12 +637,21 @@ class _NatProbe {
     var idle = settings.initialBindingLifetimeProbe;
     while (true) {
       final result = await sample(idle);
-      log('映射存活探测 ${idle.inMilliseconds} ms：${result.alive}');
+      log(
+        diagnosticToken('natLifetimeSample', [
+          idle.inMilliseconds.toString(),
+          result.alive.toString(),
+        ]),
+      );
       if (result.alive == null) return (null, NatCapabilitySupport.supported);
       if (result.alive!) {
         low = idle;
         if (low == settings.maxBindingLifetimeProbe) {
-          warnings.add('映射在探测上限 ${low.inMilliseconds} ms 时仍有效，结果为下限。');
+          warnings.add(
+            diagnosticToken('natLifetimeLowerBound', [
+              low.inMilliseconds.toString(),
+            ]),
+          );
           break;
         }
         if (idle == settings.initialBindingLifetimeProbe &&
@@ -642,7 +667,7 @@ class _NatProbe {
     }
 
     if (low == Duration.zero) {
-      warnings.add('映射存活时间低于当前探测精度。');
+      warnings.add('natLifetimeBelowPrecision');
       return (null, NatCapabilitySupport.supported);
     }
     return (low, NatCapabilitySupport.supported);
@@ -655,7 +680,7 @@ class _NatProbe {
     StunEndpoint mapped,
   ) async {
     if (await _receiveHairpin(primary, secondary, mapped)) {
-      log('收到单向回环 Binding 请求。');
+      log('natOneWayHairpin');
       return NatProbeStatus.yes;
     }
 
@@ -673,10 +698,10 @@ class _NatProbe {
           primaryMapping,
           reverseTarget: secondaryMapping,
         )) {
-      log('双向回环：两个套接字均收到匹配的 Binding 请求。');
+      log('natTwoWayHairpin');
       return NatProbeStatus.yes;
     }
-    warnings.add('未确认回环测试数据；回环、过滤或链路丢包均可能影响此次结果。');
+    warnings.add('natHairpinUnconfirmed');
     return NatProbeStatus.undetermined;
   }
 
@@ -760,7 +785,7 @@ class _NatProbe {
       return (NatProbeStatus.unsupported, NatCapabilitySupport.unsupported);
     }
     if (reply?.success == true) {
-      warnings.add('带 PADDING 的 UDP 请求成功，实际是否发生 IP 分片取决于路径 MTU。');
+      warnings.add('natPaddingProbePassed');
       return (
         NatProbeStatus.yes,
         reply!.has(stunPaddingAttribute)

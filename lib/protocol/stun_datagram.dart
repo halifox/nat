@@ -31,7 +31,7 @@ class StunUdpChannel {
 
   void send(Uint8List packet, StunEndpoint target) {
     if (socket.send(packet, target.address, target.port) != packet.length) {
-      throw const SocketException('无法发送 STUN UDP 请求。');
+      throw const SocketException('diagnostic.stunUdpSendFailed');
     }
   }
 

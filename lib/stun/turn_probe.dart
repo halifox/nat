@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -35,7 +36,7 @@ class TurnProbeCancelled implements Exception {
   const TurnProbeCancelled();
 
   @override
-  String toString() => '已取消 TURN 测试。';
+  String toString() => 'diagnostic.turnProbeCancelled';
 }
 
 class TurnProbeResult {
@@ -85,7 +86,7 @@ Future<TurnProbeResult> probeTurn(
       password.isEmpty ||
       utf8.encode(username).length > 512 ||
       password.length > 4096) {
-    throw const FormatException('请输入有效的 TURN 用户名和密码。');
+    throw const FormatException('diagnostic.invalidTurnCredentials');
   }
   void checkCancellation() {
     if (shouldCancel?.call() == true) {
@@ -105,10 +106,13 @@ Future<TurnProbeResult> probeTurn(
   if (relayTransport == TurnRelayTransport.tcp &&
       target.transport != TurnTransport.tcp &&
       target.transport != TurnTransport.tls) {
-    throw UnsupportedError('TCP 中继分配必须使用 TCP 或 TLS 客户端连接。');
+    throw UnsupportedError('diagnostic.tcpRelayNeedsTcpOrTls');
   }
   onLog?.call(
-    '连接 ${target.transport.name.toUpperCase()} ${endpointText(target.endpoint)}',
+    diagnosticToken('turnConnectTarget', [
+      target.transport.name.toUpperCase(),
+      endpointText(target.endpoint),
+    ]),
   );
   checkCancellation();
   final first = await _TurnAllocation.open(
@@ -126,7 +130,9 @@ Future<TurnProbeResult> probeTurn(
   bool? secondReleased;
   bool? firstReleased;
   try {
-    onLog?.call('已分配中继 A ${endpointText(first.relay!)}');
+    onLog?.call(
+      diagnosticToken('turnRelayAllocated', ['A', endpointText(first.relay!)]),
+    );
     checkCancellation();
     second = await _TurnAllocation.open(
       target,
@@ -135,23 +141,27 @@ Future<TurnProbeResult> probeTurn(
       relayFamily,
       relayTransport,
     );
-    onLog?.call('已分配中继 B ${endpointText(second.relay!)}');
+    onLog?.call(
+      diagnosticToken('turnRelayAllocated', ['B', endpointText(second.relay!)]),
+    );
     final firstRelay = first.relay!;
     final secondRelay = second.relay!;
     if (firstRelay == secondRelay ||
         firstRelay.address.type != secondRelay.address.type) {
-      throw const FormatException('TURN 返回的中继地址无法组成同地址族的独立中继对。');
+      throw const FormatException('diagnostic.invalidTurnRelayPair');
     }
 
     checkCancellation();
     refreshedLifetime = await first.refresh(240);
     onLog?.call(
-      'Refresh 成功，A 的剩余租期 ${refreshedLifetime?.inSeconds ?? "未知"} 秒。',
+      diagnosticToken('turnRefreshSucceeded', [
+        refreshedLifetime?.inSeconds.toString() ?? '?',
+      ]),
     );
     checkCancellation();
     await first.allow(secondRelay);
     await second.allow(firstRelay);
-    onLog?.call('CreatePermission 成功。');
+    onLog?.call('diagnostic.turnCreatePermissionSucceeded');
     checkCancellation();
     if (relayTransport == TurnRelayTransport.tcp) {
       tcpRelayElapsed = await _measureTcpRelay(
@@ -161,18 +171,18 @@ Future<TurnProbeResult> probeTurn(
         log: onLog,
         checkCancellation: checkCancellation,
       );
-      onLog?.call('TCP 数据连接双向校验成功。');
+      onLog?.call('diagnostic.turnTcpVerified');
     } else {
       sendDataElapsed = await _measureRelay(first, second, channelData: false);
-      onLog?.call('Send/Data 双向校验成功。');
+      onLog?.call('diagnostic.turnSendDataVerified');
 
       checkCancellation();
       await first.bind(secondRelay);
       await second.bind(firstRelay);
-      onLog?.call('ChannelBind 成功。');
+      onLog?.call('diagnostic.turnChannelBound');
       checkCancellation();
       channelElapsed = await _measureRelay(first, second, channelData: true);
-      onLog?.call('ChannelData 双向校验成功。');
+      onLog?.call('diagnostic.turnChannelDataVerified');
     }
   } finally {
     try {
@@ -181,9 +191,17 @@ Future<TurnProbeResult> probeTurn(
       firstReleased = await first.close();
     }
     if (secondReleased != null) {
-      onLog?.call(secondReleased ? '中继 B 已释放。' : '中继 B 已关闭连接，未收到释放确认。');
+      onLog?.call(
+        secondReleased
+            ? diagnosticToken('turnRelayReleased', ['B'])
+            : diagnosticToken('turnRelayReleaseUnconfirmed', ['B']),
+      );
     }
-    onLog?.call(firstReleased ? '中继 A 已释放。' : '中继 A 已关闭连接，未收到释放确认。');
+    onLog?.call(
+      firstReleased
+          ? diagnosticToken('turnRelayReleased', ['A'])
+          : diagnosticToken('turnRelayReleaseUnconfirmed', ['A']),
+    );
   }
   checkCancellation();
   return TurnProbeResult(
@@ -230,19 +248,18 @@ Future<Duration> _measureTcpRelay(
     );
     final firstId = reply.attribute(_turnConnectionId);
     if (firstId == null || firstId.length != 4) {
-      throw const FormatException('Connect 响应缺少有效的 CONNECTION-ID。');
+      throw const FormatException('diagnostic.turnConnectionIdMissing');
     }
     final secondId = await incoming.future.timeout(
       const Duration(seconds: 5),
-      onTimeout: () => throw const SocketException(
-        '收到 Connect 成功响应，但对端未收到匹配的 ConnectionAttempt。',
-      ),
+      onTimeout: () =>
+          throw const SocketException('diagnostic.turnConnectNotObserved'),
     );
-    log?.call('Connect 与 ConnectionAttempt 均已确认。');
+    log?.call('diagnostic.turnConnectConfirmed');
     checkCancellation();
     firstData = await first.openTcpData(target, firstId);
     secondData = await second.openTcpData(target, secondId);
-    log?.call('双方 ConnectionBind 成功。');
+    log?.call('diagnostic.turnConnectionBound');
     checkCancellation();
     final outbound = Uint8List.fromList(utf8.encode(newProbeToken()));
     final inbound = Uint8List.fromList(utf8.encode(newProbeToken()));
@@ -271,7 +288,9 @@ Future<void> _verifyTcpData(
     if (result.isCompleted) return;
     for (final byte in bytes) {
       if (received >= payload.length || byte != payload[received]) {
-        result.completeError(const FormatException('TCP 中继返回了不匹配的数据。'));
+        result.completeError(
+          const FormatException('diagnostic.turnTcpDataMismatch'),
+        );
         return;
       }
       received++;
@@ -285,7 +304,8 @@ Future<void> _verifyTcpData(
     sender.send(payload);
     await result.future.timeout(
       const Duration(seconds: 5),
-      onTimeout: () => throw const SocketException('TCP 中继数据收发超时。'),
+      onTimeout: () =>
+          throw const SocketException('diagnostic.turnTcpDataTimeout'),
     );
   } finally {
     receiver.receive = null;
@@ -344,7 +364,7 @@ Future<void> _relayData(
       if (arrived) return;
     }
     final label = channelData ? 'ChannelData' : 'Send/Data';
-    throw SocketException('TURN $label 未收到匹配的测试数据。');
+    throw SocketException(diagnosticToken('turnDataMissing', [label]));
   } finally {
     sender.channel.fail = null;
     receiver.channel.receive = null;
@@ -414,7 +434,7 @@ Future<_TurnTarget> _resolveTurnTarget(
       uri.hasFragment ||
       authority.split('?').first.endsWith(':') ||
       (uri.hasQuery && !RegExp(r'^transport=(udp|tcp)$').hasMatch(uri.query))) {
-    throw const FormatException('请输入有效的 TURN 地址，例如 turn:example.net:3478。');
+    throw const FormatException('diagnostic.invalidTurnAddress');
   }
   final queryTransport = uri.queryParameters['transport'];
   final specified = switch ((secure, queryTransport)) {
@@ -425,7 +445,7 @@ Future<_TurnTarget> _resolveTurnTarget(
     _ => null,
   };
   if (selection != null && specified != null && selection != specified) {
-    throw const FormatException('选定传输与 TURN URI 中的传输方式不一致。');
+    throw const FormatException('diagnostic.turnTransportMismatch');
   }
   final transport = selection ?? specified ?? fallback;
   final secureTransport =
@@ -441,7 +461,9 @@ Future<_TurnTarget> _resolveTurnTarget(
     uri.host,
     type: type,
   ).timeout(const Duration(seconds: 5));
-  if (addresses.isEmpty) throw const SocketException('没有可用的 TURN 服务端地址。');
+  if (addresses.isEmpty) {
+    throw const SocketException('diagnostic.noTurnAddress');
+  }
   return (
     endpoint: (address: addresses.first, port: port),
     host: uri.host,
@@ -520,8 +542,10 @@ class _TurnChannel {
 
   bool get isStream => stream != null;
 
-  void _onDone() =>
-      _fail(const SocketException('TURN 服务端关闭了连接。'), StackTrace.current);
+  void _onDone() => _fail(
+    const SocketException('diagnostic.turnServerClosed'),
+    StackTrace.current,
+  );
 
   void _fail(Object error, StackTrace stack) {
     _failure = (error, stack);
@@ -543,7 +567,10 @@ class _TurnChannel {
         _ => 0,
       };
       if (size == 0) {
-        _fail(const FormatException('TURN 流收到无效的帧头。'), StackTrace.current);
+        _fail(
+          const FormatException('diagnostic.invalidTurnFrameHeader'),
+          StackTrace.current,
+        );
         stream!.destroy();
         return;
       }
@@ -616,8 +643,10 @@ class _TurnFailure implements Exception {
   final int? code;
 
   @override
-  String toString() =>
-      'TURN 请求 0x${method.toRadixString(16)} 失败，错误码 ${code ?? "未知"}。';
+  String toString() => diagnosticToken('turnRequestFailed', [
+    method.toRadixString(16),
+    code?.toString() ?? '?',
+  ]);
 }
 
 class _TurnAllocation {
@@ -660,14 +689,14 @@ class _TurnAllocation {
       allocation._allocated = true;
       allocation.relay = reply.address(0x0016);
       if (allocation.relay == null || allocation.relay!.port == 0) {
-        throw const FormatException('TURN Allocate 响应缺少有效的中继地址。');
+        throw const FormatException('diagnostic.turnRelayAddressMissing');
       }
       final family = allocation.relay!.address.type;
       if ((relayFamily == TurnAddressFamily.ipv4 &&
               family != InternetAddressType.IPv4) ||
           (relayFamily == TurnAddressFamily.ipv6 &&
               family != InternetAddressType.IPv6)) {
-        throw const FormatException('TURN Allocate 返回的地址族与请求不一致。');
+        throw const FormatException('diagnostic.turnRelayFamilyMismatch');
       }
       allocation.initialLifetime = _lifetimeOf(reply);
       return allocation;
@@ -730,11 +759,13 @@ class _TurnAllocation {
         if (channel.isStream) break;
       }
       if (reply == null) {
-        throw SocketException('TURN 请求 0x${method.toRadixString(16)} 超时。');
+        throw SocketException(
+          diagnosticToken('turnRequestTimedOut', [method.toRadixString(16)]),
+        );
       }
       if (reply.success) {
         if (key == null || !_validIntegrity(reply, key)) {
-          throw const FormatException('TURN 响应完整性校验失败。');
+          throw const FormatException('diagnostic.turnIntegrityFailed');
         }
         return reply;
       }
@@ -749,7 +780,9 @@ class _TurnAllocation {
             nextNonce == null ||
             nextNonce.isEmpty ||
             nextNonce.length > 763) {
-          throw const FormatException('TURN 认证响应缺少有效的 REALM 或 NONCE。');
+          throw const FormatException(
+            'diagnostic.turnAuthenticationMissingChallenge',
+          );
         }
         // The legacy MD5/SHA-1 credential profile interoperates with coturn.
         final realmText = utf8.decode(nextRealm);
@@ -765,7 +798,7 @@ class _TurnAllocation {
 
       throw _TurnFailure(method, code);
     }
-    throw const SocketException('TURN 认证没有完成。');
+    throw const SocketException('diagnostic.turnAuthenticationIncomplete');
   }
 
   Future<_TurnChannel> openTcpData(_TurnTarget target, Uint8List id) async {

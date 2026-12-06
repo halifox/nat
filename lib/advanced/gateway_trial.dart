@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/diagnostic_token.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -56,7 +57,11 @@ Future<Map<String, Object?>> runGatewayTrial({
       )).createLease(localPort: port, transport: transport, duration: duration),
     };
     onLog(
-      '网关分配 ${lease.externalAddress.address} 端口 ${lease.externalPort}，期限 ${lease.duration.inSeconds} 秒。',
+      diagnosticToken('gatewayMappingAllocated', [
+        lease.externalAddress.address,
+        lease.externalPort.toString(),
+        lease.duration.inSeconds.toString(),
+      ]),
     );
     await Future.any([
       stop.future,
@@ -66,10 +71,12 @@ Future<Map<String, Object?>> runGatewayTrial({
     if (lease != null) {
       try {
         await lease.remove();
-        onLog('网关确认删除临时映射。');
+        onLog('diagnostic.temporaryMappingRemoved');
       } on Object catch (failure) {
         cleanupError = '$failure';
-        onLog('未确认删除。原租约到期前可能继续存在：$failure');
+        onLog(
+          diagnosticToken('gatewayRemovalUnconfirmed', [failure.toString()]),
+        );
       }
     }
     udp?.close();
@@ -77,14 +84,14 @@ Future<Map<String, Object?>> runGatewayTrial({
     await listener?.cancel();
   }
   return {
-    '网关': gateway.address,
-    '协议': protocol.name,
-    '传输': transport.name,
-    '网关外部地址': lease.externalAddress.address,
-    '映射端口': lease.externalPort,
-    '本地监听端口': lease.internalPort,
-    '实际租约秒数': lease.duration.inSeconds,
-    '外部可达性': '本次仅检查网关租约，使用双端或受控入站工具另行验证。',
-    '撤销': cleanupError ?? '网关已确认',
+    'gateway': gateway.address,
+    'protocol': protocol.name,
+    'transport': transport.name,
+    'externalAddress': lease.externalAddress.address,
+    'mappedPort': lease.externalPort,
+    'listeningPort': lease.internalPort,
+    'leaseSeconds': lease.duration.inSeconds,
+    'externalReachability': 'leaseOnly',
+    'cleanup': cleanupError ?? 'gatewayCleanupConfirmed',
   };
 }
