@@ -4,7 +4,7 @@
 
 ## 简介
 
-这个项目是一个用于 **NAT 行为检测与 STUN 诊断** 的 Flutter 应用，当前界面采用 Fluent UI 风格，适合在桌面环境下作为网络测试小工具使用。它可以帮助你观察当前网络是否经过 NAT、NAT 的映射与过滤策略、服务端能力、映射存活时间估算，以及一些更偏工程诊断用途的扩展指标。
+这个项目是一个用于 **NAT 行为检测与 STUN 诊断** 的 Flutter 应用，界面使用 Flutter 自带组件，适配桌面窗口和手机屏幕。它可以帮助你观察当前网络是否经过 NAT、NAT 的映射与过滤策略、服务端能力、映射存活时间估算，以及一些更偏工程诊断用途的扩展指标。
 
 相较于只返回一个“能不能通”的简单测试工具，这个项目更偏向“**把网络行为拆开来看**”。你既可以直接选择公开 STUN 服务快速执行测试，也可以手动调整本地绑定地址、端口、地址族、超时、重传、分片填充等参数，观察不同网络环境下的响应差异。
 
@@ -20,7 +20,17 @@
 - 支持展示服务端能力，例如 `OTHER-ADDRESS`、`RESPONSE-ORIGIN`、`CHANGE-REQUEST`、`RESPONSE-PORT`、`PADDING`。
 - 支持输出运行日志，便于排查超时、重传和服务端响应细节。
 
-## 界面预览
+## 网络工具
+
+- **节点与稳定性**支持同时比较多个 STUN 节点，并记录 RTT、超时、重传和公网映射变化。
+- **UDP 大包测试**按实际 UDP 负载大小对比成功率，支持设置 PADDING 阶梯。
+- **历史与报告**保存按网络命名的测试，支持并排比较、复制 JSON 和导出 JSON 文件。
+- **双设备直连**在两台设备之间交换测试码，验证 IPv4、IPv6 和公网映射候选的实际双向收发。
+- **TURN 诊断**支持 UDP TURN 长期凭据，验证两次 Allocate、CreatePermission 和双向数据中继。
+
+桌面宽窗口提供侧栏，窄窗口和手机提供底部导航与全部工具菜单。TURN 当前使用兼容 coturn 的 MD5 / HMAC-SHA1 长期凭据方式。
+
+## 旧版界面预览
 
 <p float="center">
    <img src="./screenshot/%7B9B4D2932-099C-4F07-83FA-FD1CB2382C9A%7D.png" width="47%"/>
@@ -51,7 +61,7 @@ flutter run -d ios
 
 - Flutter
 - Dart
-- Fluent UI
+- Flutter Material 3
 - flutter_riverpod
 - hooks_riverpod
 - flutter_hooks
@@ -78,7 +88,7 @@ Riverpod Provider 必须通过 `flutter_riverpod` 或 `hooks_riverpod` 直接声
 
 **可达 (Reachable)：** 网络正常，可以与 STUN 服务进行 UDP 通信。
 
-**UDP 被阻断 (UDP Blocked)：** 网络限制了 UDP 流量，无法使用 STUN 服务或建立 UDP 连接。
+**UDP 被阻断 (UDP Blocked)：** 当前探测未收到该节点的 UDP STUN 响应。可通过多节点对比缩小故障范围。
 
 **待判定 (Undetermined)：** 测试未完成或结果不确定。
 

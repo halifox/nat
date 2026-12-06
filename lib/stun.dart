@@ -8,6 +8,11 @@ part 'stun/nat_detector.dart';
 part 'stun/stun_packet.dart';
 part 'stun/udp_channel.dart';
 
+part 'stun/binding_monitor.dart';
+part 'stun/direct_probe.dart';
+part 'stun/turn_probe.dart';
+part 'stun/turn_integrity.dart';
+
 enum NatReachability { reachable, udpBlocked, undetermined }
 
 enum NatMappingBehavior {

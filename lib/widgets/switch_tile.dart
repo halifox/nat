@@ -1,4 +1,4 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
 
 class SwitchTile extends StatelessWidget {
@@ -23,7 +23,7 @@ class SwitchTile extends StatelessWidget {
       leading: Icon(icon),
       title: Text(title),
       subtitle: description == null ? null : Text(description!),
-      trailing: ToggleSwitch(checked: value, onChanged: onChanged),
+      trailing: Switch(value: value, onChanged: onChanged),
     );
   }
 }

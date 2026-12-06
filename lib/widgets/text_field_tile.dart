@@ -1,4 +1,4 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
 
@@ -42,9 +42,9 @@ class TextFieldTile extends HookWidget {
       trailingBuilder: (BuildContext context, bool isCompact) {
         return SizedBox(
           width: isCompact ? double.infinity : 160,
-          child: TextBox(
+          child: TextField(
             controller: controller,
-            placeholder: placeholder,
+            decoration: InputDecoration(hintText: placeholder),
             onChanged: (String value) {
               if (value.isEmpty) {
                 onChanged(placeholder);

@@ -1,4 +1,4 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
 
@@ -43,25 +43,19 @@ class EditableComboActionTile extends HookWidget {
       title: Text(title),
       subtitle: description == null ? null : Text(description!),
       trailingBuilder: (BuildContext context, bool isCompact) {
-        final Widget comboBox = EditableComboBox<String>(
-          value: value,
-          textController: controller,
-          onTextChanged: onChanged,
-          onChanged: (String? selected) {
-            if (selected != null) {
-              onChanged(selected);
-            }
-          },
-          items: options.map((String entry) {
-            return ComboBoxItem<String>(
-              value: entry,
-              child: Text(entry, overflow: TextOverflow.ellipsis),
-            );
-          }).toList(),
-          onFieldSubmitted: (String text) {
-            onChanged(text);
-            return text;
-          },
+        final comboBox = TextField(
+          controller: controller,
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            suffixIcon: PopupMenuButton<String>(
+              tooltip: '选择 STUN 节点',
+              onSelected: onChanged,
+              itemBuilder: (context) => [
+                for (final entry in options)
+                  PopupMenuItem(value: entry, child: Text(entry)),
+              ],
+            ),
+          ),
         );
 
         if (isCompact) {

@@ -1,4 +1,4 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
 
 class NumberFieldTile extends StatelessWidget {
@@ -28,18 +28,13 @@ class NumberFieldTile extends StatelessWidget {
       trailingBuilder: (BuildContext context, bool isCompact) {
         return SizedBox(
           width: isCompact ? double.infinity : 160,
-          child: NumberBox(
-            mode: SpinButtonPlacementMode.none,
-            placeholder: placeholder.toString(),
-            value: value,
-            onChanged: (num? value) {
-              if (value == null) {
-                onChanged(placeholder);
-              } else if (value is int) {
-                onChanged(value);
-              } else {
-                onChanged(value.round());
-              }
+          child: TextFormField(
+            initialValue: value?.toString(),
+            decoration: InputDecoration(hintText: placeholder.toString()),
+            keyboardType: TextInputType.number,
+            onChanged: (text) {
+              final number = text.isEmpty ? placeholder : int.tryParse(text);
+              onChanged(number ?? -1);
             },
           ),
         );

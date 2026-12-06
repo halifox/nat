@@ -108,6 +108,37 @@ void main() {
     );
   }
 
+  test(
+    'sampling keeps the local mapping while changing UDP payload size',
+    () async {
+      final address = InternetAddress.loopbackIPv4;
+      final server = await RawDatagramSocket.bind(address, 0);
+      addTearDown(server.close);
+      final subscription = server.listen((event) {
+        if (event != RawSocketEvent.read) return;
+        final request = server.receive()!;
+        final answer = _response(request.data, {
+          0x0020: _address(request.address, request.port, mask: request.data),
+        });
+        server.send(answer, request.address, request.port);
+      });
+      addTearDown(subscription.cancel);
+
+      final session = await StunSamplingSession.open(
+        'stun:127.0.0.1:${server.port}',
+      );
+      addTearDown(session.close);
+      final small = await session.probe();
+      final padded = await session.probe(padding: 1200, attempts: 1);
+
+      expect(small.firstAttemptRtt, isNotNull);
+      expect(padded.succeeded, isTrue);
+      expect(padded.mapping, small.mapping);
+      expect(padded.sentBytes - small.sentBytes, 1204);
+      expect(padded.receivedBytes, 32);
+    },
+  );
+
   test('UDP retries keep the transaction ID and report a timeout', () async {
     final address = InternetAddress.loopbackIPv4;
     final server = await RawDatagramSocket.bind(address, 0);

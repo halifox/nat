@@ -1,0 +1,119 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nat_tester/main.dart';
+import 'package:nat_tester/reports/diagnostic_history.dart';
+
+void main() {
+  testWidgets('desktop routes expose each tool', (tester) async {
+    await tester.runAsync(DiagnosticHistory.instance.load);
+    await tester.binding.setSurfaceSize(const Size(1250, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const NatTesterApp());
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+
+    for (final (label, content) in [
+      ('节点与稳定性', '采样配置'),
+      ('UDP 大包测试', '报文大小阶梯'),
+      ('历史与报告', '诊断记录'),
+      ('双设备直连', '双设备测试'),
+      ('TURN 诊断', 'UDP TURN 配置'),
+      ('NAT 诊断', '高级参数 (Advanced Settings)'),
+    ]) {
+      final railItem = find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(label),
+      );
+      await tester.tap(railItem);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(content), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('mobile menu preserves form state across navigation and resize', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const NatTesterApp());
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('更多'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TURN 诊断'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).first,
+      'turn:local.example:3478',
+    );
+    await tester.tap(find.text('诊断'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('更多'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TURN 诊断'));
+    await tester.pumpAndSettle();
+    expect(find.text('turn:local.example:3478'), findsOneWidget);
+    await tester.binding.setSurfaceSize(const Size(1000, 720));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('turn:local.example:3478'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mobile NAT settings route edits the original form', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const NatTesterApp());
+    await tester.pumpAndSettle();
+    final settings = find.text('高级参数 (Advanced Settings)');
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.text('NAT 高级参数'), findsOneWidget);
+    final fingerprint = find.byType(Switch);
+    await tester.ensureVisible(fingerprint);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(fingerprint).value, isTrue);
+    await tester.tap(fingerprint);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(fingerprint).value, isFalse);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(fingerprint).value, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'reports survive reopening and export only the selected records',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'nat-history-test-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final history = DiagnosticHistory(directory: directory);
+      final time = DateTime.utc(2026, 1, 1);
+      await Future.wait([
+        history.add(
+          DiagnosticRecord('NAT 诊断', 'Wi-Fi', time, {'reachable': true}),
+        ),
+        history.add(
+          DiagnosticRecord('NAT 诊断', '热点', time, {'reachable': false}),
+        ),
+      ]);
+      final reopened = DiagnosticHistory(directory: directory);
+      await reopened.load();
+      expect(reopened.records.map((record) => record.network), ['热点', 'Wi-Fi']);
+      final file = await reopened.export([reopened.records.last]);
+      final report = await file.readAsString();
+      expect(report, contains('Wi-Fi'));
+      expect(report, isNot(contains('热点')));
+    },
+  );
+}

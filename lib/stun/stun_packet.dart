@@ -1,8 +1,6 @@
 part of '../stun.dart';
 
 const _bindingRequest = 0x0001;
-const _bindingSuccess = 0x0101;
-const _bindingError = 0x0111;
 const _magicCookie = 0x2112a442;
 const _headerSize = 20;
 
@@ -46,7 +44,16 @@ int _stunFingerprint(Uint8List bytes, int end) {
 }
 
 class _StunRequest {
-  _StunRequest(Map<int, Uint8List> attributes, {required bool fingerprint}) {
+  _StunRequest(
+    Map<int, Uint8List> attributes, {
+    required bool fingerprint,
+    int type = _bindingRequest,
+    Uint8List? transaction,
+    Uint8List? integrityKey,
+  }) {
+    if (integrityKey != null) {
+      attributes = {...attributes, 0x0008: Uint8List(20)};
+    }
     final length = attributes.values.fold<int>(
       fingerprint ? 8 : 0,
       (size, value) => size + 4 + _alignedSize(value.length),
@@ -57,11 +64,11 @@ class _StunRequest {
     }
     bytes = Uint8List(_headerSize + length);
     final data = ByteData.sublistView(bytes)
-      ..setUint16(0, _bindingRequest)
+      ..setUint16(0, type)
       ..setUint16(2, length)
       ..setUint32(4, _magicCookie);
     for (var i = 8; i < _headerSize; i++) {
-      bytes[i] = _secureRandom.nextInt(256);
+      bytes[i] = transaction?[i - 8] ?? _secureRandom.nextInt(256);
     }
     var offset = _headerSize;
     for (final entry in attributes.entries) {
@@ -69,6 +76,10 @@ class _StunRequest {
         ..setUint16(offset, entry.key)
         ..setUint16(offset + 2, entry.value.length);
       bytes.setRange(offset + 4, offset + 4 + entry.value.length, entry.value);
+      if (entry.key == 0x0008 && integrityKey != null) {
+        final digest = _messageIntegrity(bytes, offset, integrityKey);
+        bytes.setRange(offset + 4, offset + 24, digest);
+      }
       offset += 4 + _alignedSize(entry.value.length);
     }
     if (fingerprint) {
@@ -99,7 +110,7 @@ class _StunReply {
     final data = ByteData.sublistView(bytes);
     final type = data.getUint16(0);
     final length = data.getUint16(2);
-    if ((type != _bindingSuccess && type != _bindingError) ||
+    if ((type & 0xc000) != 0 ||
         data.getUint32(4) != _magicCookie ||
         length % 4 != 0 ||
         length + _headerSize != bytes.length) {
@@ -140,7 +151,7 @@ class _StunReply {
   final Map<int, Uint8List> _attributes;
   final int type;
 
-  bool get success => type == _bindingSuccess;
+  bool get success => type & 0x0110 == 0x0100;
 
   int? get errorCode {
     final value = _attributes[_errorCode];
@@ -173,7 +184,10 @@ class _StunReply {
       _ => 0,
     };
     if (size == 0 || value.length != size + 4) return null;
-    final xor = attribute == _xorMappedAddress;
+    final xor =
+        attribute == _xorMappedAddress ||
+        attribute == 0x0012 ||
+        attribute == 0x0016;
     final ip = Uint8List(size);
     for (var i = 0; i < size; i++) {
       ip[i] = value[4 + i] ^ (xor ? _bytes[4 + i] : 0);

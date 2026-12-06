@@ -1,4 +1,4 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart';
 
 class ExpanderSection extends StatelessWidget {
   const ExpanderSection({
@@ -14,11 +14,12 @@ class ExpanderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expander(
-      header: Text(title),
-      initiallyExpanded: initiallyExpanded,
-      contentPadding: EdgeInsets.zero,
-      content: Column(children: _withDividers(children)),
+    return Card(
+      child: ExpansionTile(
+        title: Text(title),
+        initiallyExpanded: initiallyExpanded,
+        children: _withDividers(children),
+      ),
     );
   }
 }

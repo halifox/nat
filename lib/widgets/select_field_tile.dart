@@ -1,4 +1,4 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
 
 class SelectFieldTile<T> extends StatelessWidget {
@@ -28,15 +28,16 @@ class SelectFieldTile<T> extends StatelessWidget {
       trailingBuilder: (BuildContext context, bool isCompact) {
         return SizedBox(
           width: isCompact ? double.infinity : 160,
-          child: ComboBox<T>(
+          child: DropdownButton<T>(
             value: value,
+            isExpanded: true,
             onChanged: (T? selected) {
               if (selected != null) {
                 onChanged(selected);
               }
             },
             items: options.map((T entry) {
-              return ComboBoxItem<T>(value: entry, child: Text('$entry'));
+              return DropdownMenuItem<T>(value: entry, child: Text('$entry'));
             }).toList(),
           ),
         );

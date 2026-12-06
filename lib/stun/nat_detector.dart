@@ -176,7 +176,11 @@ class _NatProbe {
         return;
       }
       final reply = _StunReply.decode(datagram);
-      if (reply == null || (reply.success && reply.mapped == null)) return;
+      if (reply == null ||
+          (reply.type != 0x0101 && reply.type != 0x0111) ||
+          (reply.success && reply.mapped == null)) {
+        return;
+      }
       completion.complete((reply: reply, redirected: redirected));
     }
 
