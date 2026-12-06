@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 
-import '../stun.dart' show StunEndpoint;
+typedef StunEndpoint = ({InternetAddress address, int port});
 
 const stunCookie = 0x2112a442;
 const stunHeaderSize = 20;
@@ -187,12 +187,13 @@ class StunMessage {
     if (actual == null || actual.bytes.length != integrity.size) {
       throw StunIntegrityException('响应缺少有效的 ${integrity.label} 属性。');
     }
-    final expected = _integrityDigest(_wire, integrityOffset, credentials);
-    var mismatch = 0;
-    for (var i = 0; i < expected.length; i++) {
-      mismatch |= actual.bytes[i] ^ expected[i];
-    }
-    if (mismatch != 0) {
+    if (!stunIntegrityMatches(
+      _wire,
+      integrityOffset,
+      integrity,
+      credentials._key,
+      actual.bytes,
+    )) {
       throw StunIntegrityException('${integrity.label} 校验失败。');
     }
   }
@@ -314,10 +315,27 @@ int stunFrameSize(Uint8List header) {
   }
   final type = ByteData.sublistView(header).getUint16(0);
   final length = ByteData.sublistView(header).getUint16(2);
-  if (type & 0xc000 != 0 || length % 4 != 0) {
-    throw const FormatException('STUN 报头格式无效。');
+  return stunFrameLength(type, length) ??
+      (throw const FormatException('STUN 报头格式无效。'));
+}
+
+int? stunFrameLength(int type, int bodyLength) =>
+    type & 0xc000 == 0 && bodyLength % 4 == 0
+    ? stunHeaderSize + bodyLength
+    : null;
+
+Uint8List encodeStunXorAddress(StunEndpoint endpoint, Uint8List transaction) {
+  final address = endpoint.address.rawAddress;
+  final attribute = Uint8List(address.length + 4);
+  final data = ByteData.sublistView(attribute)
+    ..setUint8(1, address.length == 4 ? 1 : 2)
+    ..setUint16(2, endpoint.port ^ (stunCookie >>> 16));
+  final mask = ByteData(4)..setUint32(0, stunCookie);
+  final bytes = [...mask.buffer.asUint8List(), ...transaction];
+  for (var i = 0; i < address.length; i++) {
+    data.setUint8(4 + i, address[i] ^ bytes[i]);
   }
-  return stunHeaderSize + length;
+  return attribute;
 }
 
 Uint8List bindingRequest({
@@ -335,26 +353,54 @@ Uint8List bindingRequest({
     if (software != null && software.isNotEmpty) 0x8022: utf8.encode(software),
     if (changeIp || changePort)
       0x0003: [0, 0, 0, (changeIp ? 4 : 0) | (changePort ? 2 : 0)],
-    if (credentials != null) ...{
-      0x0006: utf8.encode(credentials.username),
-      credentials.integrity.attribute: Uint8List(credentials.integrity.size),
-    },
-    if (fingerprint && !legacy) _fingerprintType: [0, 0, 0, 0],
+    if (credentials != null) ...{0x0006: utf8.encode(credentials.username)},
   };
   if ((attrs[0x8022]?.length ?? 0) > 127) {
     throw const FormatException('SOFTWARE 最多使用 127 个 UTF-8 字节。');
   }
+  return encodeStunMessage(
+    0x0001,
+    attrs,
+    legacy: legacy,
+    fingerprint: fingerprint && !legacy,
+    integrity: credentials?.integrity ?? StunIntegrity.sha1,
+    integrityKey: credentials?._key,
+  );
+}
+
+Uint8List encodeStunMessage(
+  int type,
+  Map<int, List<int>> attributes, {
+  bool legacy = false,
+  bool fingerprint = false,
+  Uint8List? transaction,
+  StunIntegrity integrity = StunIntegrity.sha1,
+  List<int>? integrityKey,
+}) {
+  final attrs = <int, List<int>>{
+    ...attributes,
+    if (integrityKey != null) integrity.attribute: Uint8List(integrity.size),
+    if (fingerprint) _fingerprintType: Uint8List(4),
+  };
   final length = attrs.values.fold<int>(
     0,
     (n, value) => n + 4 + ((value.length + 3) & ~3),
   );
+  if (length + stunHeaderSize > 65507) {
+    throw const FormatException('STUN 请求超过 UDP 报文大小限制。');
+  }
+  final transactionOffset = legacy ? 4 : 8;
+  if (transaction != null &&
+      transaction.length != stunHeaderSize - transactionOffset) {
+    throw const FormatException('STUN 事务 ID 长度无效。');
+  }
   final packet = Uint8List(stunHeaderSize + length);
   final data = ByteData.sublistView(packet)
-    ..setUint16(0, 0x0001)
+    ..setUint16(0, type)
     ..setUint16(2, length);
   if (!legacy) data.setUint32(4, stunCookie);
-  for (var i = legacy ? 4 : 8; i < stunHeaderSize; i++) {
-    packet[i] = _random.nextInt(256);
+  for (var i = transactionOffset; i < stunHeaderSize; i++) {
+    packet[i] = transaction?[i - transactionOffset] ?? _random.nextInt(256);
   }
   var offset = stunHeaderSize;
   for (final attr in attrs.entries) {
@@ -362,8 +408,13 @@ Uint8List bindingRequest({
       ..setUint16(offset, attr.key)
       ..setUint16(offset + 2, attr.value.length);
     packet.setRange(offset + 4, offset + 4 + attr.value.length, attr.value);
-    if (credentials != null && attr.key == credentials.integrity.attribute) {
-      final digest = _integrityDigest(packet, offset, credentials);
+    if (integrityKey != null && attr.key == integrity.attribute) {
+      final digest = stunIntegrityDigest(
+        packet,
+        offset,
+        integrity,
+        integrityKey,
+      );
       packet.setRange(offset + 4, offset + 4 + digest.length, digest);
     }
     if (attr.key == _fingerprintType) {
@@ -374,18 +425,19 @@ Uint8List bindingRequest({
   return packet;
 }
 
-List<int> _integrityDigest(
+List<int> stunIntegrityDigest(
   Uint8List bytes,
   int offset,
-  StunShortTermCredentials credentials,
+  StunIntegrity integrity,
+  List<int> key,
 ) {
   final input = Uint8List.fromList(bytes.sublist(0, offset));
   // The HMAC covers bytes before the attribute with the header length set
   // as though the message ends at the end of the integrity attribute.
   ByteData.sublistView(
     input,
-  ).setUint16(2, offset + 4 + credentials.integrity.size - stunHeaderSize);
-  return credentials.integrity.digest(credentials._key, input);
+  ).setUint16(2, offset + 4 + integrity.size - stunHeaderSize);
+  return integrity.digest(key, input);
 }
 
 int _fingerprint(Uint8List bytes, int end) {
@@ -397,4 +449,20 @@ int _fingerprint(Uint8List bytes, int end) {
     }
   }
   return crc ^ 0xffffffff ^ 0x5354554e;
+}
+
+bool stunIntegrityMatches(
+  Uint8List bytes,
+  int offset,
+  StunIntegrity integrity,
+  List<int> key,
+  Uint8List actual,
+) {
+  if (actual.length != integrity.size) return false;
+  final expected = stunIntegrityDigest(bytes, offset, integrity, key);
+  var mismatch = 0;
+  for (var i = 0; i < expected.length; i++) {
+    mismatch |= actual[i] ^ expected[i];
+  }
+  return mismatch == 0;
 }

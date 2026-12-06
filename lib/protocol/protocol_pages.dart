@@ -19,6 +19,7 @@ import 'stun_capture.dart';
 import 'stun_discovery.dart';
 import 'stun_message.dart';
 import 'stun_transport.dart';
+import 'stun_loopback.dart';
 
 enum ProtocolTool { inspect, request, selfTest }
 
@@ -519,7 +520,7 @@ class ProtocolToolsPage extends HookWidget {
       busy.value = true;
       result.value = null;
       try {
-        final evidence = await _runLoopback();
+        final evidence = await runStunLoopback(_client);
         if (context.mounted) result.value = evidence;
       } catch (error) {
         if (context.mounted) result.value = _errorText(error);
@@ -748,45 +749,4 @@ class _NumberField extends StatelessWidget {
     keyboardType: TextInputType.number,
     decoration: InputDecoration(labelText: label),
   );
-}
-
-Future<String> _runLoopback() async {
-  final ip = InternetAddress.loopbackIPv4;
-  final server = await RawDatagramSocket.bind(ip, 0);
-  final subscription = server.listen((event) {
-    if (event != RawSocketEvent.read) return;
-    final packet = server.receive();
-    if (packet == null) return;
-    final request = StunMessage.decode(packet.data);
-    if (!request.modern || request.type != 0x0001) return;
-    final response = Uint8List(32);
-    final data = ByteData.sublistView(response)
-      ..setUint16(0, 0x0101)
-      ..setUint16(2, 12)
-      ..setUint32(4, stunCookie)
-      ..setUint16(20, 0x0020)
-      ..setUint16(22, 8)
-      ..setUint8(25, 1)
-      ..setUint16(26, packet.port ^ (stunCookie >> 16));
-    response.setRange(8, 20, request.transaction);
-    for (var i = 0; i < 4; i++) {
-      data.setUint8(28 + i, packet.address.rawAddress[i] ^ response[4 + i]);
-    }
-    server.send(response, packet.address, packet.port);
-  });
-  try {
-    final result = await _client.query(
-      StunTarget(ip.address, server.port, StunTransport.udp),
-      family: StunFamily.ipv4,
-      sourceAddress: ip,
-      timeout: const Duration(seconds: 2),
-    );
-    if (result.response.mapped != result.local) {
-      throw StateError('自检未能验证映射地址与本地端点一致。');
-    }
-    return '回环自检通过\n${result.summary()}';
-  } finally {
-    await subscription.cancel();
-    server.close();
-  }
 }

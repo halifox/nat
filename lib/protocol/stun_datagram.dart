@@ -1,7 +1,10 @@
-part of '../stun.dart';
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'stun_message.dart';
 
-class _UdpChannel {
-  _UdpChannel(this.socket) {
+class StunUdpChannel {
+  StunUdpChannel(this.socket) {
     _subscription = socket.listen(
       (event) {
         if (event != RawSocketEvent.read) return;
@@ -13,6 +16,7 @@ class _UdpChannel {
       onError: (Object error, StackTrace stack) {
         fail?.call(error, stack);
       },
+      onDone: () => done?.call(),
     );
   }
 
@@ -22,6 +26,8 @@ class _UdpChannel {
   void Function(Object, StackTrace)? fail;
 
   int get port => socket.port;
+  StunEndpoint get local => (address: socket.address, port: socket.port);
+  void Function()? done;
 
   void send(Uint8List packet, StunEndpoint target) {
     if (socket.send(packet, target.address, target.port) != packet.length) {

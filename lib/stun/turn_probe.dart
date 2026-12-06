@@ -1,4 +1,14 @@
-part of '../stun.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart' as crypto;
+import '../protocol/dtls_socket.dart';
+import '../protocol/stun_message.dart';
+import '../protocol/stun_stream.dart';
+import 'stun_packet.dart';
+import '../protocol/stun_datagram.dart';
+import 'binding_exchange.dart';
 
 const _turnAllocate = 0x0003;
 const _turnRefresh = 0x0004;
@@ -98,7 +108,7 @@ Future<TurnProbeResult> probeTurn(
     throw UnsupportedError('TCP 中继分配必须使用 TCP 或 TLS 客户端连接。');
   }
   onLog?.call(
-    '连接 ${target.transport.name.toUpperCase()} ${_endpointLabel(target.endpoint)}',
+    '连接 ${target.transport.name.toUpperCase()} ${endpointText(target.endpoint)}',
   );
   checkCancellation();
   final first = await _TurnAllocation.open(
@@ -116,7 +126,7 @@ Future<TurnProbeResult> probeTurn(
   bool? secondReleased;
   bool? firstReleased;
   try {
-    onLog?.call('已分配中继 A ${_endpointLabel(first.relay!)}');
+    onLog?.call('已分配中继 A ${endpointText(first.relay!)}');
     checkCancellation();
     second = await _TurnAllocation.open(
       target,
@@ -125,7 +135,7 @@ Future<TurnProbeResult> probeTurn(
       relayFamily,
       relayTransport,
     );
-    onLog?.call('已分配中继 B ${_endpointLabel(second.relay!)}');
+    onLog?.call('已分配中继 B ${endpointText(second.relay!)}');
     final firstRelay = first.relay!;
     final secondRelay = second.relay!;
     if (firstRelay == secondRelay ||
@@ -177,9 +187,9 @@ Future<TurnProbeResult> probeTurn(
   }
   checkCancellation();
   return TurnProbeResult(
-    _endpointLabel(target.endpoint),
-    _endpointLabel(first.relay!),
-    _endpointLabel(second.relay!),
+    endpointText(target.endpoint),
+    endpointText(first.relay!),
+    endpointText(second.relay!),
     tcpRelayElapsed ?? sendDataElapsed!,
     transport: target.transport,
     relayTransport: relayTransport,
@@ -206,7 +216,7 @@ Future<Duration> _measureTcpRelay(
         message?.address(_turnPeerAddress) != first.relay) {
       return;
     }
-    final id = message?._attributes[_turnConnectionId];
+    final id = message?.attribute(_turnConnectionId);
     if (id?.length == 4 && !incoming.isCompleted) incoming.complete(id!);
   };
   _TurnChannel? firstData;
@@ -215,10 +225,10 @@ Future<Duration> _measureTcpRelay(
     final reply = await first.request(
       _turnConnect,
       (transaction) => {
-        _turnPeerAddress: _encodeTurnAddress(second.relay!, transaction),
+        _turnPeerAddress: encodeStunXorAddress(second.relay!, transaction),
       },
     );
-    final firstId = reply._attributes[_turnConnectionId];
+    final firstId = reply.attribute(_turnConnectionId);
     if (firstId == null || firstId.length != 4) {
       throw const FormatException('Connect 响应缺少有效的 CONNECTION-ID。');
     }
@@ -234,8 +244,8 @@ Future<Duration> _measureTcpRelay(
     secondData = await second.openTcpData(target, secondId);
     log?.call('双方 ConnectionBind 成功。');
     checkCancellation();
-    final outbound = Uint8List.fromList(utf8.encode(_probeToken()));
-    final inbound = Uint8List.fromList(utf8.encode(_probeToken()));
+    final outbound = Uint8List.fromList(utf8.encode(newProbeToken()));
+    final inbound = Uint8List.fromList(utf8.encode(newProbeToken()));
     final clock = Stopwatch()..start();
     await _verifyTcpData(firstData, secondData, outbound);
     await _verifyTcpData(secondData, firstData, inbound);
@@ -288,7 +298,7 @@ Future<Duration> _measureRelay(
   _TurnAllocation second, {
   required bool channelData,
 }) async {
-  final payload = Uint8List.fromList(utf8.encode('${_probeToken()}!'));
+  final payload = Uint8List.fromList(utf8.encode('${newProbeToken()}!'));
   final clock = Stopwatch()..start();
   await _relayData(first, second, payload, channelData: channelData);
   await _relayData(second, first, payload, channelData: channelData);
@@ -351,12 +361,12 @@ Uint8List? _decodeTurnData(
   if (reply?.type != _turnData || reply?.address(_turnPeerAddress) != peer) {
     return null;
   }
-  return reply?._attributes[_turnPayload];
+  return reply?.attribute(_turnPayload);
 }
 
 Uint8List _encodeChannelData(Uint8List payload, {required bool pad}) {
   final size = 4 + payload.length;
-  final bytes = Uint8List(pad ? _alignedSize(size) : size);
+  final bytes = Uint8List(pad ? stunAlignedSize(size) : size);
   ByteData.sublistView(bytes)
     ..setUint16(0, _turnChannelNumber)
     ..setUint16(2, payload.length);
@@ -369,28 +379,14 @@ Uint8List? _decodeChannelData(Uint8List bytes, int channel) {
   final view = ByteData.sublistView(bytes);
   final size = 4 + view.getUint16(2);
   if (view.getUint16(0) != channel ||
-      (bytes.length != size && bytes.length != _alignedSize(size))) {
+      (bytes.length != size && bytes.length != stunAlignedSize(size))) {
     return null;
   }
   return Uint8List.sublistView(bytes, 4, size);
 }
 
 Uint8List _transactionId() =>
-    Uint8List.fromList(List.generate(12, (_) => _secureRandom.nextInt(256)));
-
-Uint8List _encodeTurnAddress(StunEndpoint endpoint, Uint8List transaction) {
-  final raw = endpoint.address.rawAddress;
-  final mask = ByteData(4)..setUint32(0, _magicCookie);
-  final key = [...mask.buffer.asUint8List(), ...transaction];
-  final output = Uint8List(4 + raw.length);
-  ByteData.sublistView(output)
-    ..setUint16(0, raw.length == 4 ? 1 : 2)
-    ..setUint16(2, endpoint.port ^ (_magicCookie >>> 16));
-  for (var i = 0; i < raw.length; i++) {
-    output[4 + i] = raw[i] ^ key[i];
-  }
-  return output;
-}
+    Uint8List.fromList(List.generate(12, (_) => stunRandom.nextInt(256)));
 
 typedef _TurnTarget = ({
   StunEndpoint endpoint,
@@ -453,8 +449,8 @@ Future<_TurnTarget> _resolveTurnTarget(
   );
 }
 
-_StunReply? _decodeTurnReply(Uint8List bytes, StunEndpoint server) =>
-    _StunReply.decode(Datagram(bytes, server.address, server.port));
+StunDatagramReply? _decodeTurnReply(Uint8List bytes, StunEndpoint server) =>
+    StunDatagramReply.decode(Datagram(bytes, server.address, server.port));
 
 class _TurnChannel {
   _TurnChannel._(this.target, {this.udp, this.dtls, this.stream});
@@ -462,8 +458,8 @@ class _TurnChannel {
   static Future<_TurnChannel> open(_TurnTarget target) async {
     final endpoint = target.endpoint;
     if (target.transport == TurnTransport.udp) {
-      final udp = _UdpChannel(
-        await RawDatagramSocket.bind(_wildcard(endpoint.address.type), 0),
+      final udp = StunUdpChannel(
+        await RawDatagramSocket.bind(wildcardAddress(endpoint.address.type), 0),
       );
       final channel = _TurnChannel._(target, udp: udp);
       udp.receive = (packet) {
@@ -495,28 +491,12 @@ class _TurnChannel {
       );
       return channel;
     }
-    final tcp = await Socket.connect(
+    final stream = await connectStunStream(
       endpoint.address,
       endpoint.port,
       timeout: timeout,
+      tlsHostname: target.transport == TurnTransport.tls ? target.host : null,
     );
-    Socket stream = tcp;
-    if (target.transport == TurnTransport.tls) {
-      final handshake = SecureSocket.secure(tcp, host: target.host);
-      stream = await handshake.timeout(
-        timeout,
-        onTimeout: () {
-          tcp.destroy();
-          unawaited(
-            handshake.then<void>(
-              (lateSocket) => lateSocket.destroy(),
-              onError: (Object _, StackTrace _) {},
-            ),
-          );
-          throw TimeoutException('TURN TLS 握手超时。', timeout);
-        },
-      );
-    }
     final channel = _TurnChannel._(target, stream: stream);
     channel._subscription = stream.listen(
       channel._readStream,
@@ -527,12 +507,12 @@ class _TurnChannel {
   }
 
   final _TurnTarget target;
-  final _UdpChannel? udp;
+  final StunUdpChannel? udp;
   final VerifiedDtlsSocket? dtls;
   StreamSubscription<Datagram>? _dtlsSubscription;
   final Socket? stream;
   StreamSubscription<Uint8List>? _subscription;
-  Uint8List _pending = Uint8List(0);
+  final _pending = StunStreamBuffer();
   bool _raw = false;
   (Object, StackTrace)? _failure;
   void Function(Uint8List)? receive;
@@ -553,16 +533,12 @@ class _TurnChannel {
       receive?.call(chunk);
       return;
     }
-    final bytes = Uint8List(_pending.length + chunk.length)
-      ..setAll(0, _pending)
-      ..setAll(_pending.length, chunk);
-    final data = ByteData.sublistView(bytes);
-    var offset = 0;
-    while (!_raw && bytes.length - offset >= 4) {
-      final type = data.getUint16(offset);
-      final length = data.getUint16(offset + 2);
+    _pending.add(chunk);
+    while (!_raw && _pending.length >= 4) {
+      final type = _pending.uint16(0);
+      final length = _pending.uint16(2);
       final size = switch (type) {
-        <= 0x3fff => length % 4 == 0 ? _headerSize + length : 0,
+        <= 0x3fff => stunFrameLength(type, length) ?? 0,
         <= 0x4fff => 4 + length,
         _ => 0,
       };
@@ -571,17 +547,13 @@ class _TurnChannel {
         stream!.destroy();
         return;
       }
-      final next = offset + _alignedSize(size);
-      if (next > bytes.length) break;
-      receive?.call(Uint8List.sublistView(bytes, offset, offset + size));
-      offset = next;
+      final paddedSize = stunAlignedSize(size);
+      if (paddedSize > _pending.length) break;
+      receive?.call(_pending.take(size, paddedSize: paddedSize));
     }
-    if (_raw && offset < bytes.length) {
-      receive?.call(Uint8List.sublistView(bytes, offset));
+    if (_raw && _pending.length != 0) {
+      receive?.call(_pending.take(_pending.length));
     }
-    _pending = _raw
-        ? Uint8List(0)
-        : Uint8List.fromList(Uint8List.sublistView(bytes, offset));
   }
 
   void send(Uint8List packet) {
@@ -605,12 +577,12 @@ class _TurnChannel {
     await dtls?.close();
   }
 
-  Future<_StunReply?> exchange(
-    _StunRequest message,
+  Future<StunDatagramReply?> exchange(
+    StunTransactionRequest message,
     Duration timeout, {
     bool bindDataConnection = false,
   }) async {
-    final result = Completer<_StunReply?>();
+    final result = Completer<StunDatagramReply?>();
     final method = ByteData.sublistView(message.bytes).getUint16(0);
     receive = (bytes) {
       if (result.isCompleted || !message.matches(bytes)) return;
@@ -675,7 +647,7 @@ class _TurnAllocation {
             0,
             0,
           ]),
-          _turnLifetime: _unsignedAttribute(120),
+          _turnLifetime: stunUnsignedAttribute(120),
           if (relayFamily != TurnAddressFamily.auto)
             0x0017: Uint8List.fromList([
               relayFamily == TurnAddressFamily.ipv4 ? 1 : 2,
@@ -705,8 +677,8 @@ class _TurnAllocation {
     }
   }
 
-  static Duration? _lifetimeOf(_StunReply reply) {
-    final value = reply._attributes[_turnLifetime];
+  static Duration? _lifetimeOf(StunDatagramReply reply) {
+    final value = reply.attribute(_turnLifetime);
     if (value == null || value.length != 4) return null;
     return Duration(seconds: ByteData.sublistView(value).getUint32(0));
   }
@@ -722,7 +694,7 @@ class _TurnAllocation {
   Uint8List? _key;
   bool _allocated = false;
 
-  Future<_StunReply> request(
+  Future<StunDatagramReply> request(
     int method,
     Map<int, Uint8List> Function(Uint8List) attributes, {
     int attempts = 3,
@@ -732,7 +704,7 @@ class _TurnAllocation {
       final realm = _realm;
       final nonce = _nonce;
       final key = _key;
-      final message = _StunRequest(
+      final message = StunTransactionRequest(
         {
           ...attributes(transaction),
           if (realm != null && nonce != null) ...{
@@ -746,7 +718,7 @@ class _TurnAllocation {
         transaction: transaction,
         integrityKey: key,
       );
-      _StunReply? reply;
+      StunDatagramReply? reply;
       for (var attempt = 0; attempt < attempts && reply == null; attempt++) {
         reply = await channel.exchange(
           message,
@@ -769,8 +741,8 @@ class _TurnAllocation {
 
       final code = reply.errorCode;
       if ((code == 401 && key == null) || code == 438) {
-        final nextRealm = reply._attributes[0x0014];
-        final nextNonce = reply._attributes[0x0015];
+        final nextRealm = reply.attribute(0x0014);
+        final nextNonce = reply.attribute(0x0015);
         if (nextRealm == null ||
             nextRealm.isEmpty ||
             nextRealm.length > 763 ||
@@ -783,7 +755,11 @@ class _TurnAllocation {
         final realmText = utf8.decode(nextRealm);
         _realm = nextRealm;
         _nonce = nextNonce;
-        _key = _md5(utf8.encode('$username:$realmText:$password'));
+        _key = Uint8List.fromList(
+          crypto.md5
+              .convert(utf8.encode('$username:$realmText:$password'))
+              .bytes,
+        );
         continue;
       }
 
@@ -814,7 +790,7 @@ class _TurnAllocation {
     await request(
       _turnPermission,
       (transaction) => {
-        _turnPeerAddress: _encodeTurnAddress(peer, transaction),
+        _turnPeerAddress: encodeStunXorAddress(peer, transaction),
       },
     );
   }
@@ -823,17 +799,17 @@ class _TurnAllocation {
     await request(
       _turnChannelBind,
       (transaction) => {
-        0x000c: _unsignedAttribute(_turnChannelNumber, port: true),
-        _turnPeerAddress: _encodeTurnAddress(peer, transaction),
+        0x000c: stunUnsignedAttribute(_turnChannelNumber, port: true),
+        _turnPeerAddress: encodeStunXorAddress(peer, transaction),
       },
     );
   }
 
   Uint8List sendIndication(StunEndpoint peer, Uint8List payload) {
     final transaction = _transactionId();
-    return _StunRequest(
+    return StunTransactionRequest(
       {
-        _turnPeerAddress: _encodeTurnAddress(peer, transaction),
+        _turnPeerAddress: encodeStunXorAddress(peer, transaction),
         _turnPayload: payload,
       },
       fingerprint: true,
@@ -845,7 +821,7 @@ class _TurnAllocation {
   Future<Duration?> refresh(int seconds, {int attempts = 3}) async {
     final reply = await request(
       _turnRefresh,
-      (_) => {_turnLifetime: _unsignedAttribute(seconds)},
+      (_) => {_turnLifetime: stunUnsignedAttribute(seconds)},
       attempts: attempts,
     );
     return _lifetimeOf(reply);
@@ -864,4 +840,27 @@ class _TurnAllocation {
       await channel.close();
     }
   }
+}
+
+bool _validIntegrity(StunDatagramReply reply, Uint8List key) {
+  final integrity = reply.attribute(0x0008);
+  if (integrity == null || integrity.length != 20) return false;
+  var offset = stunHeaderSize;
+  for (final attribute in reply.message.attributes) {
+    if (attribute.type == StunIntegrity.sha1.attribute) break;
+    offset += 4 + stunAlignedSize(attribute.bytes.length);
+  }
+  final following = offset + 24;
+  if (following != reply.wire.length &&
+      (following + 8 != reply.wire.length ||
+          ByteData.sublistView(reply.wire).getUint16(following) != 0x8028)) {
+    return false;
+  }
+  return stunIntegrityMatches(
+    reply.wire,
+    offset,
+    StunIntegrity.sha1,
+    key,
+    integrity,
+  );
 }

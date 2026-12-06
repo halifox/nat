@@ -1,9 +1,13 @@
-part of '../stun.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import '../protocol/stun_message.dart';
+import 'stun_packet.dart';
+import '../protocol/stun_datagram.dart';
+import 'binding_exchange.dart';
 
 typedef _DirectCandidate = ({String path, StunEndpoint endpoint});
-
-String _probeToken() =>
-    base64Url.encode(List<int>.generate(18, (_) => _secureRandom.nextInt(256)));
 
 class DirectProbeResult {
   const DirectProbeResult(this.path, this.endpoint, this.roundTrip);
@@ -16,7 +20,7 @@ class DirectProbeSession {
   DirectProbeSession._(this._channels, this._candidates, this.notices);
 
   static Future<DirectProbeSession> open(String stunServer) async {
-    final channels = <InternetAddressType, _UdpChannel>{};
+    final channels = <InternetAddressType, StunUdpChannel>{};
     final candidates = <_DirectCandidate>[];
     final notices = <String>[];
     try {
@@ -26,8 +30,8 @@ class DirectProbeSession {
         InternetAddressType.IPv6,
       ]) {
         try {
-          final channel = _UdpChannel(
-            await RawDatagramSocket.bind(_wildcard(family), 0),
+          final channel = StunUdpChannel(
+            await RawDatagramSocket.bind(wildcardAddress(family), 0),
           );
           channels[family] = channel;
           for (final address in interfaces.expand(
@@ -40,15 +44,15 @@ class DirectProbeSession {
             ));
           }
           try {
-            final target = (await _resolveUdp(
+            final target = (await resolveStunUdp(
               stunServer,
               'stun',
               type: family,
             )).first;
-            final reply = await _awaitReply(
+            final reply = await awaitBindingReply(
               channel,
               target,
-              _StunRequest({}, fingerprint: true),
+              StunTransactionRequest({}, fingerprint: true),
               timeout: const Duration(seconds: 2),
             );
             if (reply?.success == true && reply?.mapped != null) {
@@ -82,10 +86,10 @@ class DirectProbeSession {
     }
   }
 
-  final Map<InternetAddressType, _UdpChannel> _channels;
+  final Map<InternetAddressType, StunUdpChannel> _channels;
   final List<_DirectCandidate> _candidates;
   final List<String> notices;
-  final String _token = _probeToken();
+  final String _token = newProbeToken();
   bool _closed = false;
   bool _running = false;
 
@@ -192,7 +196,7 @@ class DirectProbeSession {
         for (final (index, candidate) in candidates.indexed) {
           final channel = _channels[candidate.endpoint.address.type];
           if (channel == null || confirmed.containsKey(index)) continue;
-          final id = _probeToken();
+          final id = newProbeToken();
           clocks[id] = (index: index, clock: Stopwatch()..start());
           try {
             channel.send(message('probe', id), candidate.endpoint);
@@ -206,7 +210,7 @@ class DirectProbeSession {
         for (final (index, candidate) in candidates.indexed)
           DirectProbeResult(
             candidate.path,
-            _endpointLabel(candidate.endpoint),
+            endpointText(candidate.endpoint),
             confirmed[index],
           ),
       ];

@@ -1,8 +1,9 @@
+import 'stun_datagram.dart';
+import 'stun_stream.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../stun.dart' show StunEndpoint;
 import 'dtls_socket.dart';
 import 'stun_capture.dart';
 import 'stun_message.dart';
@@ -204,42 +205,37 @@ class StunBindingClient {
           (destination.address.type == InternetAddressType.IPv6
               ? InternetAddress.anyIPv6
               : InternetAddress.anyIPv4);
-      final socket = await RawDatagramSocket.bind(bindAddress, sourcePort);
-      final local = (address: socket.address, port: socket.port);
+      final channel = StunUdpChannel(
+        await RawDatagramSocket.bind(bindAddress, sourcePort),
+      );
+      final local = channel.local;
       final response =
           Completer<({StunMessage message, StunEndpoint source})>();
       final expect = responseFrom ?? destination;
-      final subscription = socket.listen(
-        (event) {
-          if (event != RawSocketEvent.read || response.isCompleted) return;
-          Datagram? datagram;
-          while ((datagram = socket.receive()) != null) {
-            final packet = datagram!;
-            final source = (address: packet.address, port: packet.port);
-            if (source != expect) continue;
-            observePacket(packet.data, local, source, outbound: false);
-            try {
-              final message = StunMessage.decode(packet.data);
-              if (!answers(message)) continue;
-              response.complete((message: message, source: source));
-              return;
-            } on FormatException catch (error) {
-              trace?.call('忽略格式错误的响应：${error.message}');
-            } on StunIntegrityException catch (error, stack) {
-              response.completeError(error, stack);
-              return;
-            }
+      channel.receive = (packet) {
+        if (response.isCompleted) return;
+        final source = (address: packet.address, port: packet.port);
+        if (source != expect) return;
+        observePacket(packet.data, local, source, outbound: false);
+        try {
+          final message = StunMessage.decode(packet.data);
+          if (answers(message)) {
+            response.complete((message: message, source: source));
           }
-        },
-        onError: (Object error, StackTrace stack) {
-          if (!response.isCompleted) response.completeError(error, stack);
-        },
-        onDone: () {
-          if (!response.isCompleted) {
-            response.completeError(const SocketException('UDP socket 已关闭。'));
-          }
-        },
-      );
+        } on FormatException catch (error) {
+          trace?.call('忽略格式错误的响应：${error.message}');
+        } on StunIntegrityException catch (error, stack) {
+          response.completeError(error, stack);
+        }
+      };
+      channel.fail = (error, stack) {
+        if (!response.isCompleted) response.completeError(error, stack);
+      };
+      channel.done = () {
+        if (!response.isCompleted) {
+          response.completeError(const SocketException('UDP socket 已关闭。'));
+        }
+      };
       // Keep the underlying transaction observed even between retry timeouts.
       unawaited(response.future.then<void>((_) {}, onError: (Object _) {}));
       try {
@@ -249,14 +245,7 @@ class StunBindingClient {
           final wait = attempt == retries
               ? remaining
               : Duration(milliseconds: 500 << attempt);
-          final sendSize = socket.send(
-            bytes,
-            destination.address,
-            destination.port,
-          );
-          if (sendSize != bytes.length) {
-            throw const SocketException('STUN UDP 请求发送失败。');
-          }
+          channel.send(bytes, destination);
           observePacket(bytes, local, destination, outbound: true);
           trace?.call('UDP 发送第 ${attempt + 1} 次');
           final received = await response.future
@@ -285,8 +274,8 @@ class StunBindingClient {
         }
         throw TimeoutException('未收到匹配的 STUN UDP 响应', timeout);
       } finally {
-        await subscription.cancel();
-        socket.close();
+        channel.done = null;
+        await channel.close();
       }
     }
     if (target.transport == StunTransport.dtls) {
@@ -335,23 +324,18 @@ class StunBindingClient {
         await channel.close();
       }
     }
-    final raw = await Socket.connect(
+    final tls = target.transport == StunTransport.tls;
+    if (tls) trace?.call('开始 TLS 握手与证书校验');
+    final connection = await connectStunStream(
       destination.address,
       destination.port,
       sourceAddress: sourceAddress,
       sourcePort: sourcePort,
       timeout: timeout,
+      tlsHostname: tls ? target.host : null,
+      tlsContext: tlsContext,
     );
-    Socket connection = raw;
     try {
-      if (target.transport == StunTransport.tls) {
-        trace?.call('开始 TLS 握手与证书校验');
-        connection = await SecureSocket.secure(
-          raw,
-          host: target.host,
-          context: tlsContext,
-        ).timeout(timeout);
-      }
       final local = (address: connection.address, port: connection.port);
       final remote = (
         address: connection.remoteAddress,
@@ -390,18 +374,16 @@ class StunBindingClient {
     bool Function(StunMessage message) answers,
     void Function(Uint8List packet) observe,
   ) async {
-    final bytes = <int>[];
+    final buffer = StunStreamBuffer();
     await for (final chunk in socket) {
-      bytes.addAll(chunk);
-      while (bytes.length >= stunHeaderSize) {
-        final size = stunFrameSize(
-          Uint8List.fromList(bytes.take(stunHeaderSize).toList()),
-        );
-        if (bytes.length < size) break;
-        final packet = Uint8List.fromList(bytes.sublist(0, size));
+      buffer.add(chunk);
+      while (buffer.length >= stunHeaderSize) {
+        final size = stunFrameLength(buffer.uint16(0), buffer.uint16(2));
+        if (size == null) throw const FormatException('STUN 报头格式无效。');
+        if (buffer.length < size) break;
+        final packet = buffer.take(size);
         observe(packet);
         final response = StunMessage.decode(packet);
-        bytes.removeRange(0, size);
         if (answers(response)) return response;
       }
     }

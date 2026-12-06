@@ -1,38 +1,12 @@
-part of '../stun.dart';
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import '../protocol/stun_message.dart';
+import 'stun_packet.dart';
+import '../protocol/stun_datagram.dart';
+import 'binding_exchange.dart';
 
 const defaultStunServer = 'stun:stun.l.google.com:19302';
-
-Future<List<StunEndpoint>> _resolveUdp(
-  String input,
-  String scheme, {
-  InternetAddressType type = InternetAddressType.any,
-}) async {
-  final value = input.trim();
-  final prefix = RegExp('^$scheme:(?://)?', caseSensitive: false);
-  final authority = value.replaceFirst(prefix, '');
-  final uri = Uri.parse('udp://$authority');
-  if (uri.host.isEmpty ||
-      uri.path.isNotEmpty ||
-      uri.userInfo.isNotEmpty ||
-      uri.fragment.isNotEmpty ||
-      authority.endsWith(':') ||
-      (uri.hasQuery && (scheme != 'turn' || uri.query != 'transport=udp'))) {
-    throw FormatException('请输入 $scheme:host:port 形式的 UDP 服务地址。');
-  }
-  final port = uri.hasPort ? uri.port : 3478;
-  RangeError.checkValueInInterval(port, 1, 65535, 'port');
-  final addresses = await InternetAddress.lookup(
-    uri.host,
-    type: type,
-  ).timeout(const Duration(seconds: 5));
-  if (addresses.isEmpty) throw const SocketException('没有可用的服务端地址。');
-  return [for (final address in addresses) (address: address, port: port)];
-}
-
-InternetAddress _wildcard(InternetAddressType family) =>
-    family == InternetAddressType.IPv6
-    ? InternetAddress.anyIPv6
-    : InternetAddress.anyIPv4;
 
 class BindingSample {
   const BindingSample({
@@ -88,22 +62,22 @@ class StunSamplingSession {
         source.type != type) {
       throw const FormatException('本地源地址与选择的地址族不一致。');
     }
-    final endpoints = await _resolveUdp(
+    final endpoints = await resolveStunUdp(
       server,
       'stun',
       type: source?.type ?? type,
     );
     final target = endpoints.first;
-    final channel = _UdpChannel(
+    final channel = StunUdpChannel(
       await RawDatagramSocket.bind(
-        source ?? _wildcard(target.address.type),
+        source ?? wildcardAddress(target.address.type),
         localPort,
       ),
     );
     return StunSamplingSession._(channel, target);
   }
 
-  final _UdpChannel _channel;
+  final StunUdpChannel _channel;
   final StunEndpoint _target;
   bool _busy = false;
   int get localPort => _channel.port;
@@ -122,7 +96,7 @@ class StunSamplingSession {
     try {
       final target = alternateServer == null
           ? _target
-          : (await _resolveUdp(
+          : (await resolveStunUdp(
               alternateServer,
               'stun',
               type: _target.address.type,
@@ -138,28 +112,30 @@ class StunSamplingSession {
     int? padding,
     int attempts,
   ) async {
-    final packet = _StunRequest({
-      if (padding != null && padding > 0) _padding: Uint8List(padding),
+    final packet = StunTransactionRequest({
+      if (padding != null && padding > 0)
+        stunPaddingAttribute: Uint8List(padding),
     }, fingerprint: true);
     final time = DateTime.now();
     final clock = Stopwatch()..start();
     var sent = 0;
-    BindingSample sample({_StunReply? reply, String? error}) => BindingSample(
-      time: time,
-      attempts: sent,
-      sentBytes: packet.bytes.length,
-      server: _endpointLabel(target),
-      receivedBytes: reply?._bytes.length,
-      elapsed: reply == null ? null : clock.elapsed,
-      mapping: reply?.success == true && reply?.mapped != null
-          ? _endpointLabel(reply!.mapped!)
-          : null,
-      error: error,
-    );
+    BindingSample sample({StunDatagramReply? reply, String? error}) =>
+        BindingSample(
+          time: time,
+          attempts: sent,
+          sentBytes: packet.bytes.length,
+          server: endpointText(target),
+          receivedBytes: reply?.wire.length,
+          elapsed: reply == null ? null : clock.elapsed,
+          mapping: reply?.success == true && reply?.mapped != null
+              ? endpointText(reply!.mapped!)
+              : null,
+          error: error,
+        );
     try {
       for (var i = 0; i < attempts; i++) {
         sent++;
-        final reply = await _awaitReply(
+        final reply = await awaitBindingReply(
           _channel,
           target,
           packet,
@@ -181,38 +157,4 @@ class StunSamplingSession {
   }
 
   Future<void> close() => _channel.close();
-}
-
-Future<_StunReply?> _awaitReply(
-  _UdpChannel channel,
-  StunEndpoint target,
-  _StunRequest request, {
-  required Duration timeout,
-}) async {
-  final result = Completer<_StunReply>();
-  channel.receive = (packet) {
-    if (result.isCompleted ||
-        (address: packet.address, port: packet.port) != target ||
-        !request.matches(packet.data)) {
-      return;
-    }
-    final reply = _StunReply.decode(packet);
-    final method = ByteData.sublistView(request.bytes).getUint16(0);
-    if (reply != null &&
-        (reply.type == method | 0x0100 || reply.type == method | 0x0110)) {
-      result.complete(reply);
-    }
-  };
-  channel.fail = (error, stack) {
-    if (!result.isCompleted) result.completeError(error, stack);
-  };
-  try {
-    channel.send(request.bytes, target);
-    return await result.future
-        .then<_StunReply?>((reply) => reply)
-        .timeout(timeout, onTimeout: () => null);
-  } finally {
-    channel.receive = null;
-    channel.fail = null;
-  }
 }
