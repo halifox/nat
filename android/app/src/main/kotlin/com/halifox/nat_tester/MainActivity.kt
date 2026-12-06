@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.IOException
 
 class MainActivity : FlutterActivity() {
-    private data class PendingExport(val json: String, val result: MethodChannel.Result)
+    private data class PendingExport(val bytes: ByteArray, val result: MethodChannel.Result)
 
     private var pendingExport: PendingExport? = null
 
@@ -18,31 +18,55 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "dataDirectory" -> result.success(filesDir.absolutePath)
-                    "exportJson" -> {
-                        val json = call.argument<String>("json")
-                        val filename = call.argument<String>("filename")
-                        if (json == null || filename == null) {
-                            result.error("invalid_export", "Missing report data or filename.", null)
-                        } else if (pendingExport != null) {
-                            result.error("export_in_progress", "A report export is already open.", null)
-                        } else {
-                            pendingExport = PendingExport(json, result)
-                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "application/json"
-                                putExtra(Intent.EXTRA_TITLE, filename)
-                            }
-                            try {
-                                startActivityForResult(intent, reportExportRequest)
-                            } catch (error: RuntimeException) {
-                                pendingExport = null
-                                result.error("export_unavailable", error.message, null)
-                            }
-                        }
-                    }
+                    "exportJson" -> export(
+                        call.argument<String>("json")?.toByteArray(Charsets.UTF_8),
+                        call.argument<String>("filename"),
+                        "application/json",
+                        result
+                    )
+                    "exportCsv" -> export(
+                        call.argument<String>("csv")?.toByteArray(Charsets.UTF_8),
+                        call.argument<String>("filename"),
+                        "text/csv",
+                        result
+                    )
+                    "exportPacketCapture" -> export(
+                        call.argument<ByteArray>("bytes"),
+                        call.argument<String>("filename"),
+                        "application/vnd.tcpdump.pcap",
+                        result
+                    )
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun export(
+        bytes: ByteArray?,
+        filename: String?,
+        mime: String,
+        result: MethodChannel.Result
+    ) {
+        if (bytes == null || filename.isNullOrBlank()) {
+            result.error("invalid_export", "Missing export data or filename.", null)
+            return
+        }
+        if (pendingExport != null) {
+            result.error("export_in_progress", "A diagnostic export is already open.", null)
+            return
+        }
+        pendingExport = PendingExport(bytes, result)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mime
+            putExtra(Intent.EXTRA_TITLE, filename)
+        }
+        try {
+            startActivityForResult(intent, reportExportRequest)
+        } catch (error: RuntimeException) {
+            pendingExport = null
+            result.error("export_unavailable", error.message, null)
+        }
     }
 
     @Deprecated("Uses the platform document picker result")
@@ -60,7 +84,7 @@ class MainActivity : FlutterActivity() {
         try {
             val stream = contentResolver.openOutputStream(uri)
                 ?: throw IOException("Cannot open the selected document.")
-            stream.bufferedWriter(Charsets.UTF_8).use { it.write(pending.json) }
+            stream.buffered().use { it.write(pending.bytes) }
             pending.result.success(true)
         } catch (error: IOException) {
             pending.result.error("export_failed", error.message, null)
