@@ -56,6 +56,8 @@ flutter run -d ios
 - hooks_riverpod
 - flutter_hooks
 
+Riverpod Provider 必须通过 `flutter_riverpod` 或 `hooks_riverpod` 直接声明，禁止使用注解和代码生成。
+
 ## 不支持 Web 平台
 
 由于浏览器在通过 WebSockets 使用 UDP 时存在限制，此应用程序不支持网页平台。欲了解更多信息，请参阅以下链接：

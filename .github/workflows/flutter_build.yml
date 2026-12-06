@@ -10,35 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  prepare:
-    runs-on: ubuntu-latest
-    outputs:
-      tag_name: ${{ steps.vars.outputs.tag_name }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          cache: true
-
-      - id: vars
-        run: echo "tag_name=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.sha }}" >> $GITHUB_OUTPUT
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Generate Code
-        run: dart run build_runner build --delete-conflicting-outputs
-
-      - name: Upload Generated Files
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-code
-          path: |
-            lib/**/*.g.dart
-            .dart_tool/ # 包含 pub 缓存索引，非常重要
-
   build:
-    needs: prepare
     runs-on: ${{ matrix.config.os }}
     strategy:
       fail-fast: false
@@ -70,25 +42,17 @@ jobs:
         with:
           cache: true
 
-      # 3. 下载预生成的代码
-      - name: Download Generated Files
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-code
-
       - name: Install System Dependencies (Linux)
         if: matrix.config.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build libgtk-3-dev
 
-      # 4. 编译（由于下载了 .dart_tool，pub get 会极快）
       - name: Build
         run: |
-          flutter pub get --offline || flutter pub get # 优先尝试离线模式
+          flutter pub get
           flutter build ${{ matrix.config.platform }} --release ${{ matrix.config.args }}
 
-      # 5. 产物打包（修正了路径和逻辑）
       - name: Package Assets
         shell: bash
         run: |
@@ -116,7 +80,7 @@ jobs:
             *.apk
 
   publish:
-    needs: [prepare, build]
+    needs: build
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/') # 仅在有 Tag 时发布
     steps:
@@ -131,8 +95,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: release-assets/*
-          tag_name: ${{ needs.prepare.outputs.tag_name }}
-          name: Release ${{ needs.prepare.outputs.tag_name }}
+          tag_name: ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }}
           draft: false
           prerelease: false
           generate_release_notes: true
