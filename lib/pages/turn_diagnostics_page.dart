@@ -138,6 +138,7 @@ class TurnDiagnosticsPage extends HookWidget {
                 ),
                 if (!matrix)
                   DropdownButtonFormField<TurnTransport?>(
+                    isExpanded: true,
                     initialValue: transport.value,
                     decoration: const InputDecoration(labelText: '客户端到服务器'),
                     items: [
@@ -153,6 +154,7 @@ class TurnDiagnosticsPage extends HookWidget {
                         : (value) => transport.value = value,
                   ),
                 DropdownButtonFormField<TurnRelayTransport>(
+                  isExpanded: true,
                   initialValue: relayTransport.value,
                   decoration: const InputDecoration(labelText: '服务器到中继对端'),
                   onChanged: busy.value
@@ -241,6 +243,7 @@ class TurnDiagnosticsPage extends HookWidget {
     TurnAddressFamily family,
     ValueChanged<TurnAddressFamily?>? onChanged,
   ) => DropdownButtonFormField(
+    isExpanded: true,
     initialValue: family,
     decoration: InputDecoration(labelText: label),
     onChanged: onChanged,

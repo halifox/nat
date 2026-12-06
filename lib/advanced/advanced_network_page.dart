@@ -174,6 +174,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         _field(_gateway, '本地网关 IPv4'),
         _field(_source, '本地接口 IPv4'),
         DropdownButtonFormField<GatewayProtocol>(
+          isExpanded: true,
           initialValue: _gatewayProtocol,
           decoration: const InputDecoration(labelText: '网关协议'),
           onChanged: _running
@@ -192,6 +193,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
           ],
         ),
         DropdownButtonFormField<MappedTransport>(
+          isExpanded: true,
           initialValue: _transport,
           decoration: const InputDecoration(labelText: '应用监听协议'),
           onChanged: _running
@@ -222,6 +224,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
         _field(_source, '本地源 IP（可选）'),
         if (_mode != AdvancedNetworkMode.topology) ...[
           DropdownButtonFormField<InternetAddressType>(
+            isExpanded: true,
             initialValue: _family,
             decoration: const InputDecoration(labelText: '地址族'),
             onChanged: _running

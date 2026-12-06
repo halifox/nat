@@ -185,6 +185,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
     children: [
       const Text('在被测设备上启动监听。若使用网关端口映射，请填写已配置的外部 IP 和端口，并在另一网络验证。'),
       DropdownButtonFormField<ProbeTransport>(
+        isExpanded: true,
         initialValue: _transport,
         decoration: const InputDecoration(labelText: '传输方式'),
         items: [

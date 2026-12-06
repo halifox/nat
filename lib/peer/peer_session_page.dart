@@ -187,6 +187,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           decoration: const InputDecoration(labelText: 'STUN 服务'),
         ),
         DropdownButtonFormField<PairMethod>(
+          isExpanded: true,
           key: ValueKey(_method),
           initialValue: _method,
           decoration: const InputDecoration(labelText: '联测方式'),
@@ -202,6 +203,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
         ),
         if (_method == PairMethod.ice)
           DropdownButtonFormField<IcePathPolicy>(
+            isExpanded: true,
             key: ValueKey(_policy),
             initialValue: _policy,
             decoration: const InputDecoration(labelText: '路径模式'),

@@ -253,6 +253,7 @@ class _NodeEditorState extends State<_NodeEditor> {
       mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<NodeKind>(
+          isExpanded: true,
           initialValue: _kind,
           decoration: const InputDecoration(labelText: '服务类型'),
           items: [

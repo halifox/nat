@@ -175,6 +175,7 @@ class SamplingPage extends HookWidget {
               ],
             ),
             DropdownButtonFormField<InternetAddressType>(
+              isExpanded: true,
               initialValue: family.value,
               decoration: const InputDecoration(labelText: '地址族'),
               items: const [

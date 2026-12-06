@@ -144,6 +144,7 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
             decoration: const InputDecoration(labelText: '探测服务 HTTPS 地址'),
           ),
           DropdownButtonFormField<ProbeTransport>(
+            isExpanded: true,
             initialValue: _transport,
             decoration: const InputDecoration(labelText: '传输方式'),
             items: [

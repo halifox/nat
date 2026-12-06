@@ -268,6 +268,7 @@ class StunToolsPage extends HookWidget {
               ),
             ),
             DropdownButtonFormField<StunFamily>(
+              isExpanded: true,
               initialValue: family.value,
               decoration: const InputDecoration(labelText: '地址族'),
               items: [
@@ -578,6 +579,7 @@ class ProtocolToolsPage extends HookWidget {
                     : (value) => fingerprint.value = value,
               ),
               DropdownButtonFormField<StunIntegrity>(
+                isExpanded: true,
                 initialValue: integrity.value,
                 hint: const Text('无'),
                 decoration: const InputDecoration(labelText: '短期凭据认证'),
@@ -668,6 +670,7 @@ class _TransportField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<StunTransport>(
+    isExpanded: true,
     initialValue: value,
     hint: const Text('根据 URI 自动选择'),
     decoration: const InputDecoration(labelText: '传输'),

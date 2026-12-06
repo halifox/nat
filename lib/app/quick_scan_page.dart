@@ -188,6 +188,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<QuickFamily>(
+                  isExpanded: true,
                   key: ValueKey(_family),
                   initialValue: _family,
                   decoration: const InputDecoration(labelText: '地址族'),
