@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:duo_kit/duo_kit.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
@@ -30,7 +31,7 @@ class HistoryPage extends HookWidget {
     }).toList();
     final compare = history.records.where(selected.value.contains).toList();
 
-    final compact = MediaQuery.sizeOf(context).width < 780;
+    final compact = WorkspaceViewport.usesBottomActions(context);
     final actions = <Widget>[
       OutlinedButton.icon(
         onPressed: () => context.push('/reports/import'),
@@ -95,6 +96,9 @@ class HistoryPage extends HookWidget {
                         if (context.mounted) {
                           await showDialog<void>(
                             context: context,
+                            anchorPoint: FoldAnchor.content.resolvePoint(
+                              context,
+                            ),
                             builder: (context) => AlertDialog(
                               title: const Text('已导出报告'),
                               content: SelectableOutput(file.path),

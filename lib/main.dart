@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:duo_kit/duo_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:material_3_expressive/material_3_expressive.dart'
@@ -94,21 +95,23 @@ class _NatTesterAppState extends State<NatTesterApp> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: AppPreferences.instance,
-    builder: (context, _) => M3EDynamicColorHost(
-      builder: (light, dark) => MaterialApp.router(
-        themeMode: AppPreferences.instance.theme,
-        debugShowCheckedModeBanner: false,
-        title: 'NAT Toolbox',
-        theme: _theme(Brightness.light, light?.primary ?? _seed),
-        darkTheme: _theme(Brightness.dark, light?.primary ?? _seed),
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const [Locale('zh'), Locale('en')],
-        routerConfig: _router,
-        builder: (context, child) => M3ETheme(
-          data: M3EThemeData.fromMaterial(Theme.of(context)),
-          child: child!,
+  Widget build(BuildContext context) => FoldBridge(
+    child: ListenableBuilder(
+      listenable: AppPreferences.instance,
+      builder: (context, _) => M3EDynamicColorHost(
+        builder: (light, dark) => MaterialApp.router(
+          themeMode: AppPreferences.instance.theme,
+          debugShowCheckedModeBanner: false,
+          title: 'NAT Toolbox',
+          theme: _theme(Brightness.light, light?.primary ?? _seed),
+          darkTheme: _theme(Brightness.dark, light?.primary ?? _seed),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('zh'), Locale('en')],
+          routerConfig: _router,
+          builder: (context, child) => M3ETheme(
+            data: M3EThemeData.fromMaterial(Theme.of(context)),
+            child: child!,
+          ),
         ),
       ),
     ),

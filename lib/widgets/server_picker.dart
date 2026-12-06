@@ -1,3 +1,4 @@
+import 'package:duo_kit/duo_kit.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,7 @@ class ServerPicker extends StatelessWidget {
     final loading = const ServerCatalog().load();
     final picked = await showDialog<ServerNode>(
       context: context,
+      anchorPoint: FoldAnchor.controls.resolvePoint(context),
       builder: (dialog) => AlertDialog(
         title: const Text('从服务器目录选择'),
         content: SizedBox(

@@ -50,7 +50,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
           ],
         );
       }
-      final compact = MediaQuery.sizeOf(context).width < 780;
+      final compact = WorkspaceViewport.usesBottomActions(context);
       final hasFindings = diagnosticFamilies(record.values).isNotEmpty;
       final summary = diagnosticSummary(record);
       final action = M3EButton.filled(

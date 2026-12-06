@@ -1,15 +1,21 @@
+import 'package:duo_kit/duo_kit.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 
 class DiagnosticLayout extends StatelessWidget {
-  const DiagnosticLayout({required this.children, super.key});
+  const DiagnosticLayout({
+    required this.children,
+    this.avoidFold = true,
+    super.key,
+  });
   final List<Widget> children;
+  final bool avoidFold;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final content = Material(
       color: Theme.of(context).colorScheme.surface,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -38,6 +44,13 @@ class DiagnosticLayout extends StatelessWidget {
         },
       ),
     );
+    return avoidFold
+        ? FoldSplitView(
+            first: content,
+            second: const SizedBox.expand(),
+            unfoldedBuilder: (context, first, second) => first,
+          )
+        : content;
   }
 }
 
@@ -178,6 +191,7 @@ Future<void> saveDiagnostic(
   var label = '';
   final selected = await showDialog<String>(
     context: context,
+    anchorPoint: FoldAnchor.controls.resolvePoint(context),
     builder: (context) => AlertDialog(
       title: const Text('保存诊断结果'),
       content: TextField(

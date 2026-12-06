@@ -110,7 +110,7 @@ class _QuickScanPageState extends State<QuickScanPage> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _scan,
     builder: (context, _) {
-      final compact = MediaQuery.sizeOf(context).width < 780;
+      final compact = WorkspaceViewport.usesBottomActions(context);
       final pinActions =
           compact && MediaQuery.viewInsetsOf(context).bottom == 0;
       final action = _StartAction(
@@ -424,7 +424,7 @@ class DiagnosticRunPage extends StatelessWidget {
             ],
           );
         }
-        final compact = MediaQuery.sizeOf(context).width < 780;
+        final compact = WorkspaceViewport.usesBottomActions(context);
         final status = scan.active
             ? (scan.cancelled ? '正在停止检测' : '正在检测')
             : runHeadline(record);

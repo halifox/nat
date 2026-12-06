@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:duo_kit/duo_kit.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
@@ -48,6 +49,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
   Future<void> _edit([int? index]) async {
     final node = await showDialog<ServerNode>(
       context: context,
+      anchorPoint: FoldAnchor.controls.resolvePoint(context),
       builder: (_) => _NodeEditor(node: index == null ? null : _nodes[index]),
     );
     if (node == null || !mounted) return;

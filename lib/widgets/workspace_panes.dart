@@ -1,8 +1,35 @@
+import 'package:duo_kit/duo_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 import 'package:nat_tester/widgets/workspace_header.dart';
 
-/// Keeps both panes mounted while changing display width.
+/// The width left for routed pages after navigation and safe areas.
+class WorkspaceViewport extends InheritedWidget {
+  const WorkspaceViewport({
+    super.key,
+    required this.width,
+    required super.child,
+  });
+
+  final double width;
+
+  static const twoPaneWidth = 656.0;
+
+  /// A bottom action spans the page only when its content uses one column.
+  static bool usesBottomActions(BuildContext context) {
+    final geometry = FoldGeometry.of(context);
+    final viewport = context
+        .dependOnInheritedWidgetOfExactType<WorkspaceViewport>();
+    final availableWidth = viewport?.width ?? geometry.availableWidth;
+    return geometry.division == null && availableWidth < twoPaneWidth;
+  }
+
+  @override
+  bool updateShouldNotify(WorkspaceViewport oldWidget) =>
+      width != oldWidget.width;
+}
+
+/// Keeps panes mounted as the page moves between stacked, wide and folded layouts.
 class WorkspacePanes extends StatelessWidget {
   const WorkspacePanes({
     super.key,
@@ -16,52 +43,56 @@ class WorkspacePanes extends StatelessWidget {
   final String? emptySupporting;
 
   @override
-  Widget build(BuildContext context) => DiagnosticLayout(
-    children: [
-      LayoutBuilder(
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    child: FoldSplitView(
+      first: _Pane(children: primary),
+      second: _Pane(
+        children: [
+          if (emptySupporting case final message? when supporting.isEmpty)
+            WorkspaceSection(
+              '结果与证据',
+              children: [
+                Text(
+                  message,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ...supporting,
+        ],
+      ),
+      unfoldedBuilder: (context, first, second) => LayoutBuilder(
         builder: (context, constraints) {
           const gap = 24.0;
-          final width = constraints.maxWidth;
           final wide =
-              width >= 790 &&
+              constraints.maxWidth >= WorkspaceViewport.twoPaneWidth &&
               (supporting.isNotEmpty || emptySupporting != null);
-          final primaryWidth = wide ? (width - gap) * 7 / 11 : width;
-          return Wrap(
-            spacing: gap,
-            runSpacing: 20,
+          return DiagnosticLayout(
+            avoidFold: false,
             children: [
-              SizedBox(
-                width: primaryWidth,
-                child: _Pane(children: primary),
-              ),
-              SizedBox(
-                width: wide ? width - gap - primaryWidth : width,
-                child: _Pane(
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: gap,
                   children: [
-                    if (emptySupporting case final String message
-                        when supporting.isEmpty)
-                      WorkspaceSection(
-                        '结果与证据',
-                        children: [
-                          Text(
-                            message,
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ...supporting,
+                    Expanded(flex: 7, child: first),
+                    Expanded(flex: 4, child: second),
                   ],
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 20,
+                  children: [first, second],
                 ),
-              ),
             ],
           );
         },
       ),
-    ],
+    ),
   );
 }
 
@@ -70,9 +101,19 @@ class _Pane extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 16,
-    children: children,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final split = constraints.hasBoundedHeight;
+      return SingleChildScrollView(
+        primary: false,
+        padding: split ? const EdgeInsets.all(16) : EdgeInsets.zero,
+        physics: split ? null : const NeverScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
+          children: children,
+        ),
+      );
+    },
   );
 }

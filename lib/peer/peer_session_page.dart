@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:duo_kit/duo_kit.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
@@ -71,6 +72,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
   Future<void> _scan() async {
     final value = await showDialog<String>(
       context: context,
+      anchorPoint: FoldAnchor.controls.resolvePoint(context),
       builder: (_) => const _InviteScanner(),
     );
     if (value != null && mounted) {
@@ -293,6 +295,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           OutlinedButton(
             onPressed: () => showDialog<void>(
               context: context,
+              anchorPoint: FoldAnchor.content.resolvePoint(context),
               builder: (context) => AlertDialog(
                 title: const Text('邀请二维码'),
                 content: SizedBox(

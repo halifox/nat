@@ -143,7 +143,9 @@ void main() {
     await _capture(frames, boundary, '05-report-dark');
 
     final toolNav = find.descendant(
-      of: find.byType(Platform.isMacOS ? NavigationRail : NavigationBar),
+      of: find.byType(NavigationRail).evaluate().isEmpty
+          ? find.byType(NavigationBar)
+          : find.byType(NavigationRail),
       matching: find.text('工具'),
     );
     await tester.tap(toolNav);
