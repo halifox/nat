@@ -80,14 +80,27 @@ Future<List<InternetAddress>> _lookup(String host, InternetAddressType type) =>
       type: type,
     ).timeout(const Duration(seconds: 5));
 
-Future<Object> discoverDns64() async {
+Future<Object> discoverDns64({
+  Future<List<InternetAddress>> Function(String, InternetAddressType) lookup =
+      _lookup,
+}) async {
   try {
-    final answers = await _lookup('ipv4only.arpa.', InternetAddressType.IPv6);
+    final answers = await lookup('ipv4only.arpa.', InternetAddressType.IPv6);
+    final ipv6Answers = answers.where((address) {
+      if (address.type != InternetAddressType.IPv6) return false;
+      final bytes = address.rawAddress;
+      // Some system resolvers expose A records as IPv4-mapped IPv6 addresses.
+      final mapped =
+          bytes.take(10).every((byte) => byte == 0) &&
+          bytes[10] == 255 &&
+          bytes[11] == 255;
+      return !mapped;
+    }).toList();
     final prefixes = <String>{};
     for (final count in [32, 40, 48, 56, 64, 96]) {
       final first = <String>{};
       final second = <String>{};
-      for (final address in answers) {
+      for (final address in ipv6Answers) {
         final bytes = address.rawAddress;
         final prefix = _prefixLabel(bytes, count);
         final embedded = _embeddedIpv4(bytes, count).join('.');
@@ -97,7 +110,7 @@ Future<Object> discoverDns64() async {
       prefixes.addAll(first.intersection(second));
     }
     return {
-      'AAAA': answers.map((address) => address.address).toList(),
+      'AAAA': ipv6Answers.map((address) => address.address).toList(),
       '合成前缀': prefixes.toList(),
       '结论': prefixes.isEmpty ? '未匹配到 DNS64 的成对合成响应' : '观察到 DNS64 合成',
     };
