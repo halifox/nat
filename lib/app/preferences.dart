@@ -1,3 +1,4 @@
+import 'package:nat_tester/storage/local_file.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -43,7 +44,7 @@ class AppPreferences extends ChangeNotifier {
   Future<void>? _load;
   ThemeMode theme = ThemeMode.system;
   List<QuickPreset> presets = const [];
-  Future<void> _pending = Future.value();
+  final _writes = LocalWriteQueue();
 
   Future<File> _file() async {
     final directory = await getApplicationSupportDirectory();
@@ -84,25 +85,20 @@ class AppPreferences extends ChangeNotifier {
     (ThemeMode, List<QuickPreset>) Function(ThemeMode, List<QuickPreset>)
     change,
   ) {
-    final operation = _pending.then((_) async {
+    return _writes.run(() async {
       await load();
       final (nextTheme, nextPresets) = change(theme, presets);
       final file = await _file();
-      await file.parent.create(recursive: true);
-      final pending = File('${file.path}.tmp');
-      await pending.writeAsString(
+      await replaceLocalFile(
+        file,
         jsonEncode({
           'theme': nextTheme.name,
           'presets': nextPresets.map((preset) => preset.toJson()).toList(),
         }),
-        flush: true,
       );
-      await pending.rename(file.path);
       theme = nextTheme;
       presets = List.unmodifiable(nextPresets);
       notifyListeners();
     });
-    _pending = operation.catchError((Object _) {});
-    return operation;
   }
 }

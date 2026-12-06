@@ -1,8 +1,9 @@
+import 'package:nat_tester/storage/local_file.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
+import 'package:nat_tester/storage/report_platform.dart';
 
 const _legacyReportLabels = {
   '可达 (Reachable)': '可达',
@@ -79,19 +80,13 @@ class DiagnosticHistory extends ChangeNotifier {
   DiagnosticHistory({Directory? directory}) : _directory = directory;
 
   static final instance = DiagnosticHistory();
-  static const _reportsChannel = MethodChannel('nat_tester/reports');
-
-  static Future<bool> exportToAndroidDocuments(String json) async =>
-      await _reportsChannel.invokeMethod<bool>('exportJson', {
-        'json': json,
-        'filename': 'nat-report-${DateTime.now().microsecondsSinceEpoch}.json',
-      }) ??
-      false;
+  static Future<bool> exportToAndroidDocuments(String json) =>
+      exportAndroidReport(json);
   final Directory? _directory;
   List<DiagnosticRecord> _records = [];
   List<DiagnosticRecord> get records => List.unmodifiable(_records);
   Future<void>? _loading;
-  Future<void> _pending = Future.value();
+  final _writes = LocalWriteQueue();
 
   Future<void> load() =>
       _loading ??= _load().onError((Object error, StackTrace stack) {
@@ -129,7 +124,7 @@ class DiagnosticHistory extends ChangeNotifier {
   }
 
   Future<void> _merge(List<DiagnosticRecord> records) {
-    return _write(() async {
+    return _writes.run(() async {
       await load();
       final byId = <String, DiagnosticRecord>{};
       for (final record in [...records, ..._records]) {
@@ -139,19 +134,10 @@ class DiagnosticHistory extends ChangeNotifier {
         ..sort((a, b) => b.time.compareTo(a.time));
       final updated = sorted.take(1000).toList();
       final file = await _file('history.json');
-      await file.parent.create(recursive: true);
-      final pending = File('${file.path}.tmp');
-      await pending.writeAsString(jsonEncode(updated), flush: true);
-      await pending.rename(file.path);
+      await replaceLocalFile(file, jsonEncode(updated));
       _records = updated;
       notifyListeners();
     });
-  }
-
-  Future<void> _write(Future<void> Function() run) {
-    final next = _pending.then((_) => run());
-    _pending = next.catchError((Object _) {});
-    return next;
   }
 
   String encode(Iterable<DiagnosticRecord> records) =>
@@ -166,34 +152,7 @@ class DiagnosticHistory extends ChangeNotifier {
   }
 
   Future<File> _file(String name) async {
-    final directory = _directory ?? await _appDataDirectory();
+    final directory = _directory ?? await reportDataDirectory();
     return File('${directory.path}/$name');
   }
-}
-
-Future<Directory> _appDataDirectory() async {
-  final env = Platform.environment;
-  final home = env['HOME'] ?? env['USERPROFILE'];
-  final temp = Directory.systemTemp;
-  if (Platform.isAndroid) {
-    final base = await DiagnosticHistory._reportsChannel.invokeMethod<String>(
-      'dataDirectory',
-    );
-    if (base == null) throw const FileSystemException('无法打开应用文件目录。');
-    return Directory('$base/NatTester');
-  }
-  if (Platform.isIOS) {
-    return Directory('${home ?? temp.parent.path}/Documents/NatTester');
-  }
-  if (Platform.isMacOS) {
-    return Directory(
-      '${home ?? temp.path}/Library/Application Support/NatTester',
-    );
-  }
-  if (Platform.isWindows) {
-    return Directory('${env['LOCALAPPDATA'] ?? home ?? temp.path}/NatTester');
-  }
-  return Directory(
-    '${env['XDG_DATA_HOME'] ?? '${home ?? temp.path}/.local/share'}/nat-tester',
-  );
 }

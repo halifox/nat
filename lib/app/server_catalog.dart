@@ -1,3 +1,4 @@
+import 'package:nat_tester/storage/local_file.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -85,14 +86,10 @@ class ServerCatalog {
     return await file.exists() ? decode(await file.readAsString()) : [];
   }
 
-  Future<void> save(List<ServerNode> nodes) async {
-    final file = await _file();
-    await file.parent.create(recursive: true);
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(
-      jsonEncode(nodes.map((node) => node.toJson()).toList()),
-      flush: true,
-    );
-    await temporary.rename(file.path);
+  static final _writes = LocalWriteQueue();
+
+  Future<void> save(List<ServerNode> nodes) {
+    final contents = jsonEncode(nodes.map((node) => node.toJson()).toList());
+    return _writes.run(() async => replaceLocalFile(await _file(), contents));
   }
 }
