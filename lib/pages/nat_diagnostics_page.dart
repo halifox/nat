@@ -35,7 +35,9 @@ class NatDiagnosticsPage extends HookWidget {
   Widget build(BuildContext context) {
     final serverUri = useState<String>('stun:stun.hot-chilli.net:3478');
     final localIp = useState<String>('');
-    final addressFamily = useState<_AddressFamilyOption>(_AddressFamilyOption.auto);
+    final addressFamily = useState<_AddressFamilyOption>(
+      _AddressFamilyOption.auto,
+    );
     final localPort = useState<int>(0);
     final initialRtoMs = useState<int>(200);
     final maxRetransmissions = useState<int>(2);
@@ -52,12 +54,6 @@ class NatDiagnosticsPage extends HookWidget {
     final errorMessage = useState<String?>(null);
     final logEntries = useState<List<String>>(const <String>[]);
     final warnings = report.value?.warnings ?? const <String>[];
-
-    useEffect(() {
-      return () {
-        StunLog.logger = null;
-      };
-    }, const <Object>[]);
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -107,13 +103,6 @@ class NatDiagnosticsPage extends HookWidget {
                             report.value = null;
                             logEntries.value = const <String>[];
                             isLoading.value = true;
-                            StunLog.logger = (StunLogEvent event) {
-                              logEntries.value = _appendLogEntry(
-                                logEntries.value,
-                                _formatLogEntry(event),
-                              );
-                            };
-
                             try {
                               final detector = NatDetector.fromUri(
                                 serverUri.value,
@@ -145,6 +134,14 @@ class NatDiagnosticsPage extends HookWidget {
                                 fragmentPaddingBytes:
                                     fragmentPaddingBytes.value,
                                 includeFingerprint: includeFingerprint.value,
+                                onLog: (message) {
+                                  if (context.mounted) {
+                                    logEntries.value = _appendLogEntry(
+                                      logEntries.value,
+                                      '[${DateTime.now().toIso8601String()}] $message',
+                                    );
+                                  }
+                                },
                                 software: software.value.isEmpty
                                     ? null
                                     : software.value,
@@ -160,7 +157,6 @@ class NatDiagnosticsPage extends HookWidget {
                               }
                               errorMessage.value = error.toString();
                             } finally {
-                              StunLog.logger = null;
                               if (context.mounted) {
                                 isLoading.value = false;
                               }
@@ -387,7 +383,7 @@ class NatDiagnosticsPage extends HookWidget {
                           report.value?.fragmentHandling,
                         ),
                         icon: FluentIcons.cube_shape,
-                        description: '测试路径对较大 UDP 报文及 IP 分片的处理表现。',
+                        description: '显示填充后 UDP 报文的通过情况。是否实际发生 IP 分片取决于路径 MTU。',
                       ),
                       ReadOnlyValueTile(
                         'ALG 检测结果 (ALG Detected)',
@@ -489,10 +485,3 @@ List<String> _appendLogEntry(List<String> current, String entry) {
   }
   return next.sublist(next.length - NatDiagnosticsPage._maxLogEntries);
 }
-
-String _formatLogEntry(StunLogEvent event) {
-  final String timestamp = event.timestamp.toLocal().toIso8601String();
-  final String level = event.level.name.toUpperCase();
-  return '[$timestamp] [$level] ${event.format()}';
-}
-

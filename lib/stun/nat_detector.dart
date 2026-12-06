@@ -1,0 +1,669 @@
+part of '../stun.dart';
+
+class NatDetector {
+  NatDetector.fromUri(
+    this.serverUri, {
+    this.localIp,
+    this.addressType,
+    this.localPort = 0,
+    this.initialRto = const Duration(milliseconds: 200),
+    this.maxRetransmissions = 2,
+    this.responseTimeoutMultiplier = 2,
+    this.requestTimeout = const Duration(seconds: 1),
+    this.initialBindingLifetimeProbe = const Duration(milliseconds: 300),
+    this.maxBindingLifetimeProbe = const Duration(seconds: 1),
+    this.bindingLifetimePrecision = const Duration(milliseconds: 200),
+    this.fragmentPaddingBytes = 1024,
+    this.includeFingerprint = true,
+    this.software,
+    this.onLog,
+  });
+
+  final String serverUri;
+  final String? localIp;
+  final InternetAddressType? addressType;
+  final int localPort;
+  final Duration initialRto;
+  final int maxRetransmissions;
+  final int responseTimeoutMultiplier;
+  final Duration requestTimeout;
+  final Duration initialBindingLifetimeProbe;
+  final Duration maxBindingLifetimeProbe;
+  final Duration bindingLifetimePrecision;
+  final int fragmentPaddingBytes;
+  final bool includeFingerprint;
+  final String? software;
+  final void Function(String message)? onLog;
+
+  Uint8List? _validate() {
+    RangeError.checkValueInInterval(localPort, 0, 65535, 'localPort');
+    RangeError.checkNotNegative(maxRetransmissions, 'maxRetransmissions');
+    RangeError.checkValueInInterval(
+      fragmentPaddingBytes,
+      0,
+      65472,
+      'fragmentPaddingBytes',
+    );
+    if (initialRto <= Duration.zero ||
+        requestTimeout <= Duration.zero ||
+        responseTimeoutMultiplier < 1 ||
+        initialBindingLifetimeProbe <= Duration.zero ||
+        bindingLifetimePrecision <= Duration.zero ||
+        maxBindingLifetimeProbe < initialBindingLifetimeProbe) {
+      throw const FormatException('探测超时、倍数和存活时间范围无效。');
+    }
+    final name = software;
+    if (name == null || name.isEmpty) return null;
+    final bytes = utf8.encode(name);
+    if (name.runes.length > 127 || bytes.length >= 763) {
+      throw const FormatException('STUN SOFTWARE 最多包含 127 个字符。');
+    }
+    return Uint8List.fromList(bytes);
+  }
+
+  Future<NatBehaviorReport> detect() async {
+    final softwareBytes = _validate();
+    final input = serverUri.trim().replaceFirst(
+      RegExp(r'^stun:(?://)?', caseSensitive: false),
+      '',
+    );
+    final uri = Uri.parse('udp://$input');
+    if (uri.host.isEmpty ||
+        uri.path.isNotEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        input.endsWith(':')) {
+      throw const FormatException('请输入 UDP STUN 地址，例如 stun:host:3478。');
+    }
+    final port = uri.hasPort ? uri.port : 3478;
+    RangeError.checkValueInInterval(port, 1, 65535, 'serverPort');
+
+    final bindIp = localIp;
+    final explicit = bindIp == null
+        ? null
+        : InternetAddress.tryParse(bindIp.trim());
+    if (bindIp != null && explicit == null) {
+      throw const FormatException('本地绑定 IP 必须是有效的 IPv4 或 IPv6 地址。');
+    }
+    if (explicit != null &&
+        addressType != null &&
+        explicit.type != addressType) {
+      throw const FormatException('本地绑定 IP 与所选地址族不一致。');
+    }
+    final family = explicit?.type ?? addressType ?? InternetAddressType.any;
+    final addresses = await InternetAddress.lookup(uri.host, type: family);
+    NatBehaviorReport? failure;
+    SocketException? socketError;
+    for (final address in addresses) {
+      final target = (address: address, port: port);
+      final bindAddress =
+          explicit ??
+          (address.type == InternetAddressType.IPv6
+              ? InternetAddress.anyIPv6
+              : InternetAddress.anyIPv4);
+      final probe = _NatProbe(this, bindAddress, softwareBytes);
+      try {
+        final report = await probe.run(target);
+        if (report.reachability == NatReachability.reachable) return report;
+        if (failure == null ||
+            report.reachability == NatReachability.undetermined) {
+          failure = report;
+        }
+      } on SocketException catch (error) {
+        socketError = error;
+        onLog?.call('${_endpointLabel(target)}：$error');
+      }
+    }
+    if (failure != null) return failure;
+    throw socketError ?? const SocketException('没有可用的 STUN 服务地址。');
+  }
+}
+
+class _NatProbe {
+  _NatProbe(this.settings, this.bindAddress, this.software);
+
+  final NatDetector settings;
+  final InternetAddress bindAddress;
+  final Uint8List? software;
+  final warnings = <String>[];
+  final _transactionClock = Stopwatch()..start();
+  final _recentStarts = <int>[];
+
+  void log(String message) => settings.onLog?.call(message);
+
+  Future<_UdpChannel> _bind([int port = 0]) async {
+    return _UdpChannel(await RawDatagramSocket.bind(bindAddress, port));
+  }
+
+  _StunRequest _packet(Map<int, Uint8List> attributes) {
+    final name = software;
+    return _StunRequest({
+      ...attributes,
+      _software: ?name,
+    }, fingerprint: settings.includeFingerprint);
+  }
+
+  Future<({_StunReply reply, bool redirected})?> _exchange(
+    _UdpChannel sender,
+    StunEndpoint target, {
+    Map<int, Uint8List> attributes = const {},
+    StunEndpoint? alternateSource,
+    _UdpChannel? receiver,
+    bool reserveNext = false,
+  }) async {
+    // RFC 5780 section 5 recommends at most ten new transactions per second.
+    // Reserve a slot for RESPONSE-PORT so pacing cannot extend the idle sample.
+    final limit = reserveNext ? 9 : 10;
+    final now = _transactionClock.elapsedMicroseconds;
+    _recentStarts.removeWhere((start) => now - start >= 1000000);
+    while (_recentStarts.length >= limit) {
+      final wait =
+          1000000 -
+          (_transactionClock.elapsedMicroseconds - _recentStarts.removeAt(0));
+      if (wait > 0) {
+        await Future<void>.delayed(Duration(microseconds: wait));
+      }
+    }
+    _recentStarts.add(_transactionClock.elapsedMicroseconds);
+    final request = _packet(attributes);
+    final completion = Completer<({_StunReply reply, bool redirected})>();
+    void receive(Datagram datagram, bool redirected) {
+      final source = (address: datagram.address, port: datagram.port);
+      if (completion.isCompleted ||
+          (source != target && source != alternateSource) ||
+          !request.matches(datagram.data)) {
+        return;
+      }
+      final reply = _StunReply.decode(datagram);
+      if (reply == null || (reply.success && reply.mapped == null)) return;
+      completion.complete((reply: reply, redirected: redirected));
+    }
+
+    void fail(Object error, StackTrace stack) {
+      if (!completion.isCompleted) completion.completeError(error, stack);
+    }
+
+    sender.receive = (datagram) => receive(datagram, false);
+    sender.fail = fail;
+    receiver?.receive = (datagram) => receive(datagram, true);
+    receiver?.fail = fail;
+
+    final clock = Stopwatch()..start();
+    var rto = settings.initialRto.inMicroseconds;
+    final budget = settings.requestTimeout.inMicroseconds;
+    try {
+      for (var attempt = 0; attempt <= settings.maxRetransmissions; attempt++) {
+        final remaining = budget - clock.elapsedMicroseconds;
+        if (attempt > 0 && remaining <= 0) break;
+        final wait = attempt == settings.maxRetransmissions
+            ? settings.initialRto.inMicroseconds *
+                  settings.responseTimeoutMultiplier
+            : rto;
+        log('Binding → ${_endpointLabel(target)} (#${attempt + 1})');
+        sender.send(request.bytes, target);
+        final result = await completion.future
+            .then<({_StunReply reply, bool redirected})?>((reply) => reply)
+            .timeout(
+              Duration(microseconds: max(1, min(wait, remaining))),
+              onTimeout: () => null,
+            );
+        if (result != null) {
+          final reply = result.reply;
+          log(
+            'Binding ← ${_endpointLabel(reply.source)} '
+            '${reply.success ? _endpointLabel(reply.mapped!) : 'error ${reply.errorCode ?? "?"}'}',
+          );
+          return result;
+        }
+        rto = min(rto * 2, budget);
+      }
+      log('Binding 超时：${_endpointLabel(target)}');
+      return null;
+    } finally {
+      sender.receive = null;
+      sender.fail = null;
+      receiver?.receive = null;
+      receiver?.fail = null;
+    }
+  }
+
+  Future<T> _optional<T>(
+    String name,
+    Future<T> Function() probe,
+    T unavailable,
+  ) async {
+    try {
+      return await probe();
+    } on SocketException catch (error) {
+      warnings.add('$name 探测失败：$error');
+      return unavailable;
+    }
+  }
+
+  Future<NatBehaviorReport> run(StunEndpoint target) async {
+    final primary = await _bind(settings.localPort);
+    final boundEndpoint = (address: bindAddress, port: primary.port);
+    try {
+      final baseline = (await _exchange(primary, target))?.reply;
+      final mapped = baseline?.mapped;
+      if (baseline == null || !baseline.success || mapped == null) {
+        return NatBehaviorReport(
+          reachability: baseline == null
+              ? NatReachability.udpBlocked
+              : NatReachability.undetermined,
+          serverEndpoint: _endpointLabel(target),
+          localAddress: _endpointLabel(boundEndpoint),
+          legacyNatType: baseline == null
+              ? NatLegacyType.udpBlocked
+              : NatLegacyType.unknown,
+          warnings: [
+            if (baseline == null)
+              '未收到 STUN 响应。'
+            else
+              'STUN Binding 失败，错误码 ${baseline.errorCode ?? "未知"}。',
+          ],
+        );
+      }
+
+      final alternate = baseline.address(_otherAddress);
+      final origin = baseline.address(_responseOrigin);
+      final usableAlternate =
+          alternate != null &&
+          alternate.address.type == target.address.type &&
+          alternate.address != target.address &&
+          alternate.port != target.port &&
+          alternate.port != 0;
+      if (!usableAlternate) {
+        warnings.add('服务端未提供可用的 OTHER-ADDRESS，无法完整探测映射和过滤行为。');
+      }
+      if (origin != null && origin != baseline.source) {
+        warnings.add('RESPONSE-ORIGIN 与 UDP 报文源端点不一致。');
+      }
+
+      final local = await _localEndpoint(target, mapped, boundEndpoint);
+      final filtering = usableAlternate
+          ? await _optional(
+              '过滤行为',
+              () => _filtering(primary, target, alternate),
+              (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown),
+            )
+          : (
+              NatFilteringBehavior.unsupported,
+              NatCapabilitySupport.unsupported,
+            );
+      final mapping = usableAlternate
+          ? await _optional(
+              '映射行为',
+              () => _mapping(primary, target, alternate, mapped),
+              NatMappingBehavior.undetermined,
+            )
+          : NatMappingBehavior.unsupported;
+
+      final secondary = await _optional('辅助 UDP 端口', () => _bind(), null);
+      try {
+        final lifetime = secondary == null
+            ? (null, NatCapabilitySupport.unknown)
+            : await _optional(
+                '映射存活时间',
+                () => _bindingLifetime(
+                  primary,
+                  secondary,
+                  target,
+                  measure: local.natted != false,
+                ),
+                (null, NatCapabilitySupport.unknown),
+              );
+        final hairpin = switch (local.natted) {
+          true when secondary != null => await _hairpin(
+            primary,
+            secondary,
+            mapped,
+          ),
+          false => NatProbeStatus.unsupported,
+          _ => NatProbeStatus.undetermined,
+        };
+        final fragment = await _optional(
+          '分片',
+          () => _fragment(primary, target),
+          (NatProbeStatus.undetermined, NatCapabilitySupport.unknown),
+        );
+        final plain = baseline.address(_mappedAddress);
+        final xor = baseline.address(_xorMappedAddress);
+
+        log('探测结束，映射 ${mapping.name}，过滤 ${filtering.$1.name}。');
+        return NatBehaviorReport(
+          reachability: NatReachability.reachable,
+          serverEndpoint: _endpointLabel(baseline.source),
+          localAddress: _endpointLabel(local.endpoint),
+          mappedAddress: _endpointLabel(mapped),
+          isNatted: local.natted,
+          mappingBehavior: mapping,
+          filteringBehavior: filtering.$1,
+          bindingLifetimeEstimate: lifetime.$1,
+          hairpinning: hairpin,
+          fragmentHandling: fragment.$1,
+          algDetected: plain == null || xor == null ? null : plain != xor,
+          serverCapabilities: NatServerCapabilities(
+            otherAddress: alternate == null
+                ? NatCapabilitySupport.unsupported
+                : NatCapabilitySupport.supported,
+            responseOrigin: origin == null
+                ? NatCapabilitySupport.unsupported
+                : NatCapabilitySupport.supported,
+            changeRequest: filtering.$2,
+            responsePort: lifetime.$2,
+            padding: fragment.$2,
+          ),
+          legacyNatType: _legacy(local.natted, mapping, filtering.$1),
+          warnings: List.unmodifiable(warnings),
+        );
+      } finally {
+        await secondary?.close();
+      }
+    } finally {
+      await primary.close();
+    }
+  }
+
+  Future<({StunEndpoint endpoint, bool? natted})> _localEndpoint(
+    StunEndpoint target,
+    StunEndpoint mapped,
+    StunEndpoint bound,
+  ) async {
+    if (target.address.isLoopback &&
+        (bindAddress == InternetAddress.anyIPv4 ||
+            bindAddress == InternetAddress.anyIPv6)) {
+      final endpoint = (address: target.address, port: bound.port);
+      return (endpoint: endpoint, natted: endpoint != mapped);
+    }
+    if (bindAddress != InternetAddress.anyIPv4 &&
+        bindAddress != InternetAddress.anyIPv6) {
+      return (endpoint: bound, natted: bound != mapped);
+    }
+
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: target.address.type,
+        includeLinkLocal: target.address.isLinkLocal,
+      );
+      final addresses = interfaces
+          .expand((interface) => interface.addresses)
+          .toSet();
+      if (addresses.contains(mapped.address)) {
+        return (
+          endpoint: (address: mapped.address, port: bound.port),
+          natted: bound.port != mapped.port,
+        );
+      }
+      if (addresses.length == 1) {
+        return (
+          endpoint: (address: addresses.single, port: bound.port),
+          natted: true,
+        );
+      }
+      warnings.add('UDP 使用通配地址绑定，无法确定实际出口网卡。');
+      return (
+        endpoint: bound,
+        natted: bound.port != mapped.port || addresses.isNotEmpty ? true : null,
+      );
+    } on SocketException {
+      warnings.add('无法枚举本地接口，使用 UDP 绑定地址。');
+      return (endpoint: bound, natted: bound.port != mapped.port ? true : null);
+    }
+  }
+
+  Future<NatMappingBehavior> _mapping(
+    _UdpChannel channel,
+    StunEndpoint primary,
+    StunEndpoint alternate,
+    StunEndpoint mapped,
+  ) async {
+    final otherIp = (address: alternate.address, port: primary.port);
+    final test2 = (await _exchange(channel, otherIp))?.reply;
+    final mapped2 = test2?.mapped;
+    if (test2?.success != true || mapped2 == null) {
+      return NatMappingBehavior.undetermined;
+    }
+    if (mapped2 == mapped) return NatMappingBehavior.endpointIndependent;
+    final test3 = (await _exchange(channel, alternate))?.reply;
+    final mapped3 = test3?.mapped;
+    if (test3?.success != true || mapped3 == null) {
+      return NatMappingBehavior.undetermined;
+    }
+    return mapped3 == mapped2
+        ? NatMappingBehavior.addressDependent
+        : NatMappingBehavior.addressAndPortDependent;
+  }
+
+  Future<(NatFilteringBehavior, NatCapabilitySupport)> _filtering(
+    _UdpChannel channel,
+    StunEndpoint primary,
+    StunEndpoint alternate,
+  ) async {
+    final changedPort = (address: primary.address, port: alternate.port);
+    final both = (await _exchange(
+      channel,
+      primary,
+      attributes: {_changeRequest: _unsignedAttribute(0x06)},
+      alternateSource: alternate,
+    ))?.reply;
+    if (both?.source == alternate && both?.success == true) {
+      return (
+        NatFilteringBehavior.endpointIndependent,
+        NatCapabilitySupport.supported,
+      );
+    }
+    if (both?.rejects(_changeRequest) == true || both?.success == true) {
+      return (
+        NatFilteringBehavior.unsupported,
+        NatCapabilitySupport.unsupported,
+      );
+    }
+    final port = (await _exchange(
+      channel,
+      primary,
+      attributes: {_changeRequest: _unsignedAttribute(0x02)},
+      alternateSource: changedPort,
+    ))?.reply;
+    if (port?.source == changedPort && port?.success == true) {
+      return (
+        NatFilteringBehavior.addressDependent,
+        NatCapabilitySupport.supported,
+      );
+    }
+    if (port?.rejects(_changeRequest) == true || port?.success == true) {
+      return (
+        NatFilteringBehavior.unsupported,
+        NatCapabilitySupport.unsupported,
+      );
+    }
+    if (both != null || port != null) {
+      return (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown);
+    }
+    final control = (await _exchange(channel, primary))?.reply;
+    if (control?.success != true) {
+      return (NatFilteringBehavior.undetermined, NatCapabilitySupport.unknown);
+    }
+    return (
+      NatFilteringBehavior.addressAndPortDependent,
+      NatCapabilitySupport.unknown,
+    );
+  }
+
+  Future<(Duration?, NatCapabilitySupport)> _bindingLifetime(
+    _UdpChannel primary,
+    _UdpChannel control,
+    StunEndpoint target, {
+    required bool measure,
+  }) async {
+    Future<({bool? alive, NatCapabilitySupport support})> sample(
+      Duration idle,
+    ) async {
+      final refreshed = (await _exchange(
+        primary,
+        target,
+        reserveNext: true,
+      ))?.reply;
+      final mapped = refreshed?.mapped;
+      if (refreshed?.success != true || mapped == null) {
+        return (alive: null, support: NatCapabilitySupport.unknown);
+      }
+      if (idle > Duration.zero) await Future<void>.delayed(idle);
+      final result = await _exchange(
+        control,
+        target,
+        attributes: {
+          _responsePort: _unsignedAttribute(mapped.port, port: true),
+        },
+        receiver: primary,
+      );
+      if (result?.reply.rejects(_responsePort) == true ||
+          (result?.reply.success == true &&
+              !result!.redirected &&
+              mapped.port != control.port)) {
+        return (alive: null, support: NatCapabilitySupport.unsupported);
+      }
+      if (result != null && !result.reply.success) {
+        return (alive: null, support: NatCapabilitySupport.unknown);
+      }
+      final alive = result?.redirected ?? false;
+      return (
+        alive: alive,
+        support: alive
+            ? NatCapabilitySupport.supported
+            : NatCapabilitySupport.unknown,
+      );
+    }
+
+    final immediate = await sample(Duration.zero);
+    if (!measure) return (null, immediate.support);
+    if (immediate.alive != true) {
+      warnings.add('无法确认 RESPONSE-PORT 重定向，映射存活时间未测得。');
+      return (null, immediate.support);
+    }
+
+    var low = Duration.zero;
+    var high = settings.maxBindingLifetimeProbe;
+    var idle = settings.initialBindingLifetimeProbe;
+    while (true) {
+      final result = await sample(idle);
+      log('映射存活探测 ${idle.inMilliseconds} ms：${result.alive}');
+      if (result.alive == null) return (null, NatCapabilitySupport.supported);
+      if (result.alive!) {
+        low = idle;
+        if (low == settings.maxBindingLifetimeProbe) {
+          warnings.add('映射在探测上限 ${low.inMilliseconds} ms 时仍有效，结果为下限。');
+          break;
+        }
+        if (idle == settings.initialBindingLifetimeProbe &&
+            high == settings.maxBindingLifetimeProbe) {
+          idle = high;
+          continue;
+        }
+      } else {
+        high = idle;
+      }
+      if (high - low <= settings.bindingLifetimePrecision) break;
+      idle = low + (high - low) ~/ 2;
+    }
+
+    if (low == Duration.zero) {
+      warnings.add('映射存活时间低于当前探测精度。');
+      return (null, NatCapabilitySupport.supported);
+    }
+    return (low, NatCapabilitySupport.supported);
+  }
+
+  Future<NatProbeStatus> _hairpin(
+    _UdpChannel primary,
+    _UdpChannel sender,
+    StunEndpoint mapped,
+  ) async {
+    final request = _packet(const {});
+    final received = Completer<void>();
+    primary.receive = (datagram) {
+      if (!received.isCompleted &&
+          request.matches(datagram.data) &&
+          ByteData.sublistView(datagram.data).getUint16(0) == _bindingRequest) {
+        received.complete();
+      }
+    };
+    try {
+      sender.send(request.bytes, mapped);
+      await received.future.timeout(settings.requestTimeout);
+      log('收到回环 Binding 请求。');
+      return NatProbeStatus.yes;
+    } on TimeoutException {
+      return NatProbeStatus.no;
+    } on SocketException {
+      return NatProbeStatus.undetermined;
+    } finally {
+      primary.receive = null;
+    }
+  }
+
+  Future<(NatProbeStatus, NatCapabilitySupport)> _fragment(
+    _UdpChannel channel,
+    StunEndpoint target,
+  ) async {
+    if (settings.fragmentPaddingBytes == 0) {
+      return (NatProbeStatus.undetermined, NatCapabilitySupport.unknown);
+    }
+    final reply = (await _exchange(
+      channel,
+      target,
+      attributes: {_padding: Uint8List(settings.fragmentPaddingBytes)},
+    ))?.reply;
+    if (reply?.rejects(_padding) == true) {
+      return (NatProbeStatus.unsupported, NatCapabilitySupport.unsupported);
+    }
+    if (reply?.success == true) {
+      warnings.add('带 PADDING 的 UDP 请求成功，实际是否发生 IP 分片取决于路径 MTU。');
+      return (
+        NatProbeStatus.yes,
+        reply!.has(_padding)
+            ? NatCapabilitySupport.supported
+            : NatCapabilitySupport.unknown,
+      );
+    }
+    if (reply == null) {
+      final control = (await _exchange(channel, target))?.reply;
+      if (control?.success == true) {
+        return (NatProbeStatus.no, NatCapabilitySupport.unknown);
+      }
+    }
+    return (NatProbeStatus.undetermined, NatCapabilitySupport.unknown);
+  }
+
+  NatLegacyType _legacy(
+    bool? natted,
+    NatMappingBehavior mapping,
+    NatFilteringBehavior filtering,
+  ) {
+    if (natted == false) {
+      return switch (filtering) {
+        NatFilteringBehavior.endpointIndependent => NatLegacyType.openInternet,
+        NatFilteringBehavior.addressDependent ||
+        NatFilteringBehavior.addressAndPortDependent =>
+          NatLegacyType.symmetricUdpFirewall,
+        _ => NatLegacyType.unknown,
+      };
+    }
+    if (natted != true) return NatLegacyType.unknown;
+    if (mapping == NatMappingBehavior.addressDependent ||
+        mapping == NatMappingBehavior.addressAndPortDependent) {
+      return NatLegacyType.symmetric;
+    }
+    if (mapping != NatMappingBehavior.endpointIndependent) {
+      return NatLegacyType.unknown;
+    }
+    return switch (filtering) {
+      NatFilteringBehavior.endpointIndependent => NatLegacyType.fullCone,
+      NatFilteringBehavior.addressDependent => NatLegacyType.restrictedCone,
+      NatFilteringBehavior.addressAndPortDependent =>
+        NatLegacyType.portRestrictedCone,
+      _ => NatLegacyType.unknown,
+    };
+  }
+}

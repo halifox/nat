@@ -1,1 +1,0 @@
-enum StunBackoffStrategy { linear, exponential }
