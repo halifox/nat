@@ -1,0 +1,15 @@
+# Copy to /etc/purenatcheck/stun.conf and replace both documentation addresses.
+# Both addresses must be bound to this host and publicly reachable.
+stun-only
+no-cli
+fingerprint
+rfc5780
+listening-ip=203.0.113.10
+listening-ip=203.0.113.11
+listening-port=3478
+alt-listening-port=3479
+tls-listening-port=5349
+alt-tls-listening-port=5350
+cert=/etc/purenatcheck/stun-fullchain.pem
+pkey=/etc/purenatcheck/stun-privkey.pem
+log-file=stdout

@@ -1,0 +1,35 @@
+# Copy to /etc/purenatcheck/turn.conf on a separate host or listening address.
+# Keep the secret readable only by the TURN process and its operators.
+realm=turn.example.net
+server-name=turn.example.net
+use-auth-secret
+static-auth-secret=REPLACE_WITH_NAT_TURN_SHARED_SECRET
+fingerprint
+no-cli
+listening-ip=203.0.113.20
+relay-ip=203.0.113.20
+listening-port=3478
+tls-listening-port=5349
+min-port=49160
+max-port=49259
+user-quota=6
+total-quota=80
+max-bps=1000000
+cert=/etc/purenatcheck/turn-fullchain.pem
+pkey=/etc/purenatcheck/turn-privkey.pem
+
+# Only public diagnostic peers are exposed by this example.
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=224.0.0.0-255.255.255.255
+denied-peer-ip=::-::1
+denied-peer-ip=::ffff:0:0-::ffff:ffff:ffff
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+no-multicast-peers
+log-file=stdout

@@ -1,0 +1,17 @@
+[Unit]
+Description=PureNATCheck signaling and verified echo probes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/purenatcheck/service.env
+ExecStart=/usr/local/bin/purenatcheck-service -http 127.0.0.1:8080 -trust-local-proxy -probe-host probe.example.net -udp :34790 -tcp :34790
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
