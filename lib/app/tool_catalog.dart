@@ -44,3 +44,14 @@ const legacyTurn = (
   path: '/tools/turn/loopback',
   icon: Icons.sync_alt,
 );
+
+const inbound = (
+  title: '双端入站测试',
+  path: '/sessions/inbound',
+  icon: Icons.call_received_outlined,
+);
+const echo = (
+  title: '受控回包探测',
+  path: '/sessions/echo',
+  icon: Icons.compare_arrows,
+);

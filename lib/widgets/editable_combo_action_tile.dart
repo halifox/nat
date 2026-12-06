@@ -3,6 +3,8 @@ import 'package:material_3_expressive/material_3_expressive.dart'
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/adapter_list_tile.dart';
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 
 class EditableComboActionTile extends HookWidget {
   const EditableComboActionTile({
@@ -49,12 +51,24 @@ class EditableComboActionTile extends HookWidget {
           controller: controller,
           onChanged: onChanged,
           decoration: InputDecoration(
-            suffixIcon: PopupMenuButton<String>(
-              tooltip: '选择 STUN 节点',
-              onSelected: onChanged,
-              itemBuilder: (context) => [
-                for (final entry in options)
-                  PopupMenuItem(value: entry, child: Text(entry)),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: '选择常用 STUN 节点',
+                  onSelected: onChanged,
+                  enabled: onPressed != null,
+                  itemBuilder: (context) => [
+                    for (final entry in options)
+                      PopupMenuItem(value: entry, child: Text(entry)),
+                  ],
+                ),
+                ServerPicker(
+                  kinds: const {NodeKind.behavior, NodeKind.stun},
+                  controller: controller,
+                  onSelected: onChanged,
+                  enabled: onPressed != null,
+                ),
               ],
             ),
           ),

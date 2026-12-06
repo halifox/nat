@@ -46,13 +46,13 @@ class _NatTesterAppState extends State<NatTesterApp> {
     super.dispose();
   }
 
-  static const _seed = Color(0xff5545a5);
+  static const _seed = Color(0xff006757);
 
   ThemeData _theme(Brightness brightness, Color seed) {
     final colors = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.expressive,
+      dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
     );
     final base = ThemeData(colorScheme: colors);
     return base.copyWith(
@@ -60,7 +60,7 @@ class _NatTesterAppState extends State<NatTesterApp> {
       appBarTheme: AppBarTheme(
         backgroundColor: colors.surface,
         centerTitle: false,
-        titleTextStyle: base.textTheme.headlineSmall?.copyWith(
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
           color: colors.onSurface,
         ),
@@ -68,25 +68,25 @@ class _NatTesterAppState extends State<NatTesterApp> {
       cardTheme: CardThemeData(
         elevation: 0,
         color: colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surfaceContainer,
-        indicatorColor: colors.secondaryContainer,
+        indicatorColor: colors.primaryContainer,
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: colors.surfaceContainerLow,
-        indicatorColor: colors.secondaryContainer,
+        indicatorColor: colors.primaryContainer,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surfaceContainerHighest,
+        fillColor: colors.surfaceContainerLow,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colors.primary, width: 2),
         ),
       ),

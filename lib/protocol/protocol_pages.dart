@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:nat_tester/widgets/workspace_panes.dart';
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
@@ -258,6 +258,12 @@ class StunToolsPage extends HookWidget {
     return WorkspacePanes(
       emptySupporting: '运行后在此查看结果与证据。',
       primary: [
+        WorkspaceHeader(
+          capabilities ? '检查 STUN 节点能力' : '观察 STUN 响应',
+          description: capabilities
+              ? '核对节点能否提供 NAT 行为发现需要的属性与备用端点。'
+              : '发送 Binding 请求，核对响应来源与映射。',
+        ),
         DiagnosticPanel(
           title: capabilities ? 'STUN 节点能力' : 'STUN Binding 查询',
           children: [
@@ -374,8 +380,7 @@ class StunToolsPage extends HookWidget {
           ),
       ],
       supporting: [
-        if (busy.value)
-          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+        if (busy.value) const WorkspaceProgress(label: '正在处理'),
         if (results.value.isNotEmpty)
           DiagnosticPanel(
             title: '结果',
@@ -526,6 +531,11 @@ class ProtocolToolsPage extends HookWidget {
     return WorkspacePanes(
       emptySupporting: '运行后在此查看结果与证据。',
       primary: [
+        WorkspaceHeader(switch (tool) {
+          ProtocolTool.inspect => '解码 STUN／TURN 报文',
+          ProtocolTool.request => '构造 STUN 请求',
+          ProtocolTool.selfTest => '本机协议自检',
+        }),
         if (tool == ProtocolTool.inspect)
           DiagnosticPanel(
             title: '离线报文解析',
@@ -560,7 +570,14 @@ class ProtocolToolsPage extends HookWidget {
               TextField(
                 controller: uri,
                 enabled: !busy.value,
-                decoration: const InputDecoration(labelText: 'STUN 服务器'),
+                decoration: InputDecoration(
+                  labelText: 'STUN 服务器',
+                  suffixIcon: ServerPicker(
+                    controller: uri,
+                    kinds: const {NodeKind.stun, NodeKind.behavior},
+                    enabled: !busy.value,
+                  ),
+                ),
               ),
               _TransportField(
                 value: transport.value,
@@ -657,8 +674,7 @@ class ProtocolToolsPage extends HookWidget {
           ),
       ],
       supporting: [
-        if (busy.value)
-          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+        if (busy.value) const WorkspaceProgress(label: '正在处理'),
         if (request.value case final packet?)
           _Evidence(title: '请求报文 Hex', contents: hexBytes(packet)),
         if (result.value case final evidence?)

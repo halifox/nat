@@ -73,7 +73,7 @@ void main() {
       find.byType(TextField).first,
       'turn:local.example:3478',
     );
-    await tester.tap(find.widgetWithText(NavigationDestination, '概览'));
+    await tester.tap(find.widgetWithText(NavigationDestination, '诊断'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(NavigationDestination, '工具'));
     await tester.pumpAndSettle();

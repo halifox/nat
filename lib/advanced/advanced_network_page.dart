@@ -1,9 +1,9 @@
+import 'package:nat_tester/widgets/workspace_header.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
@@ -89,8 +89,20 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
     return WorkspacePanes(
       emptySupporting: '运行后在此查看结果与证据。',
       primary: [
+        WorkspaceHeader(
+          _mode.label,
+          description: switch (_mode) {
+            AdvancedNetworkMode.interfaces => '查看本机接口的地址和类型。',
+            AdvancedNetworkMode.dualStack => '分别观察双栈、DNS64 合成和 NAT64 可达性。',
+            AdvancedNetworkMode.topology => '比较不同观测点的端口和地址。',
+            AdvancedNetworkMode.portAllocation => '观察多次请求分配的外部端口。',
+            AdvancedNetworkMode.lifetime => '在一段空闲时间后检查映射是否仍有效。',
+            AdvancedNetworkMode.hairpin => '使用公网映射地址尝试返回本机。',
+            AdvancedNetworkMode.gatewayMapping => '检查网关协议或申请可释放的短时映射。',
+          },
+        ),
         DiagnosticPanel(
-          title: _mode.label,
+          title: '测试配置',
           children: [
             ..._controls(),
             Wrap(
@@ -120,8 +132,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                   ),
               ],
             ),
-            if (_running)
-              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+            if (_running) const WorkspaceProgress(label: '正在处理'),
             if (_error case final error?) DiagnosticError(error),
           ],
         ),

@@ -1,5 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/server_catalog.dart';
@@ -10,11 +9,13 @@ class ServerPicker extends StatelessWidget {
     required this.kinds,
     required this.controller,
     this.enabled = true,
+    this.onSelected,
   });
 
   final Set<NodeKind> kinds;
   final TextEditingController controller;
   final bool enabled;
+  final ValueChanged<String>? onSelected;
 
   Future<void> _select(BuildContext context) async {
     final loading = const ServerCatalog().load();
@@ -29,9 +30,7 @@ class ServerPicker extends StatelessWidget {
             builder: (context, snapshot) {
               if (snapshot.hasError) return const Text('无法读取服务器目录。');
               if (!snapshot.hasData) {
-                return const M3EProgressIndicator.linearWavy(
-                  semanticsLabel: '正在处理',
-                );
+                return const WorkspaceProgress(label: '正在处理');
               }
               final nodes =
                   snapshot.data!
@@ -77,7 +76,12 @@ class ServerPicker extends StatelessWidget {
       ),
     );
     if (picked != null && context.mounted && enabled) {
-      controller.text = picked.address;
+      final onSelected = this.onSelected;
+      if (onSelected == null) {
+        controller.text = picked.address;
+      } else {
+        onSelected(picked.address);
+      }
     }
   }
 

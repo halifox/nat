@@ -1,9 +1,11 @@
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -143,6 +145,12 @@ class SamplingPage extends HookWidget {
     return WorkspacePanes(
       emptySupporting: '运行后在此查看结果与证据。',
       primary: [
+        WorkspaceHeader(
+          padding ? 'UDP 大包测试' : '比较节点与稳定性',
+          description: padding
+              ? '观察不同长度的 UDP 报文能否往返。'
+              : '对多个节点采样，比较 RTT、超时和映射变化。',
+        ),
         DiagnosticPanel(
           title: padding ? '报文大小阶梯' : '采样配置',
           children: [
@@ -152,6 +160,22 @@ class SamplingPage extends HookWidget {
               maxLines: padding ? 1 : 3,
               decoration: InputDecoration(
                 labelText: padding ? 'STUN 服务地址' : 'STUN 服务地址，每行一个',
+                suffixIcon: ServerPicker(
+                  kinds: const {NodeKind.stun, NodeKind.behavior},
+                  controller: targets,
+                  enabled: !running.value,
+                  onSelected: (address) {
+                    final lines = targets.text.trim().split('\n');
+                    if (padding) {
+                      targets.text = address;
+                    } else if (!lines.contains(address)) {
+                      targets.text = [
+                        ...lines.where((line) => line.isNotEmpty),
+                        address,
+                      ].join('\n');
+                    }
+                  },
+                ),
               ),
             ),
             if (padding)
@@ -203,8 +227,7 @@ class SamplingPage extends HookWidget {
                   : (value) => family.value = value!,
             ),
             if (failure.value != null) DiagnosticError(failure.value!),
-            if (running.value)
-              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+            if (running.value) const WorkspaceProgress(label: '正在处理'),
             Wrap(
               spacing: 10,
               runSpacing: 8,

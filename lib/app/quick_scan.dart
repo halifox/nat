@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,8 @@ class QuickScan extends ChangeNotifier {
   final _steps = <String>[];
   Map<String, String> get values => Map.unmodifiable(_values);
   List<String> get steps => List.unmodifiable(_steps);
+  var plannedSteps = const <String>[];
+  int stepIndex = -1;
   bool active = false;
   bool cancelled = false;
   bool saved = false;
@@ -38,10 +41,24 @@ class QuickScan extends ChangeNotifier {
     error = null;
     _values.clear();
     _steps.clear();
+    stepIndex = -1;
+    final families = [
+      if (familyChoice != QuickFamily.ipv6)
+        ('IPv4', InternetAddressType.IPv4, StunFamily.ipv4),
+      if (familyChoice != QuickFamily.ipv4)
+        ('IPv6', InternetAddressType.IPv6, StunFamily.ipv6),
+    ];
+    plannedSteps = List.unmodifiable([
+      for (final (name, _, _) in families) ...[
+        '$name · 查询基础映射',
+        if (behaviorServer.isNotEmpty) '$name · 验证 NAT 映射和过滤',
+      ],
+    ]);
     final time = DateTime.now();
     final network = label.isEmpty ? '未命名网络' : label;
     DiagnosticRecord makeRecord() => DiagnosticRecord('一键检测', network, time, {
       ..._values,
+      '地址族': familyChoice.label,
       '服务器': server,
       '行为节点': behaviorServer,
       '执行记录': steps,
@@ -53,12 +70,7 @@ class QuickScan extends ChangeNotifier {
       final before = await _interfaces();
       _values['本地地址'] = before.join('、');
       var incomplete = false;
-      for (final (name, family, stunFamily) in [
-        if (familyChoice != QuickFamily.ipv6)
-          ('IPv4', InternetAddressType.IPv4, StunFamily.ipv4),
-        if (familyChoice != QuickFamily.ipv4)
-          ('IPv6', InternetAddressType.IPv6, StunFamily.ipv6),
-      ]) {
+      for (final (name, family, stunFamily) in families) {
         if (cancelled) {
           _values['$name 分类状态'] = '未执行';
           continue;
@@ -88,6 +100,9 @@ class QuickScan extends ChangeNotifier {
             });
           }
         } catch (failure) {
+          if (failure is TimeoutException) {
+            _values['$name 基础查询状态'] = '超时';
+          }
           _steps.add('$name 基础查询：$failure');
         }
         if (binding == null) {
@@ -98,7 +113,8 @@ class QuickScan extends ChangeNotifier {
         }
 
         if (cancelled || behaviorServer.isEmpty) {
-          if (cancelled) _values['$name 分类状态'] = '未执行';
+          _values['$name 分类状态'] = '未执行';
+          incomplete = true;
           continue;
         }
         _log('$name · 验证 NAT 映射和过滤');
@@ -122,7 +138,9 @@ class QuickScan extends ChangeNotifier {
           }
           final classification = switch (report.legacyNatType) {
             NatLegacyType.unknown
-                when report.mappingBehavior == NatMappingBehavior.unsupported =>
+                when report.mappingBehavior == NatMappingBehavior.unsupported ||
+                    report.filteringBehavior ==
+                        NatFilteringBehavior.unsupported =>
               '节点不支持',
             NatLegacyType.unknown => '无充分证据',
             _ => '已分类',
@@ -166,6 +184,7 @@ class QuickScan extends ChangeNotifier {
   }
 
   void _log(String step) {
+    stepIndex++;
     _steps.add(step);
     notifyListeners();
   }

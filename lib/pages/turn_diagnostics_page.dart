@@ -1,5 +1,5 @@
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
@@ -109,10 +109,10 @@ class TurnDiagnosticsPage extends HookWidget {
     return WorkspacePanes(
       emptySupporting: '运行后在此查看结果与证据。',
       primary: [
+        WorkspaceHeader(title, description: '使用两个独立的 TURN 分配，验证实际中继数据。'),
         DiagnosticPanel(
-          title: title,
+          title: '中继测试配置',
           children: [
-            const Text('使用两个独立的 TURN 分配，通过所选中继方式双向核对测试数据。'),
             if (matrix) const Text('输入主机名可使用各传输的默认端口。输入主机名及端口可在同一端口比较传输。'),
             TextField(
               controller: server,
@@ -196,8 +196,7 @@ class TurnDiagnosticsPage extends HookWidget {
                 ),
               ],
             ),
-            if (busy.value)
-              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+            if (busy.value) const WorkspaceProgress(label: '正在处理'),
             if (status.value case final message?) Text(message),
             Wrap(
               spacing: 8,

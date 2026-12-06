@@ -9,6 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:nat_tester/reports/diagnostic_summary.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
+import 'package:nat_tester/reports/copy_report_summary.dart';
+import 'package:nat_tester/reports/diagnostic_findings.dart';
+import 'package:nat_tester/reports/report_findings.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
 import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
@@ -46,57 +50,122 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
           ],
         );
       }
-      return WorkspacePanes(
-        primary: [
-          DiagnosticPanel(
-            title: record.title,
-            prominent: true,
-            children: [
-              Text('${record.network} · ${record.time.toLocal()}'),
-              SelectableOutput(diagnosticSummary(record)),
-              M3EButton.filled(
-                onPressed: () => _copy(diagnosticSummary(record)),
-                icon: const Icon(Icons.copy),
-                label: const Text('复制去地址摘要'),
-              ),
-            ],
+      final compact = MediaQuery.sizeOf(context).width < 780;
+      final hasFindings = diagnosticFamilies(record.values).isNotEmpty;
+      final summary = diagnosticSummary(record);
+      final action = M3EButton.filled(
+        onPressed: () => copyReportSummary(context, record),
+        icon: const Icon(Icons.copy),
+        label: const Text('复制去地址摘要'),
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: WorkspacePanes(
+              primary: [
+                WorkspaceHeader(
+                  hasFindings ? runHeadline(record) : record.title,
+                  description:
+                      '${record.network} · ${_formatTime(context, record.time)}',
+                ),
+                if (hasFindings) ReportFindings(record),
+                WorkspaceSection(
+                  '工单摘要',
+                  children: [
+                    if (hasFindings)
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('预览去地址文本'),
+                        children: [SelectableOutput(summary)],
+                      )
+                    else
+                      SelectableOutput(summary),
+                    if (!compact)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: action,
+                      ),
+                  ],
+                ),
+              ],
+              supporting: [
+                WorkspaceSection(
+                  '证据与导出',
+                  children: [
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      title: const Text('完整诊断证据'),
+                      children: [
+                        SelectableOutput(
+                          const JsonEncoder.withIndent(
+                            '  ',
+                          ).convert(record.values),
+                          style: const TextStyle(fontFamily: 'monospace'),
+                        ),
+                      ],
+                    ),
+                    if (record.values['PCAP 文件'] case final String path)
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('PCAP 文件'),
+                        children: [
+                          SelectableOutput(path),
+                          TextButton.icon(
+                            onPressed: () => _copy(path),
+                            icon: const Icon(Icons.copy),
+                            label: const Text('复制文件位置'),
+                          ),
+                        ],
+                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => _copy(_history.encode([record])),
+                          child: const Text('复制 JSON'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _exportJson(record),
+                          child: const Text('导出 JSON'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _copy(_csv(record)),
+                          child: const Text('复制 CSV'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _saveCsv(record),
+                          child: const Text('导出 CSV'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
-        supporting: [
-          DiagnosticPanel(
-            title: '证据与导出',
-            children: [
-              ExpansionTile(
-                title: const Text('完整诊断证据'),
-                children: [
-                  SelectableOutput(
-                    const JsonEncoder.withIndent('  ').convert(record.values),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => _copy(_history.encode([record])),
-                    child: const Text('复制 JSON'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => _copy(_csv(record)),
-                    child: const Text('复制 CSV'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => _saveCsv(record),
-                    child: const Text('导出 CSV'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          if (compact) WorkspaceActions(children: [action]),
         ],
       );
     },
   );
+
+  Future<void> _exportJson(DiagnosticRecord record) async {
+    try {
+      if (Platform.isAndroid) {
+        final saved = await DiagnosticHistory.exportToAndroidDocuments(
+          _history.encode([record]),
+        );
+        if (saved && mounted) _toast('已导出 JSON');
+      } else {
+        final file = await _history.export([record]);
+        if (mounted) _toast('已导出至 ${file.path}');
+      }
+    } catch (error) {
+      if (mounted) _toast('导出失败：$error');
+    }
+  }
 
   Future<void> _copy(String data) async {
     await Clipboard.setData(ClipboardData(text: data));
@@ -150,6 +219,12 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 }
 
+String _formatTime(BuildContext context, DateTime value) {
+  final local = value.toLocal();
+  final date = MaterialLocalizations.of(context).formatMediumDate(local);
+  return '$date · ${TimeOfDay.fromDateTime(local).format(context)}';
+}
+
 class ReportImportPage extends StatefulWidget {
   const ReportImportPage({super.key});
 
@@ -183,10 +258,19 @@ class _ReportImportPageState extends State<ReportImportPage> {
   @override
   Widget build(BuildContext context) => DiagnosticLayout(
     children: [
-      DiagnosticPanel(
-        title: '导入报告 JSON',
+      const WorkspaceHeader(
+        '导入既有诊断',
+        description: '粘贴 NAT Toolbox 导出的 JSON 内容。',
+      ),
+      WorkspaceSection(
+        '报告内容',
         children: [
-          TextField(controller: _source, minLines: 5, maxLines: 15),
+          TextField(
+            controller: _source,
+            minLines: 5,
+            maxLines: 15,
+            decoration: const InputDecoration(labelText: '报告 JSON'),
+          ),
           M3EButton.filled(
             onPressed: _busy ? null : _import,
             child: const Text('导入报告'),

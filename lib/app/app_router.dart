@@ -8,6 +8,7 @@ import 'package:nat_tester/app/catalog_page.dart';
 import 'package:nat_tester/app/quick_scan_page.dart';
 import 'package:nat_tester/app/server_catalog_page.dart';
 import 'package:nat_tester/app/settings_page.dart';
+import 'package:nat_tester/app/session_hub.dart';
 import 'package:nat_tester/app/tool_catalog.dart';
 import 'package:nat_tester/pages/history_page.dart';
 import 'package:nat_tester/pages/nat_diagnostics_page.dart';
@@ -37,7 +38,7 @@ _ToolPage _natTool(String name, AdvancedNetworkMode mode) => _topic(
 );
 
 final _toolGroups = <String, List<_ToolPage>>{
-  '查询 STUN 节点': [
+  '观察 UDP 与公网映射': [
     _topic('STUN 查询', 'stun', Icons.public, const StunToolsPage()),
     _topic(
       'STUN 节点能力',
@@ -46,19 +47,19 @@ final _toolGroups = <String, List<_ToolPage>>{
       const StunToolsPage(capabilities: true),
     ),
   ],
-  '检查本机网络': [
+  '检查地址族与本机网络': [
     _topic(
-      'IPv4／IPv6 双栈',
+      'IPv4／IPv6 与 DNS64／NAT64',
       'paths/dual-stack',
       Icons.alt_route,
       const AdvancedNetworkPage(mode: AdvancedNetworkMode.dualStack),
     ),
   ],
-  '采样与大包': [
+  '比较节点和报文大小': [
     _tool(sampling, const SamplingPage()),
     _tool(udpSize, const SamplingPage(padding: true)),
   ],
-  'NAT 检测': [
+  '分析 NAT 与网关': [
     _tool(nat, const NatDiagnosticsPage()),
     _natTool('topology', AdvancedNetworkMode.topology),
     _natTool('port-allocation', AdvancedNetworkMode.portAllocation),
@@ -66,7 +67,7 @@ final _toolGroups = <String, List<_ToolPage>>{
     _natTool('hairpin', AdvancedNetworkMode.hairpin),
     _natTool('port-mapping', AdvancedNetworkMode.gatewayMapping),
   ],
-  'TURN 中继': [
+  '验证 TURN 中继': [
     _tool(turn, const TurnDiagnosticsPage()),
     _topic(
       'TURN 传输矩阵',
@@ -82,7 +83,7 @@ final _toolGroups = <String, List<_ToolPage>>{
     ),
     _tool(legacyTurn, const TurnPage()),
   ],
-  '开发者工具': [
+  '构造或检查协议报文': [
     _topic(
       '报文解析',
       'protocol/inspect',
@@ -111,17 +112,6 @@ const _join = (
   path: '/sessions/join',
   icon: Icons.qr_code_scanner,
 );
-const _inbound = (
-  title: '双端入站测试',
-  path: '/sessions/inbound',
-  icon: Icons.call_received_outlined,
-);
-const _echo = (
-  title: '受控回包探测',
-  path: '/sessions/echo',
-  icon: Icons.compare_arrows,
-);
-
 const _oldPaths = {
   '/nat': '/tools/nat',
   '/nodes': '/tools/sampling',
@@ -189,7 +179,7 @@ GoRouter createAppRouter() => GoRouter(
                   for (final group in _toolGroups.entries)
                     group.key: [
                       ...group.value.map((item) => item.link),
-                      if (group.key == '检查本机网络') _network,
+                      if (group.key == '检查地址族与本机网络') _network,
                     ],
                 },
               ),
@@ -198,7 +188,7 @@ GoRouter createAppRouter() => GoRouter(
                   'protocol',
                   CatalogPage(
                     groups: {
-                      '协议工具': _toolGroups['开发者工具']!
+                      '协议工具': _toolGroups['构造或检查协议报文']!
                           .map((item) => item.link)
                           .toList(),
                     },
@@ -218,7 +208,7 @@ GoRouter createAppRouter() => GoRouter(
                     groups: {
                       '本机网络': [
                         _network,
-                        ..._toolGroups['检查本机网络']!.map((item) => item.link),
+                        ..._toolGroups['检查地址族与本机网络']!.map((item) => item.link),
                       ],
                     },
                   ),
@@ -240,12 +230,7 @@ GoRouter createAppRouter() => GoRouter(
           routes: [
             GoRoute(
               path: '/sessions',
-              builder: (_, _) => const CatalogPage(
-                groups: {
-                  'ICE 连接': [_create, _join],
-                  '直连与入站': [direct, _inbound, _echo],
-                },
-              ),
+              builder: (_, _) => const SessionHub(),
               routes: [
                 GoRoute(
                   path: 'new',
@@ -357,15 +342,24 @@ GoRoute _page(String path, Widget page) =>
     GoRoute(path: path, builder: (_, _) => page);
 
 String _title(String path, int branch) {
-  if (path.startsWith('/diagnostics/run/')) return '检测结果';
+  if (path.startsWith('/diagnostics/run/')) return '网络诊断';
+  if (path.startsWith('/reports/')) {
+    return switch (path) {
+      '/reports/import' => '导入报告',
+      '/reports/compare' => '报告对比',
+      _ => '报告详情',
+    };
+  }
+  if (path == '/settings/permissions') return '网络与相机权限';
+  if (path == '/settings/presets') return '诊断预设';
   for (final link in [
     for (final group in _toolGroups.values) ...group.map((item) => item.link),
     _network,
     _create,
     _join,
     direct,
-    _inbound,
-    _echo,
+    inbound,
+    echo,
     servers,
   ]) {
     if (link.path == path) return link.title;

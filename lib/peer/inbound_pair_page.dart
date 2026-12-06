@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 
 import 'controlled_probe.dart';
 import 'inbound_pair.dart';
@@ -303,8 +304,9 @@ class _InboundPairPageState extends State<InboundPairPage> {
       },
       '结果': _joining ? '收到匹配的独立连接回执' : '收到匹配的请求并发送回执',
     };
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      primary: [
+        const WorkspaceHeader('双端入站', description: '选择本机角色，用一次性邀请验证入站。'),
         SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: false, label: Text('监听设备')),
@@ -322,6 +324,9 @@ class _InboundPairPageState extends State<InboundPairPage> {
                 }),
         ),
         if (_joining) _joiningFields() else _listenerFields(),
+      ],
+      emptySupporting: '开始后在此查看等待状态、结果与证据。',
+      supporting: [
         if (_busy && listener != null)
           DiagnosticPanel(
             title: '等待独立入站验证',
@@ -337,8 +342,7 @@ class _InboundPairPageState extends State<InboundPairPage> {
               ),
             ],
           ),
-        if (_busy)
-          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+        if (_busy) const WorkspaceProgress(label: '正在处理'),
         if (_error case final String error) DiagnosticError(error),
         if (result != null)
           DiagnosticPanel(

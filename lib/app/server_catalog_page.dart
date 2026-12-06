@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:flutter/services.dart';
@@ -98,7 +97,7 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
         children: [
           if (snapshot.hasError) DiagnosticError('无法打开服务器目录：${snapshot.error}'),
           if (snapshot.connectionState != ConnectionState.done)
-            const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+            const WorkspaceProgress(label: '正在处理'),
           if (ready)
             DiagnosticPanel(
               title: '服务器目录',

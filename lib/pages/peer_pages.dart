@@ -1,11 +1,14 @@
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
 class DirectPage extends HookWidget {
@@ -57,17 +60,23 @@ class DirectPage extends HookWidget {
       results.value = [];
       try {
         final report = await active.test(peer.text);
-        if (context.mounted) results.value = report;
+        if (context.mounted && activeSession.value == active) {
+          results.value = report;
+        }
       } catch (error) {
-        if (context.mounted) failure.value = error.toString();
+        if (context.mounted && activeSession.value == active) {
+          failure.value = error.toString();
+        }
       } finally {
         if (context.mounted) testing.value = false;
       }
     }
 
     final active = session.value;
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '交换测试码并开始测试后，在此核对双向收发。',
+      primary: [
+        const WorkspaceHeader('手工 UDP 直连'),
         DiagnosticPanel(
           title: '双设备测试',
           children: [
@@ -77,7 +86,14 @@ class DirectPage extends HookWidget {
             TextField(
               controller: server,
               enabled: !busy.value && !testing.value,
-              decoration: const InputDecoration(labelText: '用于获取公网映射的 STUN 服务'),
+              decoration: InputDecoration(
+                labelText: '用于获取公网映射的 STUN 服务',
+                suffixIcon: ServerPicker(
+                  controller: server,
+                  kinds: const {NodeKind.stun, NodeKind.behavior},
+                  enabled: !busy.value && !testing.value,
+                ),
+              ),
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -88,8 +104,22 @@ class DirectPage extends HookWidget {
               ),
             ),
             if (busy.value || testing.value)
-              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
-            if (testing.value) const Text('正在发送 UDP 测试报文，等待对方回传…'),
+              const WorkspaceProgress(label: '正在处理'),
+            if (testing.value) ...[
+              const Text('正在发送 UDP 测试报文，等待对方回传…'),
+              OutlinedButton(
+                onPressed: () async {
+                  final closing = activeSession.value;
+                  activeSession.value = null;
+                  await closing?.close();
+                  if (context.mounted) {
+                    session.value = null;
+                    failure.value = '已取消测试，请重新生成测试码。';
+                  }
+                },
+                child: const Text('取消直连测试'),
+              ),
+            ],
             if (failure.value != null) DiagnosticError(failure.value!),
             if (active != null)
               for (final notice in active.notices) Text(notice),
@@ -135,6 +165,8 @@ class DirectPage extends HookWidget {
               ),
             ],
           ),
+      ],
+      supporting: [
         if (results.value.isNotEmpty)
           DiagnosticPanel(
             title: '双向 UDP 结果',
@@ -197,8 +229,10 @@ class TurnPage extends HookWidget {
       },
     };
 
-    return DiagnosticLayout(
-      children: [
+    return WorkspacePanes(
+      emptySupporting: '运行后查看协议步骤与双向中继结果。',
+      primary: [
+        const WorkspaceHeader('UDP TURN 回环'),
         DiagnosticPanel(
           title: 'UDP TURN 配置',
           children: [
@@ -206,9 +240,14 @@ class TurnPage extends HookWidget {
             TextField(
               controller: server,
               enabled: !busy.value,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'TURN 服务地址',
                 hintText: 'turn:example.net:3478',
+                suffixIcon: ServerPicker(
+                  controller: server,
+                  kinds: const {NodeKind.turn},
+                  enabled: !busy.value,
+                ),
               ),
             ),
             DiagnosticColumns(
@@ -228,8 +267,7 @@ class TurnPage extends HookWidget {
                 ),
               ],
             ),
-            if (busy.value)
-              const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+            if (busy.value) const WorkspaceProgress(label: '正在处理'),
             if (failure.value != null) DiagnosticError(failure.value!),
             Align(
               alignment: Alignment.centerLeft,
@@ -265,6 +303,8 @@ class TurnPage extends HookWidget {
             ),
           ],
         ),
+      ],
+      supporting: [
         if (progress.value.isNotEmpty)
           DiagnosticPanel(
             title: '协议步骤',

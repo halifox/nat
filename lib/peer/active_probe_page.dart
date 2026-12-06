@@ -1,12 +1,15 @@
+import 'package:nat_tester/app/server_catalog.dart';
+import 'package:nat_tester/widgets/server_picker.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 
 import 'controlled_probe.dart';
 import 'signaling_client.dart';
@@ -135,8 +138,9 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
   }
 
   @override
-  Widget build(BuildContext context) => DiagnosticLayout(
-    children: [
+  Widget build(BuildContext context) => WorkspacePanes(
+    primary: [
+      const WorkspaceHeader('受控回包', description: '分别核对服务端发送和本机接收。'),
       DiagnosticPanel(
         title: '受控探测',
         children: [
@@ -145,7 +149,14 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
             controller: _server,
             enabled: !_busy,
             keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: '探测服务 HTTPS 地址'),
+            decoration: InputDecoration(
+              labelText: '探测服务 HTTPS 地址',
+              suffixIcon: ServerPicker(
+                kinds: const {NodeKind.signaling},
+                controller: _server,
+                enabled: !_busy,
+              ),
+            ),
           ),
           DropdownButtonFormField<ProbeTransport>(
             isExpanded: true,
@@ -186,14 +197,16 @@ class _ActiveProbePageState extends State<ActiveProbePage> {
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: '回包延迟（0–120 秒）'),
           ),
-          if (_busy)
-            const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+          if (_busy) const WorkspaceProgress(label: '正在处理'),
           M3EButton.filled(
             onPressed: _busy ? _cancel : () => unawaited(_run()),
             child: Text(_busy ? '取消探测' : '开始探测'),
           ),
         ],
       ),
+    ],
+    emptySupporting: '开始后在此查看等待状态、结果与证据。',
+    supporting: [
       if (_error case final String error) DiagnosticError(error),
       if (_result != null)
         DiagnosticPanel(

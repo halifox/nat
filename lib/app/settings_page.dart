@@ -1,9 +1,10 @@
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/app/preferences.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -19,28 +20,57 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
     future: _loading,
-    builder: (context, snapshot) => DiagnosticLayout(
-      children: [
+    builder: (context, snapshot) => WorkspacePanes(
+      primary: [
+        const WorkspaceHeader('配置诊断环境'),
+        WorkspaceSection(
+          '节点与预设',
+          children: [
+            for (final (label, detail, path, icon) in const [
+              (
+                '服务器目录',
+                '新增、收藏、导入节点或在工具中打开',
+                '/settings/servers',
+                Icons.dns_outlined,
+              ),
+              (
+                '一键检测预设',
+                '复用节点、地址族和网络备注',
+                '/settings/presets',
+                Icons.tune_rounded,
+              ),
+              (
+                '网络与相机权限',
+                '查看联测、发现网关和扫码所需的权限',
+                '/settings/permissions',
+                Icons.shield_outlined,
+              ),
+              ('历史与导出', '查看、比较和导出已有报告', '/reports', Icons.description_outlined),
+            ])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon),
+                title: Text(label),
+                subtitle: Text(detail),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(path),
+              ),
+          ],
+        ),
+      ],
+      supporting: [
         if (snapshot.connectionState != ConnectionState.done)
-          const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+          const WorkspaceProgress(label: '正在读取设置'),
         if (snapshot.hasError) DiagnosticError('设置读取失败：${snapshot.error}'),
         if (snapshot.connectionState == ConnectionState.done &&
             !snapshot.hasError)
-          DiagnosticPanel(
-            title: '外观',
+          WorkspaceSection(
+            '外观',
             children: [
               ListenableBuilder(
                 listenable: _preferences,
-                builder: (context, _) => DropdownButton<ThemeMode>(
-                  value: _preferences.theme,
-                  items: const [
-                    DropdownMenuItem(
-                      value: ThemeMode.system,
-                      child: Text('跟随系统'),
-                    ),
-                    DropdownMenuItem(value: ThemeMode.light, child: Text('浅色')),
-                    DropdownMenuItem(value: ThemeMode.dark, child: Text('深色')),
-                  ],
+                builder: (context, _) => RadioGroup<ThemeMode>(
+                  groupValue: _preferences.theme,
                   onChanged: (value) async {
                     if (value == null) return;
                     try {
@@ -49,35 +79,20 @@ class _SettingsPageState extends State<SettingsPage> {
                       if (context.mounted) _message(context, '保存失败：$error');
                     }
                   },
+                  child: const Column(
+                    children: [
+                      RadioListTile(
+                        value: ThemeMode.system,
+                        title: Text('跟随系统'),
+                      ),
+                      RadioListTile(value: ThemeMode.light, title: Text('浅色')),
+                      RadioListTile(value: ThemeMode.dark, title: Text('深色')),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-        DiagnosticPanel(
-          title: '诊断与数据',
-          children: [
-            ListTile(
-              title: const Text('服务器目录'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/settings/servers'),
-            ),
-            ListTile(
-              title: const Text('一键检测预设'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/settings/presets'),
-            ),
-            ListTile(
-              title: const Text('网络与相机权限'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/settings/permissions'),
-            ),
-            ListTile(
-              title: const Text('历史与导出'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/reports'),
-            ),
-          ],
-        ),
       ],
     ),
   );

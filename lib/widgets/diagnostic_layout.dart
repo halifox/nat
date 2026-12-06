@@ -9,31 +9,34 @@ class DiagnosticLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final padding = constraints.maxWidth >= 800 ? 28.0 : 16.0;
-        return ListView(
-          padding: EdgeInsets.all(padding),
-          children: [
-            Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final child in children)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: child,
-                      ),
-                  ],
+    return Material(
+      type: MaterialType.transparency,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final padding = constraints.maxWidth >= 800 ? 28.0 : 16.0;
+          return ListView(
+            padding: EdgeInsets.all(padding),
+            children: [
+              Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final child in children)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: child,
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -51,33 +54,35 @@ class DiagnosticPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      color: prominent ? Theme.of(context).colorScheme.primaryContainer : null,
-      shape: prominent
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(36))
-          : null,
+    final theme = Theme.of(context);
+    final palette = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: prominent ? palette.primaryContainer : null,
+        borderRadius: prominent ? BorderRadius.circular(20) : null,
+        border: prominent
+            ? null
+            : Border(top: BorderSide(color: palette.outlineVariant)),
+      ),
       child: Padding(
-        padding: EdgeInsets.all(prominent ? 24 : 20),
+        padding: prominent
+            ? const EdgeInsets.all(20)
+            : const EdgeInsets.symmetric(vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
           children: [
-            Text(
-              title,
-              style:
-                  (prominent
-                          ? Theme.of(context).textTheme.headlineMedium
-                          : Theme.of(context).textTheme.titleLarge)
-                      ?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: prominent
-                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                            : null,
-                      ),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: prominent ? palette.onPrimaryContainer : null,
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
-            for (final child in children)
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: child),
+            ...children,
           ],
         ),
       ),

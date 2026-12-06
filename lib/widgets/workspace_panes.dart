@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
 
 /// Keeps both panes mounted while changing display width.
 class WorkspacePanes extends StatelessWidget {
@@ -22,7 +23,7 @@ class WorkspacePanes extends StatelessWidget {
           const gap = 24.0;
           final width = constraints.maxWidth;
           final wide =
-              width >= 860 &&
+              width >= 790 &&
               (supporting.isNotEmpty || emptySupporting != null);
           final primaryWidth = wide ? (width - gap) * 7 / 11 : width;
           return Wrap(
@@ -38,8 +39,20 @@ class WorkspacePanes extends StatelessWidget {
                 child: _Pane(
                   children: [
                     if (emptySupporting case final String message
-                        when wide && supporting.isEmpty)
-                      DiagnosticPanel(title: '结果', children: [Text(message)]),
+                        when supporting.isEmpty)
+                      WorkspaceSection(
+                        '结果与证据',
+                        children: [
+                          Text(
+                            message,
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ...supporting,
                   ],
                 ),

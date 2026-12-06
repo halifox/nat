@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:nat_tester/app/server_catalog.dart';
@@ -12,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:nat_tester/widgets/workspace_panes.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -49,6 +49,8 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
   var _policy = IcePathPolicy.automatic;
   late bool _join = widget.mode == 'join' || widget.initialInvite != null;
   String? _inputError;
+  bool _stopping = false;
+  bool _stopped = false;
 
   @override
   void initState() {
@@ -106,7 +108,10 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       if (stun.isEmpty && _policy != IcePathPolicy.relay) {
         throw const FormatException('请填写 STUN 服务地址。');
       }
-      setState(() => _inputError = null);
+      setState(() {
+        _inputError = null;
+        _stopped = false;
+      });
       unawaited(
         _controller.start(
           server: server,
@@ -118,6 +123,20 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       );
     } on FormatException catch (error) {
       setState(() => _inputError = error.message);
+    }
+  }
+
+  Future<void> _stop() async {
+    setState(() => _stopping = true);
+    try {
+      await _controller.stop();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _stopping = false;
+          _stopped = true;
+        });
+      }
     }
   }
 
@@ -143,8 +162,8 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
 
   Widget _configuration() {
     final busy = _controller.busy;
-    return DiagnosticPanel(
-      title: '创建或加入联测',
+    return WorkspaceSection(
+      '会话配置',
       children: [
         SegmentedButton<bool>(
           segments: const [
@@ -189,7 +208,14 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
         TextField(
           controller: _stun,
           enabled: !busy,
-          decoration: const InputDecoration(labelText: 'STUN 服务'),
+          decoration: InputDecoration(
+            labelText: 'STUN 服务',
+            suffixIcon: ServerPicker(
+              kinds: const {NodeKind.stun, NodeKind.behavior},
+              controller: _stun,
+              enabled: !busy,
+            ),
+          ),
         ),
         DropdownButtonFormField<PairMethod>(
           isExpanded: true,
@@ -229,10 +255,20 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
                     if (policy != null) setState(() => _policy = policy);
                   },
           ),
-        if (busy) const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+        if (busy) const WorkspaceProgress(label: '正在处理'),
         M3EButton.filled(
-          onPressed: busy ? () => unawaited(_controller.stop()) : _start,
-          child: Text(busy ? '结束会话' : (_join ? '加入会话' : '创建会话')),
+          onPressed: _stopping
+              ? null
+              : busy
+              ? _stop
+              : _start,
+          child: Text(
+            _stopping
+                ? '正在结束'
+                : busy
+                ? '结束会话'
+                : (_join ? '加入会话' : '创建会话'),
+          ),
         ),
       ],
     );
@@ -355,6 +391,7 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
       DiagnosticPanel(
         title: '候选对与选路',
         children: [
+          const Text('选中的候选对显示 ICE 的选路。探测回执用于确认实际传输了测试数据。'),
           if (ice.candidatePairs.isEmpty) const Text('当前引擎尚未返回候选对统计。'),
           for (final pair in ice.candidatePairs)
             ExpansionTile(
@@ -396,9 +433,30 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
               ? '未确认'
               : '已双向收发 · ${result.roundTrip!.inMilliseconds} ms',
       };
+      final verified =
+          (ice?.acknowledged ?? 0) > 0 ||
+          udp.any((path) => path.roundTrip != null);
+      final status = switch ((
+        verified,
+        _stopping,
+        _stopped,
+        _inputError ?? _controller.error,
+        _controller.busy,
+        _controller.joined,
+        code != null,
+      )) {
+        (_, true, _, _, _, _, _) => '正在结束会话',
+        (_, _, true, _, _, _, _) => '会话已结束',
+        (true, _, _, _, _, _, _) => '已验证数据往返',
+        (_, _, _, final String _, _, _, _) => '连接未完成',
+        (_, _, _, _, true, true, _) => '正在验证路径',
+        (_, _, _, _, true, _, true) => '等待对端加入',
+        (_, _, _, _, true, _, _) => '正在连接信令服务',
+        _ => '等待开始',
+      };
       return WorkspacePanes(
-        emptySupporting: '运行后在此查看结果与证据。',
         primary: [
+          WorkspaceHeader(_join ? '加入双端联测' : '创建双端联测'),
           if (widget.sessionId != null && _controller.session == null)
             const Text('会话凭证保留在发起设备的当前运行中。可用配对短码重新加入。'),
           _configuration(),
@@ -406,6 +464,16 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
           if (_controller.error case final String error) DiagnosticError(error),
         ],
         supporting: [
+          Semantics(
+            liveRegion: true,
+            child: WorkspaceSection(
+              '连接状态',
+              children: [
+                Text(status, style: Theme.of(context).textTheme.titleMedium),
+                if (!verified) const Text('等待收到匹配的探测回执。'),
+              ],
+            ),
+          ),
           if (code != null && _controller.busy && !_controller.joined)
             _invitation(code),
           if (ice != null) ..._iceDetails(ice),
@@ -421,8 +489,9 @@ class _PeerSessionPageState extends State<PeerSessionPage> {
               ],
             ),
           if (_controller.events.isNotEmpty)
-            DiagnosticPanel(
-              title: '事件时间线',
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('事件时间线'),
               children: [SelectableOutput(_controller.events.join('\n'))],
             ),
         ],

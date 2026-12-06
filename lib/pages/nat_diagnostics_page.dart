@@ -1,12 +1,13 @@
 import 'dart:io';
 
-import 'package:material_3_expressive/material_3_expressive.dart'
-    show M3EProgressIndicator;
+import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nat_tester/stun.dart';
 import 'package:nat_tester/value_formatters.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
+import 'package:nat_tester/widgets/workspace_header.dart';
+import 'package:nat_tester/widgets/workspace_panes.dart';
 import 'package:nat_tester/widgets/editable_combo_action_tile.dart';
 import 'package:nat_tester/widgets/expander_section.dart';
 import 'package:nat_tester/widgets/number_field_tile.dart';
@@ -196,8 +197,12 @@ class NatDiagnosticsPage extends HookWidget {
     ];
     final result = report.value;
     return LayoutBuilder(
-      builder: (context, viewport) => DiagnosticLayout(
-        children: [
+      builder: (context, viewport) => WorkspacePanes(
+        primary: [
+          const WorkspaceHeader(
+            'NAT 映射与过滤',
+            description: '使用支持行为发现的 STUN 节点验证映射与过滤条件。',
+          ),
           EditableComboActionTile(
             icon: Icons.dns_outlined,
             title: '目标 STUN 服务 URI (STUN Server URI)',
@@ -284,8 +289,7 @@ class NatDiagnosticsPage extends HookWidget {
                     }
                   },
           ),
-          if (isLoading.value)
-            const M3EProgressIndicator.linearWavy(semanticsLabel: '正在处理'),
+          if (isLoading.value) const WorkspaceProgress(label: '正在处理'),
           if (result != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -364,9 +368,22 @@ class NatDiagnosticsPage extends HookWidget {
               title: '高级参数 (Advanced Settings)',
               children: advancedSettings(),
             ),
+        ],
+        supporting: [
+          if (result == null && !isLoading.value && errorMessage.value == null)
+            const WorkspaceSection(
+              '结果与证据',
+              children: [Text('开始执行后，会在这里显示 UDP 可达性、映射与过滤行为。')],
+            ),
+          if (isLoading.value)
+            const WorkspaceSection(
+              '正在探测',
+              children: [Text('进度和节点响应可在运行日志中查看。')],
+            ),
           ExpanderSection(
+            key: ValueKey(result != null),
             title: '探测结果 (Detection Results)',
-            initiallyExpanded: true,
+            initiallyExpanded: result != null,
             children: <Widget>[
               ReadOnlyValueTile(
                 '可达性 (Reachability)',
