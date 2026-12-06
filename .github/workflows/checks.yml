@@ -1,6 +1,11 @@
 name: Development checks
 
 on:
+  workflow_call:
+    inputs:
+      checkout_ref:
+        type: string
+        default: ''
   pull_request:
   push:
     branches: ['master']
@@ -13,9 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.checkout_ref }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.1
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
@@ -28,6 +36,8 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.checkout_ref }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod

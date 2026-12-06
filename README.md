@@ -297,11 +297,11 @@
 
 ### Android
 
-下载 `android-release.apk`，按系统提示安装。
+下载 `android-release.apk`，按系统提示安装。旧版 APK 若使用与新版不同的签名，Android 会拒绝覆盖安装。卸载会删除应用本地数据，请先导出需要保留的报告。
 
 ### iOS
 
-`ios.tar.gz` 内含未签名的 `Runner.app`。真机可从源码配置 Apple 开发团队后运行，模拟器可用 Flutter 直接启动。
+新版提供 `nat-ios-unsigned.ipa`，需要通过 [SideStore](https://docs.sidestore.io/) 等工具签名后安装。旧版的 `ios.tar.gz` 内含未签名的 `Runner.app`。
 
 ### macOS、Windows 与 Linux
 
@@ -361,7 +361,14 @@ flutter run -d DEVICE_ID
 | iOS 未签名应用 | `flutter build ios --release --no-codesign` | `build/ios/iphoneos/Runner.app` |
 | iOS 签名 IPA | `flutter build ipa --release` | `build/ios/ipa/`，需先配置签名 |
 
-Android release 构建默认使用调试密钥，正式分发需配置签名。[发布工作流](.github/workflows/flutter_build.yml)
+本地 Android release 构建默认使用调试密钥。GitHub 正式发行包使用发布密钥。[发布工作流](.github/workflows/flutter_build.yml)
+
+### GitHub 发布
+
+- 在仓库的 Actions secrets 中配置 `NAT_ANDROID_KEYSTORE_BASE64`（keystore 的 Base64 内容）、`NAT_ANDROID_STORE_PASSWORD`、`NAT_ANDROID_KEY_ALIAS` 和 `NAT_ANDROID_KEY_PASSWORD`。如果要覆盖升级已发布的 APK，先用 `apksigner verify --print-certs` 核对旧包证书与发布密钥是否一致。
+- 在仓库的 Actions 设置中允许 GitHub Actions 创建 PR，并在 `master` 分支规则中启用 Flutter 和 Go 的必需检查。Release Please 用仓库令牌创建发布 PR，GitHub 可能要求维护者批准该 PR 的工作流运行。
+- 合并 Release Please 的发布 PR 后，工作流会创建草稿和版本 tag，并针对 tag 对应的提交执行 Flutter 和 Go 检查。Android 和 Apple 产物使用该提交的第一父链提交数作为构建号，同一提交重跑时构建号保持一致。五个平台产物和 `SHA256SUMS.txt` 上传完成后才公开 Release。
+- 可以在 **Multi-platform build** 手动填写已有版本 tag 重试。留空只生成 Actions 构建产物。手工创建正式版本 tag 时，tag 应与对应提交的 `pubspec.yaml` 版本一致，并且该提交已进入 `master`。
 
 ### 技术栈与检查
 

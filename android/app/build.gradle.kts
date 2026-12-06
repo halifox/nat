@@ -4,7 +4,18 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystore = providers.environmentVariable("NAT_ANDROID_KEYSTORE").orNull
+
 android {
+    if (releaseKeystore != null) {
+        signingConfigs.create("distribution") {
+            storeFile = file(releaseKeystore)
+            storePassword = providers.environmentVariable("NAT_ANDROID_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("NAT_ANDROID_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("NAT_ANDROID_KEY_PASSWORD").get()
+        }
+    }
+
     namespace = "com.halifox.nat_toolbox"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -41,9 +52,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (releaseKeystore == null) "debug" else "distribution"
+            )
         }
     }
 }
