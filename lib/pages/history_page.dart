@@ -72,7 +72,7 @@ class HistoryPage extends HookWidget {
                 }
               },
             ),
-            OutlinedButton.icon(
+            M3EButton.outlined(
               icon: const Icon(Icons.download_outlined),
               label: const Text('导出 JSON 文件'),
               onPressed: exporting.value

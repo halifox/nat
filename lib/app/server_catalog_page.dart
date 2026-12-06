@@ -113,11 +113,11 @@ class _ServerCatalogPageState extends State<ServerCatalogPage> {
                       icon: const Icon(Icons.add),
                       label: const Text('添加节点'),
                     ),
-                    OutlinedButton(
+                    M3EButton.outlined(
                       onPressed: _writing ? null : _import,
                       child: const Text('导入节点 JSON'),
                     ),
-                    OutlinedButton(
+                    M3EButton.outlined(
                       onPressed: _nodes.isEmpty
                           ? null
                           : () async {
@@ -289,7 +289,7 @@ class _NodeEditorState extends State<_NodeEditor> {
       ],
     ),
     actions: [
-      TextButton(
+      M3EButton.text(
         onPressed: () => Navigator.pop(context),
         child: const Text('取消'),
       ),

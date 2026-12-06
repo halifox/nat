@@ -649,7 +649,7 @@ class ProtocolToolsPage extends HookWidget {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton(
+                  M3EButton.outlined(
                     onPressed: busy.value ? null : generate,
                     child: const Text('离线生成'),
                   ),

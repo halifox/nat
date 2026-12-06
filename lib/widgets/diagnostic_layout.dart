@@ -205,7 +205,7 @@ Future<void> saveDiagnostic(
         onSubmitted: (_) => Navigator.pop(context, label),
       ),
       actions: [
-        TextButton(
+        M3EButton.text(
           onPressed: () => Navigator.pop(context),
           child: const Text('取消'),
         ),

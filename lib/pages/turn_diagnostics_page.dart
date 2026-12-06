@@ -208,7 +208,7 @@ class TurnDiagnosticsPage extends HookWidget {
                   label: Text(matrix ? '测试传输矩阵' : '测试 TURN 中继'),
                 ),
                 if (busy.value)
-                  OutlinedButton(
+                  M3EButton.outlined(
                     onPressed: () {
                       cancelRequested.value = true;
                       status.value = '正在停止并释放中继…';

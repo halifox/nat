@@ -118,12 +118,12 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                   }),
                 ),
                 if (_mode == AdvancedNetworkMode.gatewayMapping)
-                  OutlinedButton(
+                  M3EButton.outlined(
                     onPressed: _running ? null : () => _run(gatewayCheck: true),
                     child: const Text('检查协议支持'),
                   ),
                 if (_running && _activeStop != null)
-                  OutlinedButton(
+                  M3EButton.outlined(
                     onPressed: () {
                       final stop = _activeStop;
                       if (stop != null && !stop.isCompleted) stop.complete();

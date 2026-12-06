@@ -429,7 +429,7 @@ class DiagnosticRunPage extends StatelessWidget {
             ? (scan.cancelled ? '正在停止检测' : '正在检测')
             : runHeadline(record);
         final mainAction = scan.active
-            ? OutlinedButton.icon(
+            ? M3EButton.outlined(
                 onPressed: scan.cancelled ? null : scan.cancel,
                 icon: const Icon(Icons.stop_rounded),
                 label: Text(scan.cancelled ? '等待当前步骤结束' : '停止检测'),
@@ -465,7 +465,7 @@ class DiagnosticRunPage extends StatelessWidget {
                       children: [
                         if (!compact) mainAction,
                         if (scan.saved)
-                          OutlinedButton(
+                          M3EButton.outlined(
                             onPressed: () => context.go('/reports/$id'),
                             child: const Text('查看完整报告'),
                           ),

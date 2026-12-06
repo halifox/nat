@@ -237,9 +237,12 @@ class SamplingPage extends HookWidget {
                   child: Text(padding ? '开始阶梯测试' : '开始采样'),
                 ),
                 if (running.value)
-                  OutlinedButton(onPressed: stop, child: const Text('停止采样')),
+                  M3EButton.outlined(
+                    onPressed: stop,
+                    child: const Text('停止采样'),
+                  ),
                 if (!running.value && data.value.isNotEmpty)
-                  OutlinedButton.icon(
+                  M3EButton.outlined(
                     onPressed: () => saveDiagnostic(
                       context,
                       padding ? 'UDP 大包测试' : '节点与稳定性',
