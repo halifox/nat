@@ -20,7 +20,7 @@ void main() {
       ('历史与报告', '诊断记录'),
       ('双设备直连', '双设备测试'),
       ('UDP TURN 回环', 'UDP TURN 配置'),
-      ('NAT 诊断', '高级参数 (Advanced Settings)'),
+      ('NAT 诊断', '高级参数'),
     ]) {
       final destination = switch (label) {
         '历史与报告' => '历史与报告',
@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(natTool);
     await tester.pumpAndSettle();
-    final settings = find.text('高级参数 (Advanced Settings)');
+    final settings = find.text('高级参数');
     await tester.tap(settings);
     await tester.pumpAndSettle();
     expect(find.text('NAT 高级参数'), findsOneWidget);
@@ -108,12 +108,31 @@ void main() {
     await tester.tap(fingerprint);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(fingerprint).value, isFalse);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tester.tap(settings);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(fingerprint).value, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  test('imported reports display legacy result labels in Chinese', () {
+    final record = DiagnosticRecord.fromJson({
+      'title': 'NAT 诊断',
+      'network': 'Wi-Fi',
+      'time': '2026-01-01T00:00:00Z',
+      'values': {
+        'IPv4 可达性': '可达 (Reachable)',
+        '映射存活时间': '1 小时 2 分钟 (1 h 2 min)',
+        'OTHER-ADDRESS': '支持 (Supported)',
+      },
+    });
+
+    expect(record.values, {
+      'IPv4 可达性': '可达',
+      '映射存活时间': '1 小时 2 分钟',
+      'OTHER-ADDRESS': '支持',
+    });
   });
 
   test(

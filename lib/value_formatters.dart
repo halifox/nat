@@ -8,44 +8,44 @@ final class ValueFormatters {
   static const Map<Type, Map<String, String>> _enumLabels =
       <Type, Map<String, String>>{
         NatReachability: <String, String>{
-          'reachable': '可达 (Reachable)',
-          'udpBlocked': 'UDP 被阻断 (UDP Blocked)',
-          'undetermined': '待判定 (Undetermined)',
+          'reachable': '可达',
+          'udpBlocked': 'UDP 被阻断',
+          'undetermined': '待判定',
         },
         NatMappingBehavior: <String, String>{
-          'endpointIndependent': '端点无关型 (Endpoint-Independent)',
-          'addressDependent': '地址相关型 (Address-Dependent)',
-          'addressAndPortDependent': '地址与端口相关型 (Address-and-Port-Dependent)',
-          'unsupported': '服务端不支持 (Unsupported)',
-          'undetermined': '待判定 (Undetermined)',
+          'endpointIndependent': '端点无关型',
+          'addressDependent': '地址相关型',
+          'addressAndPortDependent': '地址与端口相关型',
+          'unsupported': '服务端不支持',
+          'undetermined': '待判定',
         },
         NatFilteringBehavior: <String, String>{
-          'endpointIndependent': '端点无关型 (Endpoint-Independent)',
-          'addressDependent': '地址相关型 (Address-Dependent)',
-          'addressAndPortDependent': '地址与端口相关型 (Address-and-Port-Dependent)',
-          'unsupported': '服务端不支持 (Unsupported)',
-          'undetermined': '待判定 (Undetermined)',
+          'endpointIndependent': '端点无关型',
+          'addressDependent': '地址相关型',
+          'addressAndPortDependent': '地址与端口相关型',
+          'unsupported': '服务端不支持',
+          'undetermined': '待判定',
         },
         NatProbeStatus: <String, String>{
-          'yes': '支持 (Yes)',
-          'no': '不支持 (No)',
-          'unsupported': '无法探测 (Unsupported)',
-          'undetermined': '待判定 (Undetermined)',
+          'yes': '支持',
+          'no': '不支持',
+          'unsupported': '无法探测',
+          'undetermined': '待判定',
         },
         NatCapabilitySupport: <String, String>{
-          'supported': '支持 (Supported)',
-          'unsupported': '不支持 (Unsupported)',
-          'unknown': '未知 (Unknown)',
+          'supported': '支持',
+          'unsupported': '不支持',
+          'unknown': '未知',
         },
         NatLegacyType: <String, String>{
-          'openInternet': '开放互联网 (Open Internet)',
-          'fullCone': '完全圆锥型 (Full Cone NAT)',
-          'restrictedCone': '受限圆锥型 (Restricted Cone NAT)',
-          'portRestrictedCone': '端口受限圆锥型 (Port-Restricted Cone NAT)',
-          'symmetric': '对称型 (Symmetric NAT)',
-          'symmetricUdpFirewall': '对称型 UDP 防火墙 (Symmetric UDP Firewall)',
-          'udpBlocked': 'UDP 被阻断 (UDP Blocked)',
-          'unknown': '未知 (Unknown)',
+          'openInternet': '开放互联网',
+          'fullCone': '完全圆锥型',
+          'restrictedCone': '受限圆锥型',
+          'portRestrictedCone': '端口受限圆锥型',
+          'symmetric': '对称型',
+          'symmetricUdpFirewall': '对称型 UDP 防火墙',
+          'udpBlocked': 'UDP 被阻断',
+          'unknown': '未知',
         },
       };
 
@@ -63,7 +63,7 @@ final class ValueFormatters {
       return unavailable;
     }
 
-    return value ? '是 (Yes)' : '否 (No)';
+    return value ? '是' : '否';
   }
 
   static String formatValue(Object? value) => value?.toString() ?? unavailable;
@@ -74,21 +74,21 @@ final class ValueFormatters {
     }
 
     if (value.inMilliseconds < 1000) {
-      return '${value.inMilliseconds} 毫秒 (${value.inMilliseconds} ms)';
+      return '${value.inMilliseconds} 毫秒';
     }
     if (value.inSeconds < 60) {
-      return '${value.inSeconds} 秒 (${value.inSeconds} s)';
+      return '${value.inSeconds} 秒';
     }
     if (value.inMinutes < 60) {
-      return '${value.inMinutes} 分钟 (${value.inMinutes} min)';
+      return '${value.inMinutes} 分钟';
     }
 
     final hours = value.inHours;
     final minutes = value.inMinutes.remainder(60);
     if (minutes == 0) {
-      return '$hours 小时 ($hours h)';
+      return '$hours 小时';
     }
-    return '$hours 小时 $minutes 分钟 ($hours h $minutes min)';
+    return '$hours 小时 $minutes 分钟';
   }
 
   static int parseInt(String raw, {required String fieldName, int min = 0}) {

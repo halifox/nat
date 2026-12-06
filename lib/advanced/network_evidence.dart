@@ -12,6 +12,14 @@ typedef InterfaceObservation = ({
   List<InternetAddress> addresses,
 });
 
+extension InterfaceObservationJson on InterfaceObservation {
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'index': index,
+    'addresses': [for (final address in addresses) address.address],
+  };
+}
+
 Future<List<InterfaceObservation>> interfaceSnapshot() async {
   final interfaces = await NetworkInterface.list(includeLinkLocal: true);
   return [

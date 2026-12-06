@@ -106,7 +106,7 @@ class _NatTesterAppState extends State<NatTesterApp> {
           theme: _theme(Brightness.light, light?.primary ?? _seed),
           darkTheme: _theme(Brightness.dark, light?.primary ?? _seed),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          supportedLocales: const [Locale('zh'), Locale('en')],
+          supportedLocales: const [Locale('zh')],
           routerConfig: _router,
           builder: (context, child) => M3ETheme(
             data: M3EThemeData.fromMaterial(Theme.of(context)),

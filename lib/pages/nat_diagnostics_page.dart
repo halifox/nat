@@ -17,7 +17,7 @@ import 'package:nat_tester/widgets/switch_tile.dart';
 import 'package:nat_tester/widgets/text_field_tile.dart';
 
 enum _AddressFamilyOption {
-  auto(null, '自动 (Auto)'),
+  auto(null, '自动'),
   ipv4(InternetAddressType.IPv4, 'IPv4'),
   ipv6(InternetAddressType.IPv6, 'IPv6');
 
@@ -66,7 +66,7 @@ class NatDiagnosticsPage extends HookWidget {
     List<Widget> advancedSettings() => <Widget>[
       TextFieldTile(
         icon: Icons.tune,
-        title: '本地绑定 IP 地址 (Local Bind IP)',
+        title: '本地绑定 IP 地址',
         description: '指定 UDP socket 绑定的本地地址；多网卡场景下可用于固定出口接口。',
         placeholder: '',
         value: localIp.value,
@@ -76,7 +76,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       SelectFieldTile<_AddressFamilyOption>(
         icon: Icons.tune,
-        title: '地址族选择 (Address Family)',
+        title: '地址族选择',
         description:
             '自动模式会跟随目标解析结果；选择 IPv4 或 IPv6 后，只使用对应地址族的 STUN 端点与 UDP socket。',
         options: _AddressFamilyOption.values,
@@ -87,7 +87,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '本地绑定端口 (Local Bind Port)',
+        title: '本地绑定端口',
         description: '设置为 0 时由系统自动分配可用端口。',
         placeholder: 0,
         value: localPort.value,
@@ -97,7 +97,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.schedule,
-        title: '初始重传超时 (Initial RTO)',
+        title: '初始重传超时',
         description: '单位为毫秒，用于控制首次 UDP 重传窗口。',
         placeholder: 200,
         value: initialRtoMs.value,
@@ -107,7 +107,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.sync,
-        title: '最大重传次数 (Max Retransmissions)',
+        title: '最大重传次数',
         description: '控制单次探测在超时前允许执行的最大重传次数。',
         placeholder: 2,
         value: maxRetransmissions.value,
@@ -117,7 +117,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '请求超时 (Request Timeout)',
+        title: '请求超时',
         description: '单位为毫秒，控制单次探测请求的总等待时间。',
         placeholder: 1000,
         value: requestTimeoutMs.value,
@@ -127,7 +127,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '响应超时倍数 (Response Timeout Multiplier)',
+        title: '响应超时倍数',
         description: '用于计算 UDP 请求周期的等待上限。',
         placeholder: 2,
         value: responseTimeoutMultiplier.value,
@@ -137,7 +137,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '映射存活探测初始间隔 (Initial Binding Lifetime Probe)',
+        title: '映射存活探测初始间隔',
         description: '单位为毫秒，用于第一次 Binding Lifetime 探测。',
         placeholder: 300,
         value: initialBindingLifetimeProbeMs.value,
@@ -147,7 +147,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '映射存活探测上限 (Max Binding Lifetime Probe)',
+        title: '映射存活探测上限',
         description: '单位为毫秒，决定 Binding Lifetime 探测窗口上限。',
         placeholder: 1000,
         value: maxBindingLifetimeProbeMs.value,
@@ -157,7 +157,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.tune,
-        title: '映射存活探测精度 (Binding Lifetime Precision)',
+        title: '映射存活探测精度',
         description: '单位为毫秒，用于二分逼近生命周期估计值。',
         placeholder: 200,
         value: bindingLifetimePrecisionMs.value,
@@ -167,7 +167,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       NumberFieldTile(
         icon: Icons.inventory_2_outlined,
-        title: '分片探测填充字节数 (Fragment Padding Bytes)',
+        title: '分片探测填充字节数',
         description: '用于测试较大 UDP 报文的分片处理能力。',
         placeholder: 1024,
         value: fragmentPaddingBytes.value,
@@ -177,7 +177,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       SwitchTile(
         icon: Icons.fingerprint,
-        title: '包含指纹属性 (Include Fingerprint)',
+        title: '包含 FINGERPRINT 属性',
         description: '在 STUN 请求末尾附加 FINGERPRINT 属性。',
         value: includeFingerprint.value,
         onChanged: (bool value) {
@@ -186,7 +186,7 @@ class NatDiagnosticsPage extends HookWidget {
       ),
       TextFieldTile(
         icon: Icons.tune,
-        title: '客户端软件标识 (SOFTWARE Attribute)',
+        title: '客户端 SOFTWARE 属性',
         description: '写入 STUN SOFTWARE 属性，便于服务端或日志侧识别客户端实现来源。',
         placeholder: '',
         value: software.value,
@@ -205,7 +205,7 @@ class NatDiagnosticsPage extends HookWidget {
           ),
           EditableComboActionTile(
             icon: Icons.dns_outlined,
-            title: '目标 STUN 服务 URI (STUN Server URI)',
+            title: '目标 STUN 服务 URI',
             description: '选择或输入本次 NAT 探测要连接的 STUN 服务端点。',
             options: const <String>[
               'stun:stun.hot-chilli.net:3478',
@@ -228,7 +228,7 @@ class NatDiagnosticsPage extends HookWidget {
             onChanged: (String value) {
               serverUri.value = value;
             },
-            buttonText: isLoading.value ? '执行中... (Running...)' : '开始执行 (Run)',
+            buttonText: isLoading.value ? '执行中...' : '开始执行',
             onPressed: isLoading.value
                 ? null
                 : () async {
@@ -335,7 +335,7 @@ class NatDiagnosticsPage extends HookWidget {
           if (viewport.maxWidth < 680)
             OutlinedButton.icon(
               icon: const Icon(Icons.tune),
-              label: const Text('高级参数 (Advanced Settings)'),
+              label: const Text('高级参数'),
               onPressed: isLoading.value
                   ? null
                   : () => Navigator.of(context, rootNavigator: true).push(
@@ -365,7 +365,7 @@ class NatDiagnosticsPage extends HookWidget {
             )
           else
             ExpanderSection(
-              title: '高级参数 (Advanced Settings)',
+              title: '高级参数',
               children: advancedSettings(),
             ),
         ],
@@ -382,53 +382,53 @@ class NatDiagnosticsPage extends HookWidget {
             ),
           ExpanderSection(
             key: ValueKey(result != null),
-            title: '探测结果 (Detection Results)',
+            title: '探测结果',
             initiallyExpanded: result != null,
             children: <Widget>[
               ReadOnlyValueTile(
-                '可达性 (Reachability)',
+                '可达性',
                 ValueFormatters.formatEnum(report.value?.reachability),
                 icon: Icons.wifi,
                 description: '表示当前网络是否能与 STUN 服务端完成基本 UDP 通信。',
               ),
               ReadOnlyValueTile(
-                '是否存在 NAT 映射 (NAT Present)',
+                '是否存在 NAT 映射',
                 ValueFormatters.formatBool(report.value?.isNatted),
                 icon: Icons.router,
                 description: '根据本地地址与公网映射结果判断是否经过 NAT 转换。',
               ),
               ReadOnlyValueTile(
-                '映射行为 (Mapping Behavior)',
+                '映射行为',
                 ValueFormatters.formatEnum(report.value?.mappingBehavior),
                 icon: Icons.tune,
                 description: '反映 NAT 对不同目标地址是否会复用相同的外部映射端口。',
               ),
               ReadOnlyValueTile(
-                '过滤行为 (Filtering Behavior)',
+                '过滤行为',
                 ValueFormatters.formatEnum(report.value?.filteringBehavior),
                 icon: Icons.filter_alt_outlined,
                 description: '反映 NAT/FW 对外部来包的接收条件严格程度。',
               ),
               ReadOnlyValueTile(
-                '传统 NAT 类型 (Legacy NAT Type)',
+                '传统 NAT 类型',
                 ValueFormatters.formatEnum(report.value?.legacyNatType),
                 icon: Icons.label_outline,
                 description: '将多项探测结果映射为传统 STUN/NAT 分类名称。',
               ),
               ReadOnlyValueTile(
-                '本地地址 (Local Address)',
+                '本地地址',
                 ValueFormatters.formatValue(report.value?.localAddress),
                 icon: Icons.location_on_outlined,
                 description: '发起探测时本地 UDP socket 使用的 IP 和端口。',
               ),
               ReadOnlyValueTile(
-                '公网映射地址 (Mapped Address)',
+                '公网映射地址',
                 ValueFormatters.formatValue(report.value?.mappedAddress),
                 icon: Icons.public,
                 description: 'STUN 服务端观察到的公网源地址，即外部映射结果。',
               ),
               ReadOnlyValueTile(
-                'STUN 服务端点 (Server Endpoint)',
+                'STUN 服务端点',
                 ValueFormatters.formatValue(report.value?.serverEndpoint),
                 icon: Icons.tune,
                 description: '本次实际响应探测请求的 STUN 服务端地址。',
@@ -436,10 +436,10 @@ class NatDiagnosticsPage extends HookWidget {
             ],
           ),
           ExpanderSection(
-            title: '扩展能力 (Extended Diagnostics)',
+            title: '扩展能力',
             children: <Widget>[
               ReadOnlyValueTile(
-                '映射存活时间估计 (Binding Lifetime Estimate)',
+                '映射存活时间估计',
                 ValueFormatters.formatDuration(
                   report.value?.bindingLifetimeEstimate,
                 ),
@@ -447,19 +447,19 @@ class NatDiagnosticsPage extends HookWidget {
                 description: '估算 NAT 映射在无活动情况下可保持多久。',
               ),
               ReadOnlyValueTile(
-                '回环支持 (Hairpinning)',
+                '回环支持',
                 ValueFormatters.formatEnum(report.value?.hairpinning),
                 icon: Icons.tune,
                 description: '反映局域网内设备能否通过公网映射地址回访自身。',
               ),
               ReadOnlyValueTile(
-                '分片处理能力 (Fragment Handling)',
+                '分片处理能力',
                 ValueFormatters.formatEnum(report.value?.fragmentHandling),
                 icon: Icons.inventory_2_outlined,
                 description: '显示填充后 UDP 报文的通过情况。是否实际发生 IP 分片取决于路径 MTU。',
               ),
               ReadOnlyValueTile(
-                'ALG 检测结果 (ALG Detected)',
+                'ALG 检测结果',
                 ValueFormatters.formatBool(report.value?.algDetected),
                 icon: Icons.shield_outlined,
                 description: '判断中间设备是否可能对报文内容或地址进行了 ALG 干预。',
@@ -467,10 +467,10 @@ class NatDiagnosticsPage extends HookWidget {
             ],
           ),
           ExpanderSection(
-            title: '服务端能力 (Server Capabilities)',
+            title: '服务端能力',
             children: <Widget>[
               ReadOnlyValueTile(
-                'OTHER-ADDRESS 支持 (OTHER-ADDRESS)',
+                'OTHER-ADDRESS 支持',
                 ValueFormatters.formatEnum(
                   report.value?.serverCapabilities.otherAddress,
                 ),
@@ -478,7 +478,7 @@ class NatDiagnosticsPage extends HookWidget {
                 description: '表示服务端是否能在响应中提供备选的地址/端口信息。',
               ),
               ReadOnlyValueTile(
-                'RESPONSE-ORIGIN 支持 (RESPONSE-ORIGIN)',
+                'RESPONSE-ORIGIN 支持',
                 ValueFormatters.formatEnum(
                   report.value?.serverCapabilities.responseOrigin,
                 ),
@@ -486,7 +486,7 @@ class NatDiagnosticsPage extends HookWidget {
                 description: '表示服务端是否会显式声明响应来自的源端点。',
               ),
               ReadOnlyValueTile(
-                'CHANGE-REQUEST 支持 (CHANGE-REQUEST)',
+                'CHANGE-REQUEST 支持',
                 ValueFormatters.formatEnum(
                   report.value?.serverCapabilities.changeRequest,
                 ),
@@ -494,7 +494,7 @@ class NatDiagnosticsPage extends HookWidget {
                 description: '表示服务端是否支持根据 CHANGE-REQUEST 切换响应地址或端口。',
               ),
               ReadOnlyValueTile(
-                'RESPONSE-PORT 支持 (RESPONSE-PORT)',
+                'RESPONSE-PORT 支持',
                 ValueFormatters.formatEnum(
                   report.value?.serverCapabilities.responsePort,
                 ),
@@ -502,7 +502,7 @@ class NatDiagnosticsPage extends HookWidget {
                 description: '表示服务端是否支持将响应发送到客户端指定的 UDP 端口。',
               ),
               ReadOnlyValueTile(
-                'PADDING 支持 (PADDING)',
+                'PADDING 支持',
                 ValueFormatters.formatEnum(
                   report.value?.serverCapabilities.padding,
                 ),
@@ -512,17 +512,17 @@ class NatDiagnosticsPage extends HookWidget {
             ],
           ),
           ExpanderSection(
-            title: '诊断信息 (Diagnostics)',
+            title: '诊断信息',
             initiallyExpanded: true,
             children: <Widget>[
               ReadOnlyValueTile(
-                '错误信息 (Error)',
+                '错误信息',
                 errorMessage.value ?? ValueFormatters.unavailable,
                 icon: Icons.error_outline,
                 description: '探测失败时显示异常摘要或最后一次错误信息。',
               ),
               ReadOnlyValueTile(
-                '告警信息 (Warnings)',
+                '告警信息',
                 warnings.isEmpty
                     ? ValueFormatters.unavailable
                     : warnings.join('\n'),
@@ -533,7 +533,7 @@ class NatDiagnosticsPage extends HookWidget {
             ],
           ),
           ExpanderSection(
-            title: '运行日志(Logs)',
+            title: '运行日志',
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.all(12),

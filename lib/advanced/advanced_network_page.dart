@@ -153,7 +153,11 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
                 maintainState: true,
                 children: [
                   SelectableOutput(
-                    const JsonEncoder.withIndent('  ').convert(result),
+                    const JsonEncoder.withIndent('  ').convert(
+                      _mode == AdvancedNetworkMode.interfaces
+                          ? {'interfaces': result['interfaces']}
+                          : result,
+                    ),
                   ),
                 ],
               ),
@@ -373,16 +377,7 @@ class _AdvancedNetworkPageState extends State<AdvancedNetworkPage> {
     switch (_mode) {
       case AdvancedNetworkMode.interfaces:
         return {
-          '接口': [
-            for (final entry in interfaces)
-              {
-                '名称': entry.name,
-                '接口序号': entry.index,
-                '地址': entry.addresses
-                    .map((address) => address.address)
-                    .toList(),
-              },
-          ],
+          'interfaces': [for (final entry in interfaces) entry.toJson()],
         };
       case AdvancedNetworkMode.dualStack:
         return checkDualStack(

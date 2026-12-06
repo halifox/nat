@@ -323,7 +323,7 @@ class StunToolsPage extends HookWidget {
                   decoration: const InputDecoration(labelText: '本地绑定 IP（可选）'),
                 ),
                 _NumberField(bindPort, '本地端口（0 自动）', !busy.value),
-                _NumberField(timeout, '超时（ms）', !busy.value),
+                _NumberField(timeout, '超时（毫秒）', !busy.value),
                 _NumberField(retries, 'UDP 重试次数', !busy.value),
               ],
             ),
