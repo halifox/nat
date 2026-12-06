@@ -60,7 +60,7 @@ class _NatTesterAppState extends State<NatTesterApp> {
     builder: (context, _) => MaterialApp.router(
       themeMode: AppPreferences.instance.theme,
       debugShowCheckedModeBanner: false,
-      title: 'PureNATCheck',
+      title: 'NAT Toolbox',
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

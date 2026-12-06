@@ -1,5 +1,5 @@
 [Unit]
-Description=PureNATCheck signaling and verified echo probes
+Description=NAT Toolbox signaling and verified echo probes
 After=network-online.target
 Wants=network-online.target
 

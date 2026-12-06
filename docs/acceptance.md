@@ -1,4 +1,4 @@
-# PureNATCheck acceptance record
+# NAT Toolbox acceptance record
 
 Date: 2026-12-06. Development commits and the Flutter integration gate preceded specialized testing. The acceptance environment was an ARM64 macOS workstation. No production service was deployed.
 

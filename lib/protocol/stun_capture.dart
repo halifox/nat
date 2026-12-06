@@ -87,7 +87,7 @@ Uint8List _exportedPdu(StunPacketObservation packet) {
   option(
     36,
     ascii.encode(
-      'PureNATCheck ${packet.transport} STUN application PDU '
+      'NAT Toolbox ${packet.transport} STUN application PDU '
       '${packet.outbound ? 'outbound' : 'inbound'}',
     ),
   );

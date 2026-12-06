@@ -1,4 +1,4 @@
-# Self-hosting PureNATCheck services
+# Self-hosting NAT Toolbox services
 
 A custom STUN endpoint is enough for basic Binding queries. NAT behavior discovery needs a STUN host capable of replying from an alternate address and port. Deploy TURN for relay tests, and deploy the Go service for invitation codes, short-lived TURN credentials, and controlled UDP/TCP echo probes.
 

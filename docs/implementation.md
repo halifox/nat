@@ -1,4 +1,4 @@
-# PureNATCheck implementation checklist
+# NAT Toolbox implementation checklist
 
 Each independent deliverable uses an English Conventional Commit. Development checks cover formatting, analysis, compilation and existing regressions. Cross-network, server and five-platform acceptance starts after integration is complete.
 

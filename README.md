@@ -1,4 +1,4 @@
-# PureNATCheck
+# NAT Toolbox
 
 一个基于 Flutter 构建的 NAT / STUN 网络诊断工具，用来快速观察公网映射、过滤行为、映射存活时间与扩展网络特征。
 

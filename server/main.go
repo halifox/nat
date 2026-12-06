@@ -351,7 +351,7 @@ func run() error {
 	defer stop()
 	stopped := make(chan error, 1)
 	go func() {
-		log.Printf("PureNATCheck API listening on %s", service.Addr)
+		log.Printf("NAT Toolbox API listening on %s", service.Addr)
 		stopped <- service.ListenAndServe()
 	}()
 	select {
