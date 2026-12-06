@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/stun_sampling.dart';
 import 'package:nat_tester/app/server_catalog.dart';
 import 'package:nat_tester/widgets/server_picker.dart';
 import 'package:nat_tester/widgets/workspace_header.dart';
@@ -91,51 +92,22 @@ class SamplingPage extends HookWidget {
       stopSignal.value = stopRequested;
       running.value = true;
       try {
-        await Future.wait(
-          nodes.map((node) async {
-            StunSamplingSession? session;
-            try {
-              session = await StunSamplingSession.open(
-                node,
-                type: selectedFamily,
-              );
-              for (final step in steps) {
-                final label = step == null ? node : '$step 字节 PADDING';
-                final samples = <BindingSample>[];
-                for (var i = 0; i < count && !stopRequested.isCompleted; i++) {
-                  final sample = await session.probe(
-                    padding: step,
-                    attempts: padding ? 1 : 2,
-                  );
-                  if (!context.mounted) return;
-                  samples.add(sample);
-                  data.value = {
-                    ...data.value,
-                    label: List.unmodifiable(samples),
-                  };
-                  if (!stopRequested.isCompleted &&
-                      (i < count - 1 || step != steps.last)) {
-                    final tick = Completer<void>();
-                    final timer = Timer(
-                      Duration(milliseconds: delay),
-                      tick.complete,
-                    );
-                    try {
-                      await Future.any([tick.future, stopRequested.future]);
-                    } finally {
-                      timer.cancel();
-                    }
-                  }
-                }
-              }
-            } catch (error) {
-              if (context.mounted) {
-                errors.value = {...errors.value, node: error.toString()};
-              }
-            } finally {
-              await session?.close();
+        await runStunSampling(
+          nodes: nodes,
+          steps: steps,
+          count: count,
+          delay: delay,
+          padding: padding,
+          family: selectedFamily,
+          stop: stopRequested,
+          onSamples: (label, samples) {
+            if (context.mounted) data.value = {...data.value, label: samples};
+          },
+          onError: (node, error) {
+            if (context.mounted) {
+              errors.value = {...errors.value, node: '$error'};
             }
-          }),
+          },
         );
       } finally {
         if (context.mounted) running.value = false;

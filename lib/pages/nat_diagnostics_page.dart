@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/nat_diagnostics.dart';
 import 'dart:io';
 
 import 'package:nat_tester/widgets/workspace_progress.dart';
@@ -31,8 +32,6 @@ enum _AddressFamilyOption {
 }
 
 class NatDiagnosticsPage extends HookWidget {
-  static const int _maxLogEntries = 200;
-
   const NatDiagnosticsPage({super.key, this.initialServer});
 
   final String? initialServer;
@@ -57,11 +56,10 @@ class NatDiagnosticsPage extends HookWidget {
     final fragmentPaddingBytes = useState<int>(1024);
     final includeFingerprint = useState<bool>(true);
     final software = useState<String>('');
-    final isLoading = useState<bool>(false);
-    final report = useState<NatBehaviorReport?>(null);
-    final errorMessage = useState<String?>(null);
-    final logEntries = useState<List<String>>(const <String>[]);
-    final warnings = report.value?.warnings ?? const <String>[];
+    final diagnostics = useMemoized(NatDiagnostics.new);
+    useListenable(diagnostics);
+    useEffect(() => diagnostics.dispose, [diagnostics]);
+    final warnings = diagnostics.report?.warnings ?? const <String>[];
 
     List<Widget> advancedSettings() => <Widget>[
       TextFieldTile(
@@ -195,7 +193,7 @@ class NatDiagnosticsPage extends HookWidget {
         },
       ),
     ];
-    final result = report.value;
+    final result = diagnostics.report;
     return LayoutBuilder(
       builder: (context, viewport) => WorkspacePanes(
         primary: [
@@ -228,68 +226,39 @@ class NatDiagnosticsPage extends HookWidget {
             onChanged: (String value) {
               serverUri.value = value;
             },
-            buttonText: isLoading.value ? '执行中...' : '开始执行',
-            onPressed: isLoading.value
+            buttonText: diagnostics.running ? '执行中...' : '开始执行',
+            onPressed: diagnostics.running
                 ? null
-                : () async {
-                    errorMessage.value = null;
-                    report.value = null;
-                    logEntries.value = const <String>[];
-                    isLoading.value = true;
-                    try {
-                      final detector = NatDetector.fromUri(
-                        serverUri.value,
-                        localIp: localIp.value.isEmpty ? null : localIp.value,
-                        addressType: addressFamily.value.type,
-                        localPort: localPort.value,
-                        initialRto: Duration(milliseconds: initialRtoMs.value),
-                        maxRetransmissions: maxRetransmissions.value,
-                        responseTimeoutMultiplier:
-                            responseTimeoutMultiplier.value,
-                        requestTimeout: Duration(
-                          milliseconds: requestTimeoutMs.value,
-                        ),
-                        initialBindingLifetimeProbe: Duration(
-                          milliseconds: initialBindingLifetimeProbeMs.value,
-                        ),
-                        maxBindingLifetimeProbe: Duration(
-                          milliseconds: maxBindingLifetimeProbeMs.value,
-                        ),
-                        bindingLifetimePrecision: Duration(
-                          milliseconds: bindingLifetimePrecisionMs.value,
-                        ),
-                        fragmentPaddingBytes: fragmentPaddingBytes.value,
-                        includeFingerprint: includeFingerprint.value,
-                        onLog: (message) {
-                          if (context.mounted) {
-                            logEntries.value = _appendLogEntry(
-                              logEntries.value,
-                              '[${DateTime.now().toIso8601String()}] $message',
-                            );
-                          }
-                        },
-                        software: software.value.isEmpty
-                            ? null
-                            : software.value,
-                      );
-                      final result = await detector.detect();
-                      if (!context.mounted) {
-                        return;
-                      }
-                      report.value = result;
-                    } catch (error) {
-                      if (!context.mounted) {
-                        return;
-                      }
-                      errorMessage.value = error.toString();
-                    } finally {
-                      if (context.mounted) {
-                        isLoading.value = false;
-                      }
-                    }
-                  },
+                : () => diagnostics.run(
+                    (onLog) => NatDetector.fromUri(
+                      serverUri.value,
+                      localIp: localIp.value.isEmpty ? null : localIp.value,
+                      addressType: addressFamily.value.type,
+                      localPort: localPort.value,
+                      initialRto: Duration(milliseconds: initialRtoMs.value),
+                      maxRetransmissions: maxRetransmissions.value,
+                      responseTimeoutMultiplier:
+                          responseTimeoutMultiplier.value,
+                      requestTimeout: Duration(
+                        milliseconds: requestTimeoutMs.value,
+                      ),
+                      initialBindingLifetimeProbe: Duration(
+                        milliseconds: initialBindingLifetimeProbeMs.value,
+                      ),
+                      maxBindingLifetimeProbe: Duration(
+                        milliseconds: maxBindingLifetimeProbeMs.value,
+                      ),
+                      bindingLifetimePrecision: Duration(
+                        milliseconds: bindingLifetimePrecisionMs.value,
+                      ),
+                      fragmentPaddingBytes: fragmentPaddingBytes.value,
+                      includeFingerprint: includeFingerprint.value,
+                      onLog: onLog,
+                      software: software.value.isEmpty ? null : software.value,
+                    ),
+                  ),
           ),
-          if (isLoading.value) const WorkspaceProgress(label: '正在处理'),
+          if (diagnostics.running) const WorkspaceProgress(label: '正在处理'),
           if (result != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -336,7 +305,7 @@ class NatDiagnosticsPage extends HookWidget {
             OutlinedButton.icon(
               icon: const Icon(Icons.tune),
               label: const Text('高级参数'),
-              onPressed: isLoading.value
+              onPressed: diagnostics.running
                   ? null
                   : () => Navigator.of(context, rootNavigator: true).push(
                       MaterialPageRoute<void>(
@@ -364,18 +333,17 @@ class NatDiagnosticsPage extends HookWidget {
                     ),
             )
           else
-            ExpanderSection(
-              title: '高级参数',
-              children: advancedSettings(),
-            ),
+            ExpanderSection(title: '高级参数', children: advancedSettings()),
         ],
         supporting: [
-          if (result == null && !isLoading.value && errorMessage.value == null)
+          if (result == null &&
+              !diagnostics.running &&
+              diagnostics.error == null)
             const WorkspaceSection(
               '结果与证据',
               children: [Text('开始执行后，会在这里显示 UDP 可达性、映射与过滤行为。')],
             ),
-          if (isLoading.value)
+          if (diagnostics.running)
             const WorkspaceSection(
               '正在探测',
               children: [Text('进度和节点响应可在运行日志中查看。')],
@@ -387,49 +355,51 @@ class NatDiagnosticsPage extends HookWidget {
             children: <Widget>[
               ReadOnlyValueTile(
                 '可达性',
-                ValueFormatters.formatEnum(report.value?.reachability),
+                ValueFormatters.formatEnum(diagnostics.report?.reachability),
                 icon: Icons.wifi,
                 description: '表示当前网络是否能与 STUN 服务端完成基本 UDP 通信。',
               ),
               ReadOnlyValueTile(
                 '是否存在 NAT 映射',
-                ValueFormatters.formatBool(report.value?.isNatted),
+                ValueFormatters.formatBool(diagnostics.report?.isNatted),
                 icon: Icons.router,
                 description: '根据本地地址与公网映射结果判断是否经过 NAT 转换。',
               ),
               ReadOnlyValueTile(
                 '映射行为',
-                ValueFormatters.formatEnum(report.value?.mappingBehavior),
+                ValueFormatters.formatEnum(diagnostics.report?.mappingBehavior),
                 icon: Icons.tune,
                 description: '反映 NAT 对不同目标地址是否会复用相同的外部映射端口。',
               ),
               ReadOnlyValueTile(
                 '过滤行为',
-                ValueFormatters.formatEnum(report.value?.filteringBehavior),
+                ValueFormatters.formatEnum(
+                  diagnostics.report?.filteringBehavior,
+                ),
                 icon: Icons.filter_alt_outlined,
                 description: '反映 NAT/FW 对外部来包的接收条件严格程度。',
               ),
               ReadOnlyValueTile(
                 '传统 NAT 类型',
-                ValueFormatters.formatEnum(report.value?.legacyNatType),
+                ValueFormatters.formatEnum(diagnostics.report?.legacyNatType),
                 icon: Icons.label_outline,
                 description: '将多项探测结果映射为传统 STUN/NAT 分类名称。',
               ),
               ReadOnlyValueTile(
                 '本地地址',
-                ValueFormatters.formatValue(report.value?.localAddress),
+                ValueFormatters.formatValue(diagnostics.report?.localAddress),
                 icon: Icons.location_on_outlined,
                 description: '发起探测时本地 UDP socket 使用的 IP 和端口。',
               ),
               ReadOnlyValueTile(
                 '公网映射地址',
-                ValueFormatters.formatValue(report.value?.mappedAddress),
+                ValueFormatters.formatValue(diagnostics.report?.mappedAddress),
                 icon: Icons.public,
                 description: 'STUN 服务端观察到的公网源地址，即外部映射结果。',
               ),
               ReadOnlyValueTile(
                 'STUN 服务端点',
-                ValueFormatters.formatValue(report.value?.serverEndpoint),
+                ValueFormatters.formatValue(diagnostics.report?.serverEndpoint),
                 icon: Icons.tune,
                 description: '本次实际响应探测请求的 STUN 服务端地址。',
               ),
@@ -441,26 +411,28 @@ class NatDiagnosticsPage extends HookWidget {
               ReadOnlyValueTile(
                 '映射存活时间估计',
                 ValueFormatters.formatDuration(
-                  report.value?.bindingLifetimeEstimate,
+                  diagnostics.report?.bindingLifetimeEstimate,
                 ),
                 icon: Icons.history,
                 description: '估算 NAT 映射在无活动情况下可保持多久。',
               ),
               ReadOnlyValueTile(
                 '回环支持',
-                ValueFormatters.formatEnum(report.value?.hairpinning),
+                ValueFormatters.formatEnum(diagnostics.report?.hairpinning),
                 icon: Icons.tune,
                 description: '反映局域网内设备能否通过公网映射地址回访自身。',
               ),
               ReadOnlyValueTile(
                 '分片处理能力',
-                ValueFormatters.formatEnum(report.value?.fragmentHandling),
+                ValueFormatters.formatEnum(
+                  diagnostics.report?.fragmentHandling,
+                ),
                 icon: Icons.inventory_2_outlined,
                 description: '显示填充后 UDP 报文的通过情况。是否实际发生 IP 分片取决于路径 MTU。',
               ),
               ReadOnlyValueTile(
                 'ALG 检测结果',
-                ValueFormatters.formatBool(report.value?.algDetected),
+                ValueFormatters.formatBool(diagnostics.report?.algDetected),
                 icon: Icons.shield_outlined,
                 description: '判断中间设备是否可能对报文内容或地址进行了 ALG 干预。',
               ),
@@ -472,7 +444,7 @@ class NatDiagnosticsPage extends HookWidget {
               ReadOnlyValueTile(
                 'OTHER-ADDRESS 支持',
                 ValueFormatters.formatEnum(
-                  report.value?.serverCapabilities.otherAddress,
+                  diagnostics.report?.serverCapabilities.otherAddress,
                 ),
                 icon: Icons.tune,
                 description: '表示服务端是否能在响应中提供备选的地址/端口信息。',
@@ -480,7 +452,7 @@ class NatDiagnosticsPage extends HookWidget {
               ReadOnlyValueTile(
                 'RESPONSE-ORIGIN 支持',
                 ValueFormatters.formatEnum(
-                  report.value?.serverCapabilities.responseOrigin,
+                  diagnostics.report?.serverCapabilities.responseOrigin,
                 ),
                 icon: Icons.tune,
                 description: '表示服务端是否会显式声明响应来自的源端点。',
@@ -488,7 +460,7 @@ class NatDiagnosticsPage extends HookWidget {
               ReadOnlyValueTile(
                 'CHANGE-REQUEST 支持',
                 ValueFormatters.formatEnum(
-                  report.value?.serverCapabilities.changeRequest,
+                  diagnostics.report?.serverCapabilities.changeRequest,
                 ),
                 icon: Icons.tune,
                 description: '表示服务端是否支持根据 CHANGE-REQUEST 切换响应地址或端口。',
@@ -496,7 +468,7 @@ class NatDiagnosticsPage extends HookWidget {
               ReadOnlyValueTile(
                 'RESPONSE-PORT 支持',
                 ValueFormatters.formatEnum(
-                  report.value?.serverCapabilities.responsePort,
+                  diagnostics.report?.serverCapabilities.responsePort,
                 ),
                 icon: Icons.cable,
                 description: '表示服务端是否支持将响应发送到客户端指定的 UDP 端口。',
@@ -504,7 +476,7 @@ class NatDiagnosticsPage extends HookWidget {
               ReadOnlyValueTile(
                 'PADDING 支持',
                 ValueFormatters.formatEnum(
-                  report.value?.serverCapabilities.padding,
+                  diagnostics.report?.serverCapabilities.padding,
                 ),
                 icon: Icons.tune,
                 description: '表示服务端是否接受或正确处理带有 PADDING 属性的请求。',
@@ -517,7 +489,7 @@ class NatDiagnosticsPage extends HookWidget {
             children: <Widget>[
               ReadOnlyValueTile(
                 '错误信息',
-                errorMessage.value ?? ValueFormatters.unavailable,
+                diagnostics.error ?? ValueFormatters.unavailable,
                 icon: Icons.error_outline,
                 description: '探测失败时显示异常摘要或最后一次错误信息。',
               ),
@@ -537,7 +509,7 @@ class NatDiagnosticsPage extends HookWidget {
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: SelectableOutput(logEntries.value.join('\n')),
+                child: SelectableOutput(diagnostics.logs.join('\n')),
               ),
             ],
           ),
@@ -545,12 +517,4 @@ class NatDiagnosticsPage extends HookWidget {
       ),
     );
   }
-}
-
-List<String> _appendLogEntry(List<String> current, String entry) {
-  final List<String> next = <String>[...current, entry];
-  if (next.length <= NatDiagnosticsPage._maxLogEntries) {
-    return next;
-  }
-  return next.sublist(next.length - NatDiagnosticsPage._maxLogEntries);
 }

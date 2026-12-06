@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/turn_diagnostics.dart';
 import 'package:nat_tester/widgets/workspace_header.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
@@ -31,68 +32,27 @@ class TurnDiagnosticsPage extends HookWidget {
     final serverFamily = useState(TurnAddressFamily.auto);
     final relayTransport = useState(TurnRelayTransport.udp);
     final relayFamily = useState(TurnAddressFamily.auto);
-    final busy = useState(false);
-    final cancelRequested = useRef(false);
-    final status = useState<String?>(null);
-    final progress = useState<List<String>>([]);
-    final results = useState<Map<String, Map<String, Object?>>>({});
+    final diagnostics = useMemoized(TurnDiagnostics.new);
+    useListenable(diagnostics);
+    useEffect(() => diagnostics.dispose, [diagnostics]);
     final matrix = mode == TurnDiagnosticsMode.transports;
-
-    Future<void> run() async {
-      busy.value = true;
-      cancelRequested.value = false;
-      status.value = null;
-      progress.value = [];
-      results.value = {};
-      final transports = matrix
-          ? TurnTransport.values
-          : <TurnTransport?>[transport.value];
-      final target = server.text;
-      final login = username.text.trim();
-      final secret = password.text;
-      final connectionFamily = serverFamily.value;
-      final allocationFamily = relayFamily.value;
-      final relay = relayTransport.value;
-      try {
-        for (final selection in transports) {
-          if (!context.mounted || cancelRequested.value) break;
-          final name = selection?.name.toUpperCase() ?? '跟随地址';
-          Map<String, Object?> values;
-          try {
-            final report = await probeTurn(
-              target,
-              login,
-              secret,
-              transport: selection,
-              relayTransport: relay,
-              serverFamily: connectionFamily,
-              relayFamily: allocationFamily,
-              shouldCancel: () => !context.mounted || cancelRequested.value,
-              onLog: (message) {
-                if (context.mounted) {
-                  progress.value = [...progress.value, '$name · $message'];
-                }
-              },
-            );
-            values = _resultValues(report);
-          } on TurnProbeCancelled {
-            break;
-          } on UnsupportedError catch (error) {
-            values = {'状态': '不支持', '原因': error.message};
-          } on Exception catch (error) {
-            values = {'状态': '失败', '原因': error.toString()};
-          }
-          if (context.mounted) {
-            results.value = {...results.value, name: values};
-          }
-        }
-      } finally {
-        if (context.mounted) {
-          if (cancelRequested.value) status.value = '已取消测试。';
-          busy.value = false;
-        }
-      }
-    }
+    final busy = diagnostics.busy;
+    final progress = diagnostics.progress;
+    final results = {
+      for (final entry in diagnostics.results.entries)
+        entry.key: switch (entry.value) {
+          TurnDiagnosticSuccess(:final report) => _resultValues(report),
+          TurnDiagnosticFailure(:final reason, :final unsupported) => {
+            '状态': unsupported ? '不支持' : '失败',
+            '原因': reason,
+          },
+        },
+    };
+    final status = switch (diagnostics.status) {
+      TurnDiagnosticStatus.stopping => '正在停止并释放中继…',
+      TurnDiagnosticStatus.cancelled => '已取消测试。',
+      _ => null,
+    };
 
     final title = switch (mode) {
       TurnDiagnosticsMode.single => 'TURN 中继验证',
@@ -103,8 +63,8 @@ class TurnDiagnosticsPage extends HookWidget {
       '客户端地址族': _familyName(serverFamily.value),
       '中继地址族': _familyName(relayFamily.value),
       '中继传输': relayTransport.value.name.toUpperCase(),
-      '测试': results.value,
-      '协议步骤': progress.value,
+      '测试': results,
+      '协议步骤': progress,
     };
     return WorkspacePanes(
       emptySupporting: '运行后在此查看结果与证据。',
@@ -116,13 +76,13 @@ class TurnDiagnosticsPage extends HookWidget {
             if (matrix) const Text('输入主机名可使用各传输的默认端口。输入主机名及端口可在同一端口比较传输。'),
             TextField(
               controller: server,
-              enabled: !busy.value,
+              enabled: !busy,
               decoration: InputDecoration(
                 labelText: 'TURN 服务地址',
                 suffixIcon: ServerPicker(
                   kinds: {NodeKind.turn},
                   controller: server,
-                  enabled: !busy.value,
+                  enabled: !busy,
                 ),
                 hintText: matrix ? 'example.net' : 'turn:example.net:3478',
               ),
@@ -131,12 +91,12 @@ class TurnDiagnosticsPage extends HookWidget {
               children: [
                 TextField(
                   controller: username,
-                  enabled: !busy.value,
+                  enabled: !busy,
                   decoration: const InputDecoration(labelText: '用户名'),
                 ),
                 TextField(
                   controller: password,
-                  enabled: !busy.value,
+                  enabled: !busy,
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
@@ -155,15 +115,13 @@ class TurnDiagnosticsPage extends HookWidget {
                           child: Text(value.name.toUpperCase()),
                         ),
                     ],
-                    onChanged: busy.value
-                        ? null
-                        : (value) => transport.value = value,
+                    onChanged: busy ? null : (value) => transport.value = value,
                   ),
                 DropdownButtonFormField<TurnRelayTransport>(
                   isExpanded: true,
                   initialValue: relayTransport.value,
                   decoration: const InputDecoration(labelText: '服务器到中继对端'),
-                  onChanged: busy.value
+                  onChanged: busy
                       ? null
                       : (value) => relayTransport.value =
                             value ?? TurnRelayTransport.udp,
@@ -181,7 +139,7 @@ class TurnDiagnosticsPage extends HookWidget {
                 _familyField(
                   '客户端地址族',
                   serverFamily.value,
-                  busy.value
+                  busy
                       ? null
                       : (value) => serverFamily.value =
                             value ?? TurnAddressFamily.auto,
@@ -189,30 +147,39 @@ class TurnDiagnosticsPage extends HookWidget {
                 _familyField(
                   '中继地址族',
                   relayFamily.value,
-                  busy.value
+                  busy
                       ? null
                       : (value) =>
                             relayFamily.value = value ?? TurnAddressFamily.auto,
                 ),
               ],
             ),
-            if (busy.value) const WorkspaceProgress(label: '正在处理'),
-            if (status.value case final message?) Text(message),
+            if (busy) const WorkspaceProgress(label: '正在处理'),
+            if (status case final message?) Text(message),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 M3EButton.filled(
-                  onPressed: busy.value ? null : run,
+                  onPressed: busy
+                      ? null
+                      : () => diagnostics.run(
+                          server.text,
+                          username.text.trim(),
+                          password.text,
+                          transports: matrix
+                              ? TurnTransport.values
+                              : [transport.value],
+                          relayTransport: relayTransport.value,
+                          serverFamily: serverFamily.value,
+                          relayFamily: relayFamily.value,
+                        ),
                   icon: const Icon(Icons.swap_horiz),
                   label: Text(matrix ? '测试传输矩阵' : '测试 TURN 中继'),
                 ),
-                if (busy.value)
+                if (busy)
                   M3EButton.outlined(
-                    onPressed: () {
-                      cancelRequested.value = true;
-                      status.value = '正在停止并释放中继…';
-                    },
+                    onPressed: diagnostics.cancel,
                     child: const Text('停止测试'),
                   ),
               ],
@@ -221,19 +188,17 @@ class TurnDiagnosticsPage extends HookWidget {
         ),
       ],
       supporting: [
-        if (progress.value.isNotEmpty)
+        if (progress.isNotEmpty)
           DiagnosticPanel(
             title: '协议步骤',
-            children: [
-              for (final step in progress.value) SelectableOutput(step),
-            ],
+            children: [for (final step in progress) SelectableOutput(step)],
           ),
-        for (final entry in results.value.entries)
+        for (final entry in results.entries)
           DiagnosticPanel(
             title: entry.key,
             children: [DiagnosticValues(entry.value)],
           ),
-        if (results.value.isNotEmpty && !busy.value)
+        if (results.isNotEmpty && !busy)
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(

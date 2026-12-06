@@ -1,3 +1,4 @@
+import 'package:nat_tester/diagnostics/turn_diagnostics.dart';
 import 'package:nat_tester/widgets/workspace_progress.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
@@ -213,11 +214,12 @@ class TurnPage extends HookWidget {
     final server = useTextEditingController();
     final username = useTextEditingController();
     final password = useTextEditingController();
-    final busy = useState(false);
-    final failure = useState<String?>(null);
-    final progress = useState<List<String>>([]);
-    final result = useState<TurnProbeResult?>(null);
-    final current = result.value;
+    final diagnostics = useMemoized(TurnDiagnostics.new);
+    useListenable(diagnostics);
+    useEffect(() => diagnostics.dispose, [diagnostics]);
+    final outcome = diagnostics.results.values.firstOrNull;
+    final current = outcome is TurnDiagnosticSuccess ? outcome.report : null;
+    final failure = outcome is TurnDiagnosticFailure ? outcome.reason : null;
     final values = {
       if (current != null) ...{
         'TURN 服务端点': current.server,
@@ -239,14 +241,14 @@ class TurnPage extends HookWidget {
             const Text('使用两次独立分配，在两个中继地址之间实际发送并回传测试数据。需要服务端允许这两个中继地址互相通信。'),
             TextField(
               controller: server,
-              enabled: !busy.value,
+              enabled: !diagnostics.busy,
               decoration: InputDecoration(
                 labelText: 'TURN 服务地址',
                 hintText: 'turn:example.net:3478',
                 suffixIcon: ServerPicker(
                   controller: server,
                   kinds: const {NodeKind.turn},
-                  enabled: !busy.value,
+                  enabled: !diagnostics.busy,
                 ),
               ),
             ),
@@ -254,12 +256,12 @@ class TurnPage extends HookWidget {
               children: [
                 TextField(
                   controller: username,
-                  enabled: !busy.value,
+                  enabled: !diagnostics.busy,
                   decoration: const InputDecoration(labelText: '用户名'),
                 ),
                 TextField(
                   controller: password,
-                  enabled: !busy.value,
+                  enabled: !diagnostics.busy,
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
@@ -267,48 +269,34 @@ class TurnPage extends HookWidget {
                 ),
               ],
             ),
-            if (busy.value) const WorkspaceProgress(label: '正在处理'),
-            if (failure.value != null) DiagnosticError(failure.value!),
+            if (diagnostics.busy) const WorkspaceProgress(label: '正在处理'),
+            if (failure != null) DiagnosticError(failure),
             Align(
               alignment: Alignment.centerLeft,
               child: M3EButton.filled(
                 icon: const Icon(Icons.swap_horiz),
                 label: const Text('测试 TURN 中继'),
-                onPressed: busy.value
+                onPressed: diagnostics.busy
                     ? null
-                    : () async {
-                        busy.value = true;
-                        failure.value = null;
-                        result.value = null;
-                        progress.value = [];
-                        try {
-                          final report = await probeTurn(
-                            server.text,
-                            username.text.trim(),
-                            password.text,
-                            onLog: (message) {
-                              if (context.mounted) {
-                                progress.value = [...progress.value, message];
-                              }
-                            },
-                          );
-                          if (context.mounted) result.value = report;
-                        } catch (error) {
-                          if (context.mounted) failure.value = error.toString();
-                        } finally {
-                          if (context.mounted) busy.value = false;
-                        }
-                      },
+                    : () => diagnostics.run(
+                        server.text,
+                        username.text.trim(),
+                        password.text,
+                        transports: const [null],
+                        relayTransport: TurnRelayTransport.udp,
+                        serverFamily: TurnAddressFamily.auto,
+                        relayFamily: TurnAddressFamily.auto,
+                      ),
               ),
             ),
           ],
         ),
       ],
       supporting: [
-        if (progress.value.isNotEmpty)
+        if (diagnostics.progress.isNotEmpty)
           DiagnosticPanel(
             title: '协议步骤',
-            children: [for (final step in progress.value) Text(step)],
+            children: [for (final step in diagnostics.progress) Text(step)],
           ),
         if (current != null)
           DiagnosticPanel(
