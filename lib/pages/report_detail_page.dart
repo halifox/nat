@@ -5,8 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:nat_tester/stun.dart';
-import 'package:nat_tester/value_formatters.dart';
+import 'package:nat_tester/reports/diagnostic_summary.dart';
 import 'package:nat_tester/reports/diagnostic_history.dart';
 import 'package:nat_tester/widgets/diagnostic_layout.dart';
 
@@ -38,7 +37,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
           children: [
             DiagnosticError(snapshot.hasError ? '报告读取失败' : '报告不存在或已移除'),
             TextButton(
-              onPressed: () => context.go('/history'),
+              onPressed: () => context.go('/reports'),
               child: const Text('返回历史'),
             ),
           ],
@@ -50,8 +49,19 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             title: record.title,
             children: [
               Text('${record.network} · ${record.time.toLocal()}'),
-              SelectableOutput(
-                const JsonEncoder.withIndent('  ').convert(record.values),
+              SelectableOutput(diagnosticSummary(record)),
+              FilledButton.icon(
+                onPressed: () => _copy(diagnosticSummary(record)),
+                icon: const Icon(Icons.copy),
+                label: const Text('复制去地址摘要'),
+              ),
+              ExpansionTile(
+                title: const Text('完整诊断证据'),
+                children: [
+                  SelectableOutput(
+                    const JsonEncoder.withIndent('  ').convert(record.values),
+                  ),
+                ],
               ),
               Wrap(
                 spacing: 8,
@@ -67,10 +77,6 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                   OutlinedButton(
                     onPressed: () => _saveCsv(record),
                     child: const Text('导出 CSV'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => _copy(_redacted(record)),
-                    child: const Text('复制去地址摘要'),
                   ),
                 ],
               ),
@@ -102,44 +108,6 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         '${cell(entry.key)},${cell(jsonEncode(entry.value))}',
     ].join('\r\n');
   }
-
-  String _redacted(DiagnosticRecord record) {
-    const status = {
-      '运行状态',
-      'IPv4 可达性',
-      'IPv6 可达性',
-      'IPv4 映射行为',
-      'IPv6 映射行为',
-      'IPv4 过滤行为',
-      'IPv6 过滤行为',
-      'IPv4 NAT 类型',
-      'IPv6 NAT 类型',
-    };
-    return const JsonEncoder.withIndent('  ').convert({
-      'time': record.time.toUtc().toIso8601String(),
-      'results': {
-        for (final entry in record.values.entries)
-          if (status.contains(entry.key) &&
-              entry.value is String &&
-              _knownStatus(entry.value as String))
-            entry.key: entry.value,
-      },
-    });
-  }
-
-  static final _statusValues = {
-    '已结束',
-    '已中止',
-    for (final status in [
-      ...NatReachability.values,
-      ...NatMappingBehavior.values,
-      ...NatFilteringBehavior.values,
-      ...NatLegacyType.values,
-    ])
-      ValueFormatters.formatEnum(status),
-  };
-
-  bool _knownStatus(String value) => _statusValues.contains(value);
 
   Future<void> _saveCsv(DiagnosticRecord record) async {
     final filename =
