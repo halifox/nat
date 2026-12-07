@@ -82,7 +82,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, platform: apk, asset_suffix: arm64.apk, args: --target-platform=android-arm64 }
+          - { os: ubuntu-latest, platform: apk, asset_suffix: arm64.apk, args: --target-platform=android-arm64 --split-per-abi --android-project-arg=force-version-code-ignoring-abi=true }
           - { os: ubuntu-latest, platform: linux, asset_suffix: x64.tar.gz }
           - { os: windows-latest, platform: windows, asset_suffix: x64.zip }
           - { os: macos-latest, platform: macos, asset_suffix: universal.tar.gz }
@@ -148,9 +148,12 @@ jobs:
         run: |
           case "$PLATFORM" in
             apk)
-              cp build/app/outputs/flutter-apk/app-release.apk "$ASSET"
+              cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$ASSET"
               architectures="$(unzip -Z1 "$ASSET" | awk -F/ '$1 == "lib" && $3 ~ /[.]so$/ { print $2 }' | sort -u)"
-              [[ "$architectures" == arm64-v8a ]]
+              if [[ "$architectures" != arm64-v8a ]]; then
+                echo "::error::Expected only arm64-v8a in $ASSET. Found: $architectures"
+                exit 1
+              fi
               ;;
             linux) tar -czf "$ASSET" -C build/linux/x64/release/bundle . ;;
             windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/$ASSET" .) ;;
