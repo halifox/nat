@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **release:** name artifacts from tag and publish Android ARM64 ([4582963](https://github.com/halifox/nat_toolbox/commit/4582963804a33bf387cb29f7c3cb146410bc7c2f))
+* **release:** name artifacts from tag and publish Android ARM64 ([00bd3fe](https://github.com/halifox/nat_toolbox/commit/00bd3fef5737c235752367718c95d3d38a2346fa))
+
 ## [4.2.0](https://github.com/halifox/nat/compare/4.1.1...4.2.0) (2026-12-07)
 
 ### Release maintenance
