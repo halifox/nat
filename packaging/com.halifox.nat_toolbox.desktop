@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NAT Toolbox
+Comment=NAT and network diagnostics
+Exec=nat-toolbox
+Icon=com.halifox.nat_toolbox
+Terminal=false
+Categories=Network;Utility;

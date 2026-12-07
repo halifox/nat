@@ -83,9 +83,9 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, platform: apk, asset_suffix: arm64.apk, args: --target-platform=android-arm64 --split-per-abi --android-project-arg=force-version-code-ignoring-abi=true }
-          - { os: ubuntu-latest, platform: linux, asset_suffix: x64.tar.gz }
-          - { os: windows-latest, platform: windows, asset_suffix: x64.zip }
-          - { os: macos-latest, platform: macos, asset_suffix: universal.tar.gz }
+          - { os: ubuntu-latest, platform: linux, asset_suffix: x64.deb }
+          - { os: windows-latest, platform: windows, asset_suffix: x64.exe }
+          - { os: macos-latest, platform: macos, asset_suffix: universal.dmg }
           - { os: macos-latest, platform: ios, asset_suffix: arm64.ipa, args: --no-codesign }
     steps:
       - uses: actions/checkout@v7
@@ -108,7 +108,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libgtk-3-dev
+          sudo apt-get install -y ninja-build libgtk-3-dev desktop-file-utils xvfb xauth
       - name: Prepare Android release signing
         if: matrix.platform == 'apk' && needs.source.outputs.tag != ''
         env:
@@ -139,11 +139,19 @@ jobs:
         if: always() && matrix.platform == 'apk'
         shell: bash
         run: rm -f "$RUNNER_TEMP/nat-release.keystore"
+      - name: Package and verify Windows installer
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          ASSET: NAT-Toolbox-${{ needs.source.outputs.version }}-${{ matrix.asset_suffix }}
+          VERSION: ${{ needs.source.outputs.version }}
+        run: ./packaging/windows.ps1 -Asset $env:ASSET -Version $env:VERSION
       - name: Package asset
         id: package
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
+          VERSION: ${{ needs.source.outputs.version }}
           ASSET: NAT-Toolbox-${{ needs.source.outputs.version }}-${{ matrix.asset_suffix }}
         run: |
           case "$PLATFORM" in
@@ -155,17 +163,9 @@ jobs:
                 exit 1
               fi
               ;;
-            linux) tar -czf "$ASSET" -C build/linux/x64/release/bundle . ;;
-            windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/$ASSET" .) ;;
-            macos)
-              cd build/macos/Build/Products/Release
-              architectures="$(lipo -archs "NAT Toolbox.app/Contents/MacOS/NAT Toolbox" | tr ' ' '\n' | LC_ALL=C sort)"
-              if [[ "$architectures" != $'arm64\nx86_64' ]]; then
-                echo "::error::Expected arm64 and x86_64 in $ASSET. Found: $architectures"
-                exit 1
-              fi
-              tar -czf "$GITHUB_WORKSPACE/$ASSET" ./*.app
-              ;;
+            linux) bash packaging/linux.sh "$ASSET" "$VERSION" ;;
+            windows) ;; # The installer was built and tested by the PowerShell step.
+            macos) bash packaging/macos.sh "$ASSET" ;;
             ios)
               mkdir -p "$RUNNER_TEMP/Payload"
               ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/Payload/Runner.app"
@@ -201,7 +201,7 @@ jobs:
         run: |
           cd release-assets
           assets=()
-          for suffix in arm64.apk x64.tar.gz x64.zip universal.tar.gz arm64.ipa; do
+          for suffix in arm64.apk x64.deb x64.exe universal.dmg arm64.ipa; do
             asset="NAT-Toolbox-$TAG-$suffix"
             test -s "$asset"
             assets+=("$asset")

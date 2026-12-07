@@ -309,7 +309,7 @@
 
 ### macOS
 
-1. 从 GitHub Releases 下载 `NAT-Toolbox-<版本>-universal.tar.gz`，解压后将其中的 `.app` 拖到「应用程序」，再双击打开。
+1. 从 GitHub Releases 下载 `NAT-Toolbox-<版本>-universal.dmg`，打开磁盘映像，把应用拖到「应用程序」，再双击打开。
 2. 如果首次打开时提示无法验证开发者或无法验证 App，请先关闭提示，然后进入 **系统设置 → 隐私与安全性**，向下滚动到「安全性」。
 3. 找到对应应用的提示，点击 **仍要打开（Open Anyway）**，按系统提示完成验证并确认打开。参见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
@@ -317,8 +317,8 @@
 
 | 平台 | 发行文件 | 使用方式 |
 | --- | --- | --- |
-| Windows x64 | `NAT-Toolbox-<版本>-x64.zip` | 解压后在原目录运行。 |
-| Linux x64 | `NAT-Toolbox-<版本>-x64.tar.gz` | 解压后在原目录运行，需 GTK 3。 |
+| Windows x64 | `NAT-Toolbox-<版本>-x64.exe` | 运行安装器，从开始菜单启动。可在「设置 → 应用」卸载。 |
+| Debian / Ubuntu x64 | `NAT-Toolbox-<版本>-x64.deb` | 使用软件中心或 `sudo apt install ./NAT-Toolbox-<版本>-x64.deb` 安装，从应用菜单启动。使用 `sudo apt remove nat-toolbox` 卸载。 |
 
 ## 使用说明与限制
 
