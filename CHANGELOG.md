@@ -1,14 +1,15 @@
 # Changelog
 
-## [4.2.3](https://github.com/halifox/nat_toolbox/compare/4.2.2...4.2.3) (2026-12-07)
+## [4.2.3](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.3) (2026-12-07)
 
+### Release packaging
 
-### Bug Fixes
+* Name downloads using the release tag and the architecture of each package (#22).
+* Ship a single Android APK for ARM64 devices (#24).
+* Validate that the universal macOS app contains both ARM64 and x86-64 (#26).
+* Use GitHub Release asset SHA-256 digests. The iOS IPA is unsigned.
 
-* **macos:** validate the architectures reported by lipo ([db28483](https://github.com/halifox/nat_toolbox/commit/db28483705ebd532b80375bd624b33fd0442b3dc))
-* **macos:** validate the architectures reported by lipo ([09cadf6](https://github.com/halifox/nat_toolbox/commit/09cadf609a8092370b23f8e9087c7e164b09bd92))
-
-## [4.2.2](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.2) (2026-12-07)
+## 4.2.2 (unreleased)
 
 ### Release packaging
 
