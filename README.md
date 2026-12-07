@@ -297,11 +297,11 @@
 
 ### Android
 
-下载 `android-release.apk`，按系统提示安装。旧版 APK 若使用与新版不同的签名，Android 会拒绝覆盖安装。卸载会删除应用本地数据，请先导出需要保留的报告。
+在 ARM64（arm64-v8a）设备上下载 `NAT-Toolbox-<版本>-arm64.apk`，按系统提示安装。旧版 APK 若使用与新版不同的签名，Android 会拒绝覆盖安装。卸载会删除应用本地数据，请先导出需要保留的报告。
 
 ### iOS
 
-1. 从 GitHub Releases 下载未签名的 `nat-ios-unsigned.ipa`，保存到 iPhone 的「文件」App。
+1. 从 GitHub Releases 下载未签名的 `NAT-Toolbox-<版本>-arm64.ipa`，保存到 iPhone 的「文件」App。
 2. 首次使用时，按 [SideStore 官方安装教程](https://docs.sidestore.io/docs/installation/install.html) 完成配置。
 3. 打开 SideStore，进入 **My Apps → +**，选择下载的 IPA，等待 SideStore 完成签名和安装。
 
@@ -309,7 +309,7 @@
 
 ### macOS
 
-1. 从 GitHub Releases 下载 `macos.tar.gz`，解压后将其中的 `.app` 拖到「应用程序」，再双击打开。
+1. 从 GitHub Releases 下载 `NAT-Toolbox-<版本>-universal.tar.gz`，解压后将其中的 `.app` 拖到「应用程序」，再双击打开。
 2. 如果首次打开时提示无法验证开发者或无法验证 App，请先关闭提示，然后进入 **系统设置 → 隐私与安全性**，向下滚动到「安全性」。
 3. 找到对应应用的提示，点击 **仍要打开（Open Anyway）**，按系统提示完成验证并确认打开。参见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
@@ -317,8 +317,8 @@
 
 | 平台 | 发行文件 | 使用方式 |
 | --- | --- | --- |
-| Windows x64 | `windows-x64.zip` | 解压后在原目录运行。 |
-| Linux x64 | `linux-x64.tar.gz` | 解压后在原目录运行，需 GTK 3。 |
+| Windows x64 | `NAT-Toolbox-<版本>-x64.zip` | 解压后在原目录运行。 |
+| Linux x64 | `NAT-Toolbox-<版本>-x64.tar.gz` | 解压后在原目录运行，需 GTK 3。 |
 
 ## 使用说明与限制
 

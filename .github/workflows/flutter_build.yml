@@ -36,6 +36,7 @@ jobs:
     outputs:
       sha: ${{ steps.source.outputs.sha }}
       tag: ${{ steps.source.outputs.tag }}
+      version: ${{ steps.source.outputs.version }}
       build_number: ${{ steps.source.outputs.build_number }}
     steps:
       - uses: actions/checkout@v7
@@ -55,11 +56,17 @@ jobs:
             [[ "$tag" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
             sha="$(git rev-parse --verify "refs/tags/$tag^{commit}")"
             git merge-base --is-ancestor "$sha" origin/master
-            version="$(git show "$sha:pubspec.yaml" | sed -n 's/^version: //p')"
-            [[ "${version%%+*}" == "$tag" ]]
+          fi
+          version="$(git show "$sha:pubspec.yaml" | sed -n 's/^version: //p')"
+          version="${version%%+*}"
+          [[ -n "$version" ]]
+          if [[ -n "$tag" ]]; then
+            [[ "$version" == "$tag" ]]
+            version="$tag"
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "build_number=$(git rev-list --count --first-parent "$sha")" >> "$GITHUB_OUTPUT"
 
   checks:
@@ -75,11 +82,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, platform: apk, asset: android-release.apk }
-          - { os: ubuntu-latest, platform: linux, asset: linux-x64.tar.gz }
-          - { os: windows-latest, platform: windows, asset: windows-x64.zip }
-          - { os: macos-latest, platform: macos, asset: macos.tar.gz }
-          - { os: macos-latest, platform: ios, asset: nat-ios-unsigned.ipa, args: --no-codesign }
+          - { os: ubuntu-latest, platform: apk, asset_suffix: arm64.apk, args: --target-platform=android-arm64 }
+          - { os: ubuntu-latest, platform: linux, asset_suffix: x64.tar.gz }
+          - { os: windows-latest, platform: windows, asset_suffix: x64.zip }
+          - { os: macos-latest, platform: macos, asset_suffix: universal.tar.gz }
+          - { os: macos-latest, platform: ios, asset_suffix: arm64.ipa, args: --no-codesign }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -133,27 +140,37 @@ jobs:
         shell: bash
         run: rm -f "$RUNNER_TEMP/nat-release.keystore"
       - name: Package asset
+        id: package
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
-          ASSET: ${{ matrix.asset }}
+          ASSET: NAT-Toolbox-${{ needs.source.outputs.version }}-${{ matrix.asset_suffix }}
         run: |
           case "$PLATFORM" in
-            apk) cp build/app/outputs/flutter-apk/app-release.apk "$ASSET" ;;
+            apk)
+              cp build/app/outputs/flutter-apk/app-release.apk "$ASSET"
+              architectures="$(unzip -Z1 "$ASSET" | awk -F/ '$1 == "lib" && $3 ~ /[.]so$/ { print $2 }' | sort -u)"
+              [[ "$architectures" == arm64-v8a ]]
+              ;;
             linux) tar -czf "$ASSET" -C build/linux/x64/release/bundle . ;;
             windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/$ASSET" .) ;;
-            macos) (cd build/macos/Build/Products/Release && tar -czf "$GITHUB_WORKSPACE/$ASSET" ./*.app) ;;
+            macos)
+              cd build/macos/Build/Products/Release
+              lipo -verify_arch arm64 x86_64 "NAT Toolbox.app/Contents/MacOS/NAT Toolbox"
+              tar -czf "$GITHUB_WORKSPACE/$ASSET" ./*.app
+              ;;
             ios)
               mkdir -p "$RUNNER_TEMP/Payload"
               ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/Payload/Runner.app"
               (cd "$RUNNER_TEMP" && ditto -c -k --keepParent Payload "$GITHUB_WORKSPACE/$ASSET")
               ;;
           esac
-          test -s "$ASSET"
+          test -s "$GITHUB_WORKSPACE/$ASSET"
+          echo "path=$ASSET" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: nat-${{ matrix.platform }}
-          path: ${{ matrix.asset }}
+          path: ${{ steps.package.outputs.path }}
           if-no-files-found: error
           overwrite: true
 
@@ -176,9 +193,11 @@ jobs:
           TAG: ${{ needs.source.outputs.tag }}
         run: |
           cd release-assets
-          assets=(android-release.apk linux-x64.tar.gz windows-x64.zip macos.tar.gz nat-ios-unsigned.ipa)
-          for asset in "${assets[@]}"; do
+          assets=()
+          for suffix in arm64.apk x64.tar.gz x64.zip universal.tar.gz arm64.ipa; do
+            asset="NAT-Toolbox-$TAG-$suffix"
             test -s "$asset"
+            assets+=("$asset")
           done
           if gh release view "$TAG" --json isDraft --jq .isDraft > "$RUNNER_TEMP/release-is-draft"; then
             if [[ "$(cat "$RUNNER_TEMP/release-is-draft")" != true ]]; then
