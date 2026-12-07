@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.1) (2026-12-07)
+
+### Release packaging
+
+* Name downloads using the release tag and architecture, such as `NAT-Toolbox-4.2.1-arm64.apk` (#22).
+* Publish a single Android APK for ARM64 (`arm64-v8a`) devices.
+* Use GitHub Release asset SHA-256 digests. The iOS IPA is unsigned.
+
 ## [4.2.0](https://github.com/halifox/nat/compare/4.1.1...4.2.0) (2026-12-07)
 
 ### Release maintenance
