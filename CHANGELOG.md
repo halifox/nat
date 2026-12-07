@@ -2,11 +2,14 @@
 
 ## [4.3.0](https://github.com/halifox/nat_toolbox/compare/4.2.3...4.3.0) (2026-12-07)
 
+### Desktop installers
 
-### Features
+* macOS uses a universal DMG with an Applications shortcut.
+* Windows uses a per-user EXE installer with a Start menu entry and an uninstaller.
+* Debian and Ubuntu use an amd64 DEB with an application menu entry.
+* The release workflow tests installation, launch, and removal on all three desktop platforms (#28).
 
-* **release:** package native desktop installers ([6e33f56](https://github.com/halifox/nat_toolbox/commit/6e33f5634116154a5bc8fa141cde4f2f1b472085))
-* **release:** ship desktop installers ([18ade3c](https://github.com/halifox/nat_toolbox/commit/18ade3c22c3762260f8048ecf03967b1f8dc9162))
+Windows setup is unsigned, the macOS DMG is not notarized, and the iOS IPA is unsigned.
 
 ## [4.2.3](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.3) (2026-12-07)
 
