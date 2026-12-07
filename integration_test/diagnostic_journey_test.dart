@@ -49,6 +49,9 @@ void main() {
     await preferences.load();
     final originalTheme = preferences.theme;
     addTearDown(() => preferences.saveTheme(originalTheme));
+    final originalLanguage = preferences.language;
+    addTearDown(() => preferences.saveLanguage(originalLanguage));
+    await preferences.saveLanguage(AppLanguage.simplifiedChinese);
     await preferences.saveTheme(ThemeMode.light);
 
     final boundary = GlobalKey();
@@ -117,7 +120,7 @@ void main() {
     final report = DiagnosticHistory.instance.records.firstWhere(
       (record) => record.network == '验收 · 本机 UDP 夹具',
     );
-    expect(report.values['IPv4 公网映射'], startsWith('198.51.100.7:'));
+    expect(report.values['IPv4.mappedAddress'], startsWith('198.51.100.7:'));
     await _capture(frames, boundary, '03-diagnosis-finished');
 
     await tester.ensureVisible(open);
@@ -131,7 +134,7 @@ void main() {
     expect(find.text('已复制去地址摘要'), findsOneWidget);
     expect(copy.hitTestable(), findsOneWidget);
     final copied = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    expect(copied, contains('IPv4 公网映射 已观察到'));
+    expect(copied, contains('IPv4 公网映射地址 已观察到'));
     expect(copied, isNot(contains('198.51.100.7')));
     expect(copied, isNot(contains('127.0.0.1')));
     expect(copied, isNot(contains('验收')));
