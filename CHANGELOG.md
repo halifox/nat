@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.0](https://github.com/halifox/nat_toolbox/compare/4.2.3...4.3.0) (2026-12-07)
+
+
+### Features
+
+* **release:** package native desktop installers ([6e33f56](https://github.com/halifox/nat_toolbox/commit/6e33f5634116154a5bc8fa141cde4f2f1b472085))
+* **release:** ship desktop installers ([18ade3c](https://github.com/halifox/nat_toolbox/commit/18ade3c22c3762260f8048ecf03967b1f8dc9162))
+
 ## [4.2.3](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.3) (2026-12-07)
 
 ### Release packaging
