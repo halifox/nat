@@ -28,6 +28,9 @@ $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\NAT To
 $uninstaller = Join-Path $location 'unins000.exe'
 $exe = Join-Path $location 'nat_tester.exe'
 $silent = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+if ((Test-Path $location) -or (Test-Path $shortcut)) {
+    throw 'The installation test requires a runner without NAT Toolbox installed.'
+}
 $app = $null
 try {
     $install = Start-Process -FilePath (Resolve-Path $Asset) -ArgumentList $silent -Wait -PassThru

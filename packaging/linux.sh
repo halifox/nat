@@ -3,6 +3,10 @@ set -euo pipefail
 
 asset=$1
 version=$2
+if dpkg-query -W -f='${Status}' nat-toolbox 2>/dev/null | grep -q 'install ok installed'; then
+  echo 'The installation test requires a runner without NAT Toolbox installed.' >&2
+  exit 1
+fi
 fixture=$(mktemp -d)
 root="$fixture/package"
 
@@ -28,8 +32,8 @@ Version: $version
 Section: net
 Priority: optional
 Architecture: amd64
-Maintainer: NAT Toolbox contributors <https://github.com/halifox/nat_toolbox>
-Depends: libc6, libstdc++6, libgtk-3-0t64 | libgtk-3-0, libasound2t64 | libasound2, libgl1
+Maintainer: NAT Toolbox contributors <106858061+halifox@users.noreply.github.com>
+Depends: libc6 (>= 2.38), libstdc++6, libgtk-3-0t64 | libgtk-3-0, libasound2t64 | libasound2, libgl1, libgbm1, libdrm2, libxdamage1, libxfixes3, libxrandr2, libwayland-egl1, libssl3t64 | libssl3
 Description: NAT and network diagnostics
  Test STUN and TURN, inspect NAT behavior, and generate diagnostic reports.
 CONTROL
