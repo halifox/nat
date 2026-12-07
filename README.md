@@ -376,7 +376,7 @@ flutter run -d DEVICE_ID
 
 - 在仓库的 Actions secrets 中配置 `NAT_ANDROID_KEYSTORE_BASE64`（keystore 的 Base64 内容）、`NAT_ANDROID_STORE_PASSWORD`、`NAT_ANDROID_KEY_ALIAS` 和 `NAT_ANDROID_KEY_PASSWORD`。如果要覆盖升级已发布的 APK，先用 `apksigner verify --print-certs` 核对旧包证书与发布密钥是否一致。
 - 在仓库的 Actions 设置中允许 GitHub Actions 创建 PR，并在 `master` 分支规则中启用 Flutter 和 Go 的必需检查。Release Please 用仓库令牌创建发布 PR，GitHub 可能要求维护者批准该 PR 的工作流运行。
-- 合并 Release Please 的发布 PR 后，工作流会创建草稿和版本 tag，并针对 tag 对应的提交执行 Flutter 和 Go 检查。Android 和 Apple 产物使用该提交的第一父链提交数作为构建号，同一提交重跑时构建号保持一致。五个平台产物和 `SHA256SUMS.txt` 上传完成后才公开 Release。
+- 合并 Release Please 的发布 PR 后，工作流会创建草稿和版本 tag，并针对 tag 对应的提交执行 Flutter 和 Go 检查。Android 和 Apple 产物使用该提交的第一父链提交数作为构建号，同一提交重跑时构建号保持一致。五个平台产物上传完成后才公开 Release。每个下载文件的 SHA-256 摘要由 GitHub Release 提供。
 - 可以在 **Multi-platform build** 手动填写已有版本 tag 重试。留空只生成 Actions 构建产物。手工创建正式版本 tag 时，tag 应与对应提交的 `pubspec.yaml` 版本一致，并且该提交已进入 `master`。
 
 ### 技术栈与检查

@@ -180,7 +180,6 @@ jobs:
           for asset in "${assets[@]}"; do
             test -s "$asset"
           done
-          sha256sum "${assets[@]}" > SHA256SUMS.txt
           if gh release view "$TAG" --json isDraft --jq .isDraft > "$RUNNER_TEMP/release-is-draft"; then
             if [[ "$(cat "$RUNNER_TEMP/release-is-draft")" != true ]]; then
               echo "::error::Release $TAG is already public."
@@ -189,5 +188,5 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --draft --generate-notes
           fi
-          gh release upload "$TAG" "${assets[@]}" SHA256SUMS.txt --clobber
+          gh release upload "$TAG" "${assets[@]}" --clobber
           gh release edit "$TAG" --draft=false
