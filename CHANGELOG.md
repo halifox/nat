@@ -1,6 +1,14 @@
 # Changelog
 
-## [4.2.1](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.1) (2026-12-07)
+## [4.2.2](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.2) (2026-12-07)
+
+### Release packaging
+
+* Name downloads using the release tag and architecture (#22).
+* Ship one Android APK containing only `arm64-v8a` native libraries (#24).
+* Use GitHub Release asset SHA-256 digests. The iOS IPA is unsigned.
+
+## 4.2.1 (unreleased)
 
 ### Release packaging
 
