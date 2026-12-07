@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.3](https://github.com/halifox/nat_toolbox/compare/4.2.2...4.2.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **macos:** validate the architectures reported by lipo ([db28483](https://github.com/halifox/nat_toolbox/commit/db28483705ebd532b80375bd624b33fd0442b3dc))
+* **macos:** validate the architectures reported by lipo ([09cadf6](https://github.com/halifox/nat_toolbox/commit/09cadf609a8092370b23f8e9087c7e164b09bd92))
+
 ## [4.2.2](https://github.com/halifox/nat_toolbox/compare/4.2.0...4.2.2) (2026-12-07)
 
 ### Release packaging
