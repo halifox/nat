@@ -38,7 +38,7 @@ jobs:
       tag: ${{ steps.source.outputs.tag }}
       build_number: ${{ steps.source.outputs.build_number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -81,7 +81,7 @@ jobs:
           - { os: macos-latest, platform: macos, asset: macos.tar.gz }
           - { os: macos-latest, platform: ios, asset: nat-ios-unsigned.ipa, args: --no-codesign }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
@@ -164,7 +164,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: nat-*
           merge-multiple: true
@@ -180,7 +180,6 @@ jobs:
           for asset in "${assets[@]}"; do
             test -s "$asset"
           done
-          sha256sum "${assets[@]}" > SHA256SUMS.txt
           if gh release view "$TAG" --json isDraft --jq .isDraft > "$RUNNER_TEMP/release-is-draft"; then
             if [[ "$(cat "$RUNNER_TEMP/release-is-draft")" != true ]]; then
               echo "::error::Release $TAG is already public."
@@ -189,5 +188,5 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --draft --generate-notes
           fi
-          gh release upload "$TAG" "${assets[@]}" SHA256SUMS.txt --clobber
+          gh release upload "$TAG" "${assets[@]}" --clobber
           gh release edit "$TAG" --draft=false
