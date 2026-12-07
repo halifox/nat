@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.2.0](https://github.com/halifox/nat/compare/4.1.1...4.2.0) (2026-12-07)
+
+### Release maintenance
+
+* Update GitHub Actions artifact downloads to v8 (#17).
+* Update GitHub Actions checkout to v7 (#18).
+* Use the SHA-256 digest published by GitHub for each release asset (#21).
+
+The iOS IPA is unsigned.
+
 ## [4.1.1](https://github.com/halifox/nat/compare/4.1.0...4.1.1) (2026-12-07)
 
 ### Maintenance
