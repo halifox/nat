@@ -159,7 +159,11 @@ jobs:
             windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/$ASSET" .) ;;
             macos)
               cd build/macos/Build/Products/Release
-              lipo -verify_arch arm64 x86_64 "NAT Toolbox.app/Contents/MacOS/NAT Toolbox"
+              architectures="$(lipo -archs "NAT Toolbox.app/Contents/MacOS/NAT Toolbox" | tr ' ' '\n' | LC_ALL=C sort)"
+              if [[ "$architectures" != $'arm64\nx86_64' ]]; then
+                echo "::error::Expected arm64 and x86_64 in $ASSET. Found: $architectures"
+                exit 1
+              fi
               tar -czf "$GITHUB_WORKSPACE/$ASSET" ./*.app
               ;;
             ios)
