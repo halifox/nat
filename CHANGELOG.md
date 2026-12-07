@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.1](https://github.com/halifox/nat/compare/4.1.0...4.1.1) (2026-12-07)
+
+### Maintenance
+
+* Update Dart dependencies, Android Gradle tooling, and the release workflows.
+* Clarify macOS and iOS installation and provide APK installation guidance.
+* Restore native diagnostic smoke-test coverage for localized reports.
+
 ## [4.1.0](https://github.com/halifox/nat/compare/4.0.0...4.1.0) (2026-12-06)
 
 
